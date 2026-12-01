@@ -1,3 +1,4 @@
+import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
 import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -102,6 +103,9 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
       <Link href={`/coach?w=${w.id}&q=${encodeURIComponent("Tell me about this session")}`} className="mt-1 inline-block text-sm text-emerald-400">
         Ask coach about this session
       </Link>
+      <Link href="/guide" className="mt-1 ml-3 inline-block text-sm text-emerald-400">
+        Exercise guide
+      </Link>
       <div className="mt-2 flex items-center gap-2">
         <StatusBadge status={w.status} overdue={w.workout_date < today} />
         {inProgress && <span className="text-sm text-amber-300">{progressLabel(units.kind, w.progress, doneSets, units.total)}</span>}
@@ -123,6 +127,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                     {e.weight_lb ? ` @ ${e.weight_lb} lb` : ""}
                   </span>
                 </div>
+                <ExerciseHelp name={e.name} />
                 {restSummary(exSteps, e.name) && <p className="mt-0.5 text-xs text-zinc-500">{restSummary(exSteps, e.name)}</p>}
                 {looksMerged(e.name) && (
                   <p className="mt-1 text-xs text-amber-400">This looks like several exercises in one line. Tap Customize to split it before you start.</p>
@@ -144,6 +149,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                   {b.minutes ? <span className="font-normal text-zinc-500"> &middot; {b.minutes} min</span> : null}
                 </p>
                 <p className="text-zinc-400">{b.detail}</p>
+                <BlockHelp name={b.name} detail={b.detail} />
               </li>
             ))}
           </ol>
