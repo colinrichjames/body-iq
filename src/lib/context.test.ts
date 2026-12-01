@@ -19,7 +19,7 @@ describe("player context", () => {
   });
   it("describes rest per exercise", () => {
     const steps = buildSteps(w);
-    expect(restSummary(steps, "Dumbbell Fly")).toBe("rest 75s between sets, 120s before the next exercise");
+    expect(restSummary(steps, "Dumbbell Fly")).toBe("rest 60s between sets, 90s before the next exercise");
     expect(restSummary(steps, "Plank")).toBeNull();
   });
   it("derives numeric HYROX targets from the goal time", () => {

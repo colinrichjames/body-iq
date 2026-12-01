@@ -22,7 +22,7 @@ describe("moveExercise", () => {
   });
   it("fixes rest: set rest within an exercise, longer rest when switching, none at the very end", () => {
     const moved = moveExercise(steps, 0, "A", "later");
-    expect(moved.map((s) => s.restAfter)).toEqual([60, 120, 120, 60, 0]);
+    expect(moved.map((s) => s.restAfter)).toEqual([60, 90, 90, 60, 0]);
   });
 });
 
