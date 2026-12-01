@@ -1,6 +1,7 @@
 "use client";
 
 import { useToast } from "@/components/toast";
+import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BlockLog, SetLog, Workout } from "@/lib/types";
@@ -787,6 +788,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
             {step.weight ? ` @ ${step.weight} lb${isDumbbell(step.exercise) ? " each" : ""}` : ""}
           </p>
           {step.note && <p className="mt-1 text-sm text-zinc-500">{step.note}</p>}
+          <div className="mt-2"><ExerciseHelp name={step.exercise} /></div>
           <div className="mt-3 flex items-center gap-3 text-sm text-zinc-400">
             <span>Sets for this exercise</span>
             <button type="button" onClick={() => changeSets(step.exercise, -1)} disabled={step.totalSets <= logs.filter((l) => l.exercise === step.exercise).length + 1} aria-label="Remove a set" className="h-9 w-9 rounded-lg border border-zinc-700 text-lg text-zinc-200 disabled:opacity-30">
@@ -886,6 +888,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
             </p>
           ) : null}
           <p className="mt-3 text-lg text-zinc-300">{b.detail}</p>
+          <div className="mt-2"><BlockHelp name={b.name} detail={b.detail} /></div>
           <p
             className={`mt-8 text-center text-7xl font-semibold tabular-nums ${b.minutes && blockSec > b.minutes * 60 ? "text-amber-400" : ""}`}
           >

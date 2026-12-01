@@ -82,6 +82,7 @@ export default async function ProfilePage() {
       <GoalCard goal={coach.goal} rate={coach.rate} weightLb={coach.latest?.weight ?? scan?.weight_lb ?? null} proteinTarget={profile?.protein_target_g ?? null} />
 
       <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40">
+        <li><Row href="/guide" title="Exercise guide" detail="How to do each movement, with demos" /></li>
         <li><Row href="/races" title="Races" detail={raceDetail} /></li>
         <li><Row href="/scans" title="Body" detail={scanSummary} /></li>
         <li><Row href="/settings" title="Settings" detail={`Targets: ${targets} · ${metric ? "Metric" : "Imperial"}`} /></li>
