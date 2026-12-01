@@ -230,8 +230,8 @@ describe("rest timer", () => {
   it("uses a longer default rest between exercises than between sets", () => {
     const w = { ...strength, structure: { exercises: strength.structure!.exercises } } as unknown as Workout;
     const steps = buildSteps(w);
-    expect(steps[0].restAfter).toBe(75);
-    expect(steps[2].restAfter).toBe(120);
+    expect(steps[0].restAfter).toBe(60);
+    expect(steps[2].restAfter).toBe(90);
   });
 });
 

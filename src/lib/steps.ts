@@ -17,9 +17,9 @@ export type Step = {
   restSwitch?: number;
 };
 
-/** Default rest between sets of the same exercise, and the floor for rest when moving to the next exercise. */
-export const REST_BETWEEN_SETS = 75;
-export const REST_BETWEEN_EXERCISES = 120;
+/** Default rest between sets of the same exercise (60 s), and the floor for rest when moving to the next exercise (90 s). */
+export const REST_BETWEEN_SETS = 60;
+export const REST_BETWEEN_EXERCISES = 90;
 
 /**
  * Every exercise as its own run of sets, so each can be done in any order. A circuit (rounds) becomes

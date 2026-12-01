@@ -148,7 +148,6 @@ const STRENGTH: Record<
     duration: 45,
     structure: {
       rounds: 3,
-      rest_sec: 90,
       exercises: [
         { name: "Goblet Squat", reps: 12 },
         { name: "Push-up", reps: 12 },
@@ -163,7 +162,6 @@ const STRENGTH: Record<
     description: "Straight sets, 4 x 12. Strength comes before any cardio.",
     duration: 50,
     structure: {
-      rest_sec: 75,
       exercises: [
         { name: "Dumbbell Bench Press", sets: 4, reps: 12 },
         { name: "Dumbbell Fly", sets: 4, reps: 12 },
@@ -177,7 +175,6 @@ const STRENGTH: Record<
     description: "Straight sets, 4 x 12. Strength comes before any cardio.",
     duration: 50,
     structure: {
-      rest_sec: 75,
       exercises: [
         { name: "Lat Pulldown", sets: 4, reps: 12 },
         { name: "Seated Row", sets: 4, reps: 12 },
@@ -191,7 +188,6 @@ const STRENGTH: Record<
     description: "Straight sets. Keep form strict; stop 1-2 reps short of failure.",
     duration: 50,
     structure: {
-      rest_sec: 90,
       exercises: [
         { name: "Back Squat", sets: 4, reps: 10 },
         { name: "Romanian Deadlift", sets: 4, reps: 10 },
