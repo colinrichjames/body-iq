@@ -28,6 +28,14 @@ export function dueReminders(input: {
   const next = input.todays.find((w) => w.status === "planned");
   if (next) out.push({ key: `today-${next.id}`, text: `Planned today: ${next.title}.`, href: `/workouts/${next.id}`, action: "Open" });
   if (input.hour >= 18 && input.caloriesToday <= 0) out.push({ key: "food", text: "No food logged today.", href: "/nutrition/log", action: "Log food" });
-  if (input.lastScanDay && diffDays(input.lastScanDay, input.today) >= 14) out.push({ key: "scan", text: `Last body scan was ${diffDays(input.lastScanDay, input.today)} days ago.`, href: "/scans", action: "Log a scan" });
+  const scan = scanReminder(input.lastScanDay, input.today);
+  if (scan) out.push(scan);
   return out;
+}
+
+/** The nudge to log a body scan when the last one is two weeks old or more. Shown on the Profile tab. */
+export function scanReminder(lastScanDay: string | null, today: string): Reminder | null {
+  if (!lastScanDay) return null;
+  const days = diffDays(lastScanDay, today);
+  return days >= 14 ? { key: "scan", text: `Last body scan was ${days} days ago.`, href: "/scans", action: "Log a scan" } : null;
 }
