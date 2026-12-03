@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatDistance, formatDuration, KIND_ICON, kindOf, paceOrSpeed, plural, stepWeek, STEP_GOAL, todaysActivities, weekTotals, type Act, type Units } from "@/lib/garmin-summary";
 import type { DailyHealth } from "@/lib/types";
@@ -22,25 +23,26 @@ function Ring({ value, goal }: { value: number; goal: number }) {
 const hm = (sec: number) => `${Math.floor(sec / 3600)}h ${Math.round((sec % 3600) / 60)}m`;
 
 /** Garmin-style Home sections: today's activities, a few daily stats, and the last 7 days by activity type. */
-export function GarminOverview({ activities, health, today, tz, units }: { activities: Act[]; health: DailyHealth[]; today: string; tz: string; units: Units }) {
+export function GarminOverview({ activities, health, today, tz, units, sync }: { activities: Act[]; health: DailyHealth[]; today: string; tz: string; units: Units; sync?: ReactNode }) {
   const todays = todaysActivities(activities, today, tz);
   const week = weekTotals(activities, units);
   const todayHealth = health.find((h) => h.day === today) ?? null;
   const latest = todayHealth ?? health[0] ?? null;
   const days = stepWeek(health.map((h) => ({ day: h.day, steps: h.steps })), today);
   const steps = todayHealth?.steps ?? 0;
-  if (!todays.length && !week.length && !latest) return null;
+  if (!todays.length && !week.length && !latest) return sync ? <div className="mt-6">{sync}</div> : null;
 
   return (
     <>
       {latest && (
         <section className="mt-6" aria-label="At a glance">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-semibold">At a Glance</h2>
+            <h2 className="text-lg font-semibold">Stats at a Glance</h2>
             <Link href="/recovery" className="text-sm text-emerald-400">
               See all
             </Link>
           </div>
+          {sync}
           <div className="mt-2 grid grid-cols-2 gap-2">
             {todayHealth?.steps !== null && todayHealth?.steps !== undefined && (
               <div className={tile}>
@@ -97,6 +99,8 @@ export function GarminOverview({ activities, health, today, tz, units }: { activ
           </div>
         </section>
       )}
+
+      {!latest && sync && <div className="mt-6">{sync}</div>}
 
       {week.length > 0 && (
         <section className="mt-6" aria-label="Last 7 days">

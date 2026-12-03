@@ -30,12 +30,22 @@ describe("GarminOverview", () => {
     expect(container.textContent).toContain("Last 7 Days");
     expect(container.textContent).not.toContain("At a Glance");
   });
-  it("orders the sections At a Glance, Last 7 Days, then Today's Activity", () => {
-    const { container } = render(<GarminOverview activities={[act({})]} health={[{ day: "2026-11-24", steps: 8915 } as DailyHealth]} {...base} />);
+  it("orders the sections Stats at a Glance, Last 7 Days, then Today's Activity", () => {
+    const { container } = render(<GarminOverview activities={[act({})]} health={[day({})]} {...base} />);
     const t = container.textContent ?? "";
-    expect(t.indexOf("At a Glance")).toBeGreaterThan(-1);
-    expect(t.indexOf("At a Glance")).toBeLessThan(t.indexOf("Last 7 Days"));
+    expect(t.indexOf("Stats at a Glance")).toBeGreaterThan(-1);
+    expect(t.indexOf("Stats at a Glance")).toBeLessThan(t.indexOf("Last 7 Days"));
     expect(t.indexOf("Last 7 Days")).toBeLessThan(t.indexOf("Today's Activity"));
+  });
+  it("puts the sync card under the Stats at a Glance heading and above the tiles", () => {
+    const { container } = render(<GarminOverview activities={[act({})]} health={[day({})]} sync={<p>SYNC CARD</p>} {...base} />);
+    const t = container.textContent ?? "";
+    expect(t.indexOf("Stats at a Glance")).toBeLessThan(t.indexOf("SYNC CARD"));
+    expect(t.indexOf("SYNC CARD")).toBeLessThan(t.indexOf("Steps"));
+  });
+  it("still shows the sync card when there is no data yet", () => {
+    const { container } = render(<GarminOverview activities={[]} health={[]} sync={<p>SYNC CARD</p>} {...base} />);
+    expect(container.textContent).toBe("SYNC CARD");
   });
   it("renders nothing with no data at all", () => {
     const { container } = render(<GarminOverview activities={[]} health={[]} {...base} />);

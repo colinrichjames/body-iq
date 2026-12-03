@@ -12,6 +12,7 @@ import { getTimeZone, getToday } from "@/lib/today";
 import { addDays, diffDays } from "@/lib/dates";
 import { CoachCard } from "@/components/coach-card";
 import { ExportLinks, NextRaceCard, ReadinessCard, ScoreCard } from "@/components/profile-insights";
+import { scanReminder } from "@/lib/reminders";
 import { computeInsights } from "@/lib/insights";
 import { phaseInfo, planStartFrom } from "@/lib/race-phase";
 import { computeReadiness, mergeCheckins } from "@/lib/readiness";
@@ -67,6 +68,7 @@ export default async function ProfilePage() {
   const raceDetail = next ? `${next.name} · ${diffDays(today, next.race_date)} days` : (raceCount.count ?? 0) > 0 ? "No upcoming races" : "Add a race to build a plan";
   const metric = profile?.unit_system === "metric";
   const scan = scanRes.data?.[0] ?? null;
+  const scanNudge = scanReminder(scan?.scanned_at?.slice(0, 10) ?? null, today);
   const prevScan = scanRes.data?.[1] ?? null;
   const weightKg = scan?.weight_lb ? scan.weight_lb * 0.45359237 : null;
   const insights = computeInsights({ today, scans: scanRes.data ?? [], workouts, nutrition, health, profile, nextRace: next, planStart: planStartFrom(planRows ?? []) });
@@ -108,6 +110,12 @@ export default async function ProfilePage() {
 
       <GoalCard goal={coach.goal} rate={coach.rate} weightLb={coach.latest?.weight ?? scan?.weight_lb ?? null} proteinTarget={profile?.protein_target_g ?? null} />
 
+      {scanNudge && (
+        <Link href={scanNudge.href} className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-sm">
+          <span className="text-amber-200">{scanNudge.text}</span>
+          <span className="shrink-0 font-medium text-amber-400">{scanNudge.action} &rsaquo;</span>
+        </Link>
+      )}
       <div className="mt-4"><LatestScanCard latest={scan} previous={prevScan} /></div>
 
       <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40">

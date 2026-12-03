@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueReminders, hourIn } from "./reminders";
+import { dueReminders, scanReminder, hourIn } from "./reminders";
 
 const base = { today: "2026-11-25", hour: 9, todays: [], caloriesToday: 0, lastScanDay: "2026-11-20" };
 
@@ -25,5 +25,11 @@ describe("hourIn", () => {
   it("reads the hour in the given zone", () => {
     expect(hourIn("America/Los_Angeles", new Date("2026-11-25T23:30:00Z"))).toBe(15);
     expect(hourIn("UTC", new Date("2026-11-25T00:05:00Z"))).toBe(0);
+  });
+
+  it("scanReminder is the Profile-tab nudge, with the same two-week rule", () => {
+    expect(scanReminder("2026-11-11", "2026-11-25")?.text).toMatch(/14 days ago/);
+    expect(scanReminder("2026-11-12", "2026-11-25")).toBeNull();
+    expect(scanReminder(null, "2026-11-25")).toBeNull();
   });
 });

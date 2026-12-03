@@ -72,7 +72,7 @@ export default async function DashboardPage() {
     todays,
     caloriesToday: todayFuel?.calories ?? 0,
     lastScanDay: scans[0]?.scanned_at?.slice(0, 10) ?? null,
-  }).filter((r) => !r.key.startsWith("today-"));
+  }).filter((r) => !r.key.startsWith("today-") && r.key !== "scan");
   const fuelTargets = targetsFor(today, workouts, profileRes.data ?? null);
   const weightKg = latest?.weight_lb ? latest.weight_lb * 0.45359237 : null;
   const dayFuel = fuelForDay(today, workouts, weightKg, nextRace?.race_date ?? null, nextRace?.race_type ?? null);
@@ -164,9 +164,18 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <GarminSyncCard connected={garmin.connected} last={garmin.last} tz={tz} from="/dashboard" />
-
-      {garmin.connected && <GarminOverview activities={weekActs} health={healthRes.data ?? []} today={today} tz={tz} units={profileRes.data?.unit_system ?? "imperial"} />}
+      {garmin.connected ? (
+        <GarminOverview
+          activities={weekActs}
+          health={healthRes.data ?? []}
+          today={today}
+          tz={tz}
+          units={profileRes.data?.unit_system ?? "imperial"}
+          sync={<GarminSyncCard connected={garmin.connected} last={garmin.last} tz={tz} from="/dashboard" />}
+        />
+      ) : (
+        <GarminSyncCard connected={false} last={garmin.last} tz={tz} from="/dashboard" />
+      )}
 
 
 
