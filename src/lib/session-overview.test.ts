@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionOverview } from "./session-overview";
+import { sessionOverview, splitTitle } from "./session-overview";
 import type { Workout } from "./types";
 
 const mk = (o: Partial<Workout>) => ({ id: "w1", title: "Session", sport: "strength", status: "planned", description: null, planned_duration_min: 45, planned_distance_km: null, structure: null, ...o }) as Workout;
@@ -38,5 +38,19 @@ describe("sessionOverview", () => {
     const o = sessionOverview(mk({ sport: "run", title: "Easy run", planned_duration_min: 40, planned_distance_km: 6.437376 }));
     expect(o.pace).toMatch(/^Pace /);
     expect(o.facts.join(" ")).toContain("4 mi");
+  });
+});
+
+describe("splitTitle", () => {
+  it("drops the sport prefix so it isn't said twice", () => {
+    expect(splitTitle("strength", "Strength: Push")).toEqual({ type: "Strength", name: "Push" });
+    expect(splitTitle("hyrox", "Hyrox: Station skills")).toEqual({ type: "HYROX", name: "Station skills" });
+    expect(splitTitle("run", "Run: Easy + strides")).toEqual({ type: "Run", name: "Easy + strides" });
+    expect(splitTitle("strength", "Strength: Full Body A (circuit)").name).toBe("Full Body A (circuit)");
+  });
+  it("keeps the whole title when it doesn't start with the sport", () => {
+    expect(splitTitle("swim", "Pool laps")).toEqual({ type: "Swim", name: "Pool laps" });
+    expect(splitTitle("bike", "Run: oddly named")).toEqual({ type: "Bike", name: "Run: oddly named" });
+    expect(splitTitle("other", "Rowing")).toEqual({ type: "Other", name: "Rowing" });
   });
 });
