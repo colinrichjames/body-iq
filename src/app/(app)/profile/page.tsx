@@ -8,9 +8,16 @@ import { buildChecklist } from "@/lib/checklist";
 import { dismissChecklist } from "../dashboard/guest-actions";
 import { GoalCard } from "@/components/goal-card";
 import { loadCoach } from "@/lib/coach-data";
-import { getToday } from "@/lib/today";
-import { diffDays } from "@/lib/dates";
-import type { BodyScan, Profile } from "@/lib/types";
+import { getTimeZone, getToday } from "@/lib/today";
+import { addDays, diffDays } from "@/lib/dates";
+import { CoachCard } from "@/components/coach-card";
+import { ExportLinks, NextRaceCard, ReadinessCard, ScoreCard } from "@/components/profile-insights";
+import { computeInsights } from "@/lib/insights";
+import { phaseInfo, planStartFrom } from "@/lib/race-phase";
+import { computeReadiness, mergeCheckins } from "@/lib/readiness";
+import { loadNutritionDays } from "@/lib/nutrition-data";
+import { loadGarminStatus } from "@/lib/garmin-status";
+import type { BodyScan, DailyHealth, Profile, Race, RecoveryCheckin, Workout } from "@/lib/types";
 import { signOut } from "./actions";
 
 function Row({ href, title, detail }: { href: string; title: string; detail?: string | null }) {
@@ -38,13 +45,31 @@ export default async function ProfilePage() {
   ]);
   const profile = profileRes.data ?? null;
   const today = await getToday();
-  const coach = await loadCoach(supabase, today, profile);
-  const { data: nextRows } = await supabase.from("races").select("name,race_date").gte("race_date", today).order("race_date").limit(1).returns<{ name: string; race_date: string }[]>();
-  const next = nextRows?.[0] ?? null;
+  const [coach, nextRes, workoutsRes, nutrition, healthRes, checkinRes, garmin, tz] = await Promise.all([
+    loadCoach(supabase, today, profile),
+    supabase.from("races").select("*").gte("race_date", today).order("race_date").limit(1).returns<Race[]>(),
+    supabase.from("workouts").select("*").gte("workout_date", addDays(today, -27)).lte("workout_date", addDays(today, 1)).returns<Workout[]>(),
+    loadNutritionDays(supabase, addDays(today, -13)),
+    supabase.from("daily_health").select("*").order("day", { ascending: false }).limit(14).returns<DailyHealth[]>(),
+    supabase.from("recovery_checkins").select("day,sleep_hours,soreness,energy").order("day", { ascending: false }).limit(14).returns<RecoveryCheckin[]>(),
+    loadGarminStatus(supabase),
+    getTimeZone(),
+  ]);
+  const next = nextRes.data?.[0] ?? null;
+  const { data: planRows } = next
+    ? await supabase.from("workouts").select("workout_date,created_at").eq("race_id", next.id).eq("generated", true).returns<{ workout_date: string; created_at: string }[]>()
+    : { data: null };
+  const workouts = workoutsRes.data ?? [];
+  const health = mergeCheckins(healthRes.data ?? [], checkinRes.data ?? []);
+  const readiness = computeReadiness(health);
+  const todaysCheckin = (checkinRes.data ?? []).find((c) => c.day === today) ?? null;
+  const phase = next ? phaseInfo(next.race_type, next.race_date, today, planStartFrom(planRows ?? [])) : null;
   const raceDetail = next ? `${next.name} · ${diffDays(today, next.race_date)} days` : (raceCount.count ?? 0) > 0 ? "No upcoming races" : "Add a race to build a plan";
   const metric = profile?.unit_system === "metric";
   const scan = scanRes.data?.[0] ?? null;
   const prevScan = scanRes.data?.[1] ?? null;
+  const weightKg = scan?.weight_lb ? scan.weight_lb * 0.45359237 : null;
+  const insights = computeInsights({ today, scans: scanRes.data ?? [], workouts, nutrition, health, profile, nextRace: next, planStart: planStartFrom(planRows ?? []) });
   const checklist = buildChecklist({
     races: raceCount.count ?? 0,
     hasTargets: !!profile?.calorie_target && !!profile?.protein_target_g,
@@ -92,6 +117,12 @@ export default async function ProfilePage() {
         <li><Row href="/settings" title="Settings" detail={`Targets: ${targets} · ${metric ? "Metric" : "Imperial"}`} /></li>
         <li><Row href="/connect" title="Garmin" detail={(garminConn.count ?? 0) > 0 ? "Connected" : "Not connected"} /></li>
       </ul>
+
+      <CoachCard coach={coach} today={today} from="/profile" />
+      <ReadinessCard readiness={readiness} today={today} checkin={todaysCheckin} />
+      <NextRaceCard race={next} today={today} phase={phase} weightKg={weightKg} />
+      <ScoreCard insights={insights} garmin={garmin} tz={tz} />
+      <ExportLinks />
 
       <form action={signOut} className="mt-6">
         {isGuest ? (

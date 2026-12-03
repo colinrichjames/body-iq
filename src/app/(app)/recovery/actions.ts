@@ -8,7 +8,7 @@ import { getToday } from "@/lib/today";
 import { parseCheckin } from "@/lib/checkin";
 import { dbError } from "@/lib/db-error";
 
-const BACK = new Set(["/dashboard", "/recovery"]);
+const BACK = new Set(["/dashboard", "/recovery", "/profile"]);
 
 /** Saves today's check-in (one per day; saving again replaces it). */
 export async function saveCheckin(formData: FormData) {

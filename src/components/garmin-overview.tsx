@@ -33,37 +33,6 @@ export function GarminOverview({ activities, health, today, tz, units }: { activ
 
   return (
     <>
-      <section className="mt-6" aria-label="Today's activity">
-        <h2 className="text-lg font-semibold">Today&apos;s Activity</h2>
-        {todays.length === 0 ? (
-          <p className="mt-2 rounded-2xl border border-zinc-800 p-4 text-sm text-zinc-500">No activity yet today. Tap Sync now after a workout.</p>
-        ) : (
-          <ul className="mt-2 space-y-2">
-            {todays.map((a) => {
-              const kind = kindOf(a.sport);
-              const dist = formatDistance(a.distance_m, units);
-              const pace = paceOrSpeed(kind, a, units);
-              return (
-                <li key={a.id} className={tile}>
-                  <p className="text-sm text-zinc-400">{a.title?.trim() || kind}</p>
-                  <div className="mt-2 flex items-center gap-4">
-                    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-2xl">
-                      {KIND_ICON[kind]}
-                    </span>
-                    <div>
-                      <p className="text-2xl font-semibold tabular-nums">{dist ?? formatDuration(a.duration_sec)}</p>
-                      {dist && <p className="text-sm text-zinc-400 tabular-nums">{formatDuration(a.duration_sec)}</p>}
-                      {pace && <p className="text-sm text-zinc-400 tabular-nums">{pace}</p>}
-                      {!dist && a.avg_hr ? <p className="text-sm text-zinc-400 tabular-nums">{a.avg_hr} bpm avg</p> : null}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
       {latest && (
         <section className="mt-6" aria-label="At a glance">
           <div className="flex items-baseline justify-between">
@@ -147,6 +116,37 @@ export function GarminOverview({ activities, health, today, tz, units }: { activ
           </ul>
         </section>
       )}
+
+      <section className="mt-6" aria-label="Today's activity">
+        <h2 className="text-lg font-semibold">Today&apos;s Activity</h2>
+        {todays.length === 0 ? (
+          <p className="mt-2 rounded-2xl border border-zinc-800 p-4 text-sm text-zinc-500">No activity yet today. Tap Sync now after a workout.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {todays.map((a) => {
+              const kind = kindOf(a.sport);
+              const dist = formatDistance(a.distance_m, units);
+              const pace = paceOrSpeed(kind, a, units);
+              return (
+                <li key={a.id} className={tile}>
+                  <p className="text-sm text-zinc-400">{a.title?.trim() || kind}</p>
+                  <div className="mt-2 flex items-center gap-4">
+                    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-2xl">
+                      {KIND_ICON[kind]}
+                    </span>
+                    <div>
+                      <p className="text-2xl font-semibold tabular-nums">{dist ?? formatDuration(a.duration_sec)}</p>
+                      {dist && <p className="text-sm text-zinc-400 tabular-nums">{formatDuration(a.duration_sec)}</p>}
+                      {pace && <p className="text-sm text-zinc-400 tabular-nums">{pace}</p>}
+                      {!dist && a.avg_hr ? <p className="text-sm text-zinc-400 tabular-nums">{a.avg_hr} bpm avg</p> : null}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
