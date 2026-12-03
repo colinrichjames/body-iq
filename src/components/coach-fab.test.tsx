@@ -25,11 +25,21 @@ describe("CoachFab", () => {
   });
 
   it("hides on the coach screen and in the workout player", () => {
-    for (const p of ["/coach", "/workouts/123e4567-e89b-12d3-a456-426614174000/start"]) {
+    for (const p of ["/coach", "/workouts/123e4567-e89b-12d3-a456-426614174000/start", "/nutrition/add"]) {
       path = p;
       const { container } = render(<CoachFab />);
       expect(container.querySelector("a")).toBeNull();
       cleanup();
     }
+  });
+
+  it("sits above the Fuel tab's own + button", () => {
+    path = "/nutrition";
+    const { container } = render(<CoachFab />);
+    expect((container.firstChild as HTMLElement).className).toContain("10.5rem");
+    cleanup();
+    path = "/dashboard";
+    const home = render(<CoachFab />);
+    expect((home.container.firstChild as HTMLElement).className).toContain("6.5rem");
   });
 });

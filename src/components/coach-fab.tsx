@@ -11,10 +11,12 @@ const WORKOUT_PAGE = /^\/workouts\/([0-9a-f-]{36})\/?$/i;
  */
 export function CoachFab() {
   const pathname = usePathname();
-  if (pathname === "/coach" || pathname.startsWith("/coach/") || /^\/workouts\/[^/]+\/start/.test(pathname)) return null;
+  if (pathname === "/coach" || pathname.startsWith("/coach/") || /^\/workouts\/[^/]+\/start/.test(pathname) || pathname === "/nutrition/add") return null;
+  // The Fuel tab has its own round + button in this corner, so the coach button sits above it.
+  const raised = pathname === "/nutrition";
   const id = WORKOUT_PAGE.exec(pathname)?.[1];
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20">
+    <div className={`pointer-events-none fixed inset-x-0 ${raised ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(6.5rem+env(safe-area-inset-bottom))]"} z-20`}>
       <div className="mx-auto flex max-w-md justify-end px-4">
         <Link
           href={id ? `/coach?w=${id}` : "/coach"}

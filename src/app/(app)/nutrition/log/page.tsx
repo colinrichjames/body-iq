@@ -9,10 +9,8 @@ import { card } from "@/components/ui";
 import type { Profile, Workout } from "@/lib/types";
 import { addWater, deleteFoodEntry, favoriteEntry, finishDay, reopenDay } from "./actions";
 import { hydrationTarget } from "@/lib/fuel";
-import { FoodAdder } from "./food-adder";
-import { isDiaryMeal } from "@/lib/diary";
 import { SaveMeal } from "./save-meal";
-import { frequentFoods, recentFoods, sumItems, type SavedFood, type MealItem } from "@/lib/meals";
+import { sumItems, type MealItem } from "@/lib/meals";
 import { loggingStreak, macroSplit, micronutrients } from "@/lib/food-stats";
 
 type Entry = {
@@ -35,30 +33,22 @@ type Entry = {
 const MEALS = ["breakfast", "lunch", "dinner", "snack", "other"];
 const MEAL_LABEL: Record<string, string> = { other: "Quick add: whole day" };
 
-export default async function FoodLogPage({ searchParams }: { searchParams: Promise<{ d?: string; meal?: string }> }) {
-  const { d, meal: mealParam } = await searchParams;
+export default async function FoodLogPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+  const { d } = await searchParams;
   const { supabase, userId } = await requireUser();
   const today = await getToday();
   const day = d && isIsoDate(d) ? d : today;
 
-  const [{ data: entries }, { data: recentRows }, { data: profile }, { data: wk }, { data: water }, { data: scan }, { data: savedRows }, { data: finishedRows }] = await Promise.all([
+  const [{ data: entries }, { data: profile }, { data: wk }, { data: water }, { data: scan }, { data: finishedRows }] = await Promise.all([
     supabase.from("food_entries").select("*").eq("day", day).order("created_at").returns<Entry[]>(),
-    supabase.from("food_entries").select("name,brand,amount_label,calories,protein_g,carbs_g,fat_g,sodium_mg,sugar_g,fiber_g,created_at").neq("meal", "other").gte("day", addDays(today, -45)).order("created_at", { ascending: false }).limit(400),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle<Profile>(),
     supabase.from("workouts").select("*").eq("workout_date", day).returns<Workout[]>(),
     supabase.from("hydration_days").select("ml").eq("day", day).maybeSingle<{ ml: number }>(),
     newestScanFirst(supabase.from("body_scans").select("weight_lb").not("weight_lb", "is", null)).limit(1).maybeSingle<{ weight_lb: number }>(),
-    supabase.from("saved_foods").select("id,kind,name,portions,items").order("created_at", { ascending: false }).returns<SavedFood[]>(),
     supabase.from("day_finishes").select("day").gte("day", addDays(today, -400)).returns<{ day: string }[]>(),
   ]);
   const list = entries ?? [];
 
-  const rowsForLists = (recentRows ?? []) as unknown as Parameters<typeof recentFoods>[0];
-  const recents = recentFoods(rowsForLists, 15);
-  const frequent = frequentFoods(rowsForLists, 15);
-  const saved = savedRows ?? [];
-  const favourites = saved.filter((x) => x.kind === "favorite");
-  const meals = saved.filter((x) => x.kind !== "favorite");
   const finished = (finishedRows ?? []).map((r) => r.day);
   const streak = loggingStreak(finished, today);
   const dayDone = finished.includes(day);
@@ -199,7 +189,9 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
         </p>
       </section>
 
-      <FoodAdder key={day + list.length} day={day} initialMeal={isDiaryMeal(mealParam) ? mealParam : undefined} recents={recents} frequent={frequent} favourites={favourites} meals={meals} />
+      <Link href={`/nutrition/add${day === today ? "" : `?d=${day}`}`} className="mt-5 block rounded-xl bg-emerald-500 px-4 py-3 text-center font-medium text-zinc-950 active:bg-emerald-400">
+        Add food
+      </Link>
 
       {MEALS.map((m) => {
         const items = list.filter((e) => e.meal === m);
@@ -209,6 +201,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
             <h2 className="flex flex-wrap items-center justify-between gap-x-3 text-xs font-medium uppercase tracking-wider text-zinc-500">
               <span>{MEAL_LABEL[m] ?? m}</span>
               <span className="flex items-center gap-3">
+                {m !== "other" && <Link href={`/nutrition/add?${day === today ? "" : `d=${day}&`}meal=${m}`} className="text-xs normal-case tracking-normal text-emerald-400">Add</Link>}
                 {m !== "other" && <SaveMeal day={day} meal={m} />}
                 <span className="tabular-nums">{Math.round(items.reduce((a, e) => a + Number(e.calories), 0))} cal</span>
               </span>

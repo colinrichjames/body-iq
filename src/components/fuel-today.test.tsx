@@ -52,8 +52,8 @@ describe("FuelToday", () => {
     expect(container.textContent).toContain("Oats");
     expect(container.textContent).toContain("2,450");
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/nutrition/log?meal=breakfast#add");
-    expect(hrefs).toContain("/nutrition/log#add");
+    expect(hrefs).toContain("/nutrition/add?meal=breakfast");
+    expect(hrefs).toContain("/nutrition/add");
   });
 
   it("marks calories over target", () => {
@@ -66,6 +66,6 @@ describe("FuelToday", () => {
     expect(container.textContent).not.toContain("Weigh in");
     expect(container.textContent).toContain("Mon, Nov 23");
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/nutrition/log?d=2026-11-23&meal=lunch#add");
+    expect(hrefs).toContain("/nutrition/add?d=2026-11-23&meal=lunch");
   });
 });

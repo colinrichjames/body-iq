@@ -54,7 +54,7 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
   const title = day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : day === addDays(today, 1) ? "Tomorrow" : formatDay(day);
   const logHref = (meal?: string) => {
     const q = [day !== today ? `d=${day}` : null, meal ? `meal=${meal}` : null].filter(Boolean).join("&");
-    return `/nutrition/log${q ? `?${q}` : ""}#add`;
+    return `/nutrition/add${q ? `?${q}` : ""}`;
   };
 
   return (

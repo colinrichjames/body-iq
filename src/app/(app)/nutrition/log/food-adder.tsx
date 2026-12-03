@@ -3,8 +3,9 @@
 import { findCommon, type CommonFood } from "@/lib/common-foods";
 import { useToast } from "@/components/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { btnGhost, btnPrimary, card, field } from "@/components/ui";
+import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { isBarcode, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood } from "./actions";
 import { RecipeBuilder } from "./recipe-builder";
@@ -14,49 +15,33 @@ import { addDays } from "@/lib/dates";
 import { Scanner } from "./scanner";
 import { Field } from "@/components/field";
 
-type Tab = "search" | "recent" | "frequent" | "favs" | "meals";
+type Tab = "history" | "meals" | "recipes" | "foods";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "search", label: "Search" },
-  { key: "recent", label: "Recent" },
-  { key: "frequent", label: "Frequent" },
-  { key: "favs", label: "Favourites" },
-  { key: "meals", label: "Meals" },
+  { key: "history", label: "History" },
+  { key: "meals", label: "My Meals" },
+  { key: "recipes", label: "My Recipes" },
+  { key: "foods", label: "My Foods" },
 ];
 const itemKey = (i: { name: string; brand: string | null }) => `${i.name.toLowerCase()}|${(i.brand ?? "").toLowerCase()}`;
 const foodToItem = (f: Food): MealItem => ({ name: f.name, brand: f.brand, amount_label: `1 × ${f.servingLabel}`, calories: f.calories, protein_g: f.protein_g, carbs_g: f.carbs_g, fat_g: f.fat_g, sodium_mg: f.sodium_mg, sugar_g: f.sugar_g, fiber_g: f.fiber_g });
 
 const MEALS = ["breakfast", "lunch", "dinner", "snack"] as const;
-
-const MEAL_KEY = "bodyiq-meal";
-
-/** The meal picked earlier today on this device (so it survives a reload and the refresh after each add), if any. */
-function storedMeal(): (typeof MEALS)[number] | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(MEAL_KEY) ?? "null") as { day?: string; meal?: string } | null;
-    if (v && v.day === new Date().toDateString() && (MEALS as readonly string[]).includes(v.meal ?? "")) return v.meal as (typeof MEALS)[number];
-  } catch {
-    // storage unavailable
-  }
-  return null;
-}
+const MEAL_LABEL: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snacks" };
 
 function defaultMeal(): (typeof MEALS)[number] {
   const h = new Date().getHours();
   return h < 10 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack";
 }
 
-export function FoodAdder({ day, initialMeal, recents, frequent, favourites, meals }: { day: string; initialMeal?: (typeof MEALS)[number]; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[] }) {
+/**
+ * The "add food" screen for one meal, laid out like a food diary: a back arrow and the meal name, a search bar, then
+ * History / My Meals / My Recipes / My Foods tabs. Every row has a + that logs it straight away.
+ */
+export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, frequent, favourites, meals }: { day: string; initialMeal?: (typeof MEALS)[number]; backHref?: string; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[] }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [meal, setMeal] = useState<(typeof MEALS)[number]>(() => initialMeal ?? storedMeal() ?? defaultMeal());
-  const pickMeal = (m: (typeof MEALS)[number]) => {
-    setMeal(m);
-    try {
-      localStorage.setItem(MEAL_KEY, JSON.stringify({ day: new Date().toDateString(), meal: m }));
-    } catch {
-      // storage unavailable
-    }
-  };
+  const [meal, setMeal] = useState<(typeof MEALS)[number]>(() => initialMeal ?? defaultMeal());
+  const pickMeal = (m: (typeof MEALS)[number]) => setMeal(m);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Food[]>([]);
   const [busy, setBusy] = useState(false);
@@ -68,34 +53,12 @@ export function FoodAdder({ day, initialMeal, recents, frequent, favourites, mea
   const [emptyFor, setEmptyFor] = useState<string | null>(null);
   const latest = useRef(0);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<Tab>("search");
-  const [selected, setSelected] = useState<Record<string, MealItem>>({});
-  const [recipeOpen, setRecipeOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("history");
+  const [builder, setBuilder] = useState<null | "meal" | "recipe">(null);
   const [portions, setPortions] = useState<Record<string, string>>({});
   const [copyFrom, setCopyFrom] = useState(() => addDays(day, -1));
   const [copyWhat, setCopyWhat] = useState<string>("day");
-
-  const selectedList = Object.values(selected);
-  const toggle = (item: MealItem) =>
-    setSelected((cur) => {
-      const k = itemKey(item);
-      const next = { ...cur };
-      if (k in next) delete next[k];
-      else next[k] = item;
-      return next;
-    });
-
-  async function addSelected() {
-    if (!selectedList.length) return;
-    setSaving(true);
-    const res = await addFoodEntries(day, meal, selectedList);
-    setSaving(false);
-    if (res.error) return setNote(res.error);
-    toast(`Added ${res.added} food${res.added === 1 ? "" : "s"} to ${meal}.`);
-    setSelected({});
-    setNote(null);
-    router.refresh();
-  }
+  const searching = q.trim().length >= 2;
 
   async function logSaved(s: SavedFood) {
     const p = Number(portions[s.id] ?? "1");
@@ -113,6 +76,16 @@ export function FoodAdder({ day, initialMeal, recents, frequent, favourites, mea
     const res = await deleteSavedFood(s.id);
     if (res.error) return setNote(res.error);
     toast(`Deleted ${s.name}.`);
+    router.refresh();
+  }
+
+  async function copyPrevious() {
+    setSaving(true);
+    const res = await copyMeal(addDays(day, -1), meal, day, meal);
+    setSaving(false);
+    if (res.error) return setNote(res.error);
+    toast(res.added ? `Copied yesterday's ${meal}.` : `Nothing logged for ${meal} yesterday.`);
+    setNote(null);
     router.refresh();
   }
 
@@ -254,167 +227,143 @@ export function FoodAdder({ day, initialMeal, recents, frequent, favourites, mea
   }
 
 
+  const recipes = meals.filter((m) => m.kind === "recipe");
+  const savedMeals = meals.filter((m) => m.kind === "meal");
+  const home = !picked && !manual;
+
   return (
-    <section id="add" className={`${card} mt-5 scroll-mt-4`}>
-      <h2 className="font-medium">Add food</h2>
-      <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-zinc-900 p-1 text-xs">
-        {MEALS.map((m) => (
-          <button key={m} type="button" onClick={() => pickMeal(m)} className={`rounded-lg py-2 capitalize ${meal === m ? "bg-emerald-500 font-medium text-zinc-950" : "text-zinc-400"}`}>
-            {m}
-          </button>
-        ))}
+    <section id="add" className="scroll-mt-4">
+      <div className="flex items-center gap-3">
+        <Link href={backHref} aria-label="Back to diary" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-xl text-zinc-200 active:bg-zinc-800">
+          &larr;
+        </Link>
+        <label className="relative mx-auto flex items-center gap-1 text-xl font-semibold text-emerald-400">
+          <span className="sr-only">Meal</span>
+          <select value={meal} onChange={(e) => pickMeal(e.target.value as (typeof MEALS)[number])} className="appearance-none bg-transparent pr-5 text-center text-xl font-semibold text-emerald-400 outline-none" aria-label="Meal">
+            {MEALS.map((m) => (
+              <option key={m} value={m} className="bg-zinc-900 text-base text-zinc-100">
+                {MEAL_LABEL[m]}
+              </option>
+            ))}
+          </select>
+          <span aria-hidden className="pointer-events-none absolute right-0 text-sm">&#9662;</span>
+        </label>
+        <span aria-hidden className="w-11 shrink-0" />
       </div>
 
-      {!picked && !manual && (
-        <div className="mt-3 flex gap-1 overflow-x-auto text-xs" role="tablist" aria-label="Where to find food">
+      {home && (
+        <div className="mt-4 flex gap-2">
+          <input
+            value={q}
+            onChange={(e) => onType(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
+            aria-label="Search a food or type a barcode"
+            placeholder="Search foods, brands, barcodes"
+            className={`${field} rounded-full`}
+          />
+          {searching && (
+            <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0 rounded-full`}>
+              {busy ? "..." : "Search"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {home && !searching && (
+        <div className="mt-4 flex gap-6 overflow-x-auto border-b border-zinc-800 text-sm" role="tablist" aria-label="Where to find food">
           {TABS.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`shrink-0 rounded-full px-3 py-1.5 ${tab === t.key ? "bg-zinc-200 font-medium text-zinc-900" : "border border-zinc-700 text-zinc-400"}`}>
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`-mb-px shrink-0 border-b-2 pb-2.5 ${tab === t.key ? "border-emerald-400 font-semibold text-zinc-100" : "border-transparent text-zinc-400"}`}>
               {t.label}
             </button>
           ))}
         </div>
       )}
 
-      {!picked && !manual && tab === "search" && (
+      {note && !picked && <p className="mt-3 text-sm text-amber-300">{note}</p>}
+
+      {home && searching && (
         <>
-          <div className="mt-3 flex gap-2">
-            <input
-              value={q}
-              onChange={(e) => onType(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
-              aria-label="Search a food or type a barcode"
-              placeholder="Search a food or type a barcode"
-              className={field}
-            />
-            <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0`}>
-              {busy ? "..." : "Search"}
-            </button>
-          </div>
-          <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => setScanning((s) => !s)} className={`${btnPrimary} flex-1`}>
+          {emptyFor && !busy && (
+            <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
+              <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
+              <p className="mt-1 text-zinc-500">Try another word or scan the barcode.</p>
+              {findCommon(emptyFor).length > 0 && (
+                <div className="mt-2">
+                  <p className="text-xs text-zinc-500">Common foods (typical values, edit before saving):</p>
+                  <ul className="mt-1 space-y-1">
+                    {findCommon(emptyFor).map((f) => (
+                      <li key={f.name}>
+                        <button type="button" onClick={() => setManual({ barcode: null, name: f.name, prefill: f })} className="flex w-full justify-between rounded-lg border border-zinc-800 px-3 py-2 text-left hover:border-emerald-700">
+                          <span>{f.name} <span className="text-xs text-zinc-500">· {f.serving}</span></span>
+                          <span className="text-xs tabular-nums text-zinc-400">{f.calories} cal</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <button type="button" onClick={() => setManual({ barcode: null, name: emptyFor })} className="mt-2 text-emerald-400 underline">
+                Add &ldquo;{emptyFor}&rdquo; by hand
+              </button>
+            </div>
+          )}
+          {results.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {results.map((f, i) => (
+                <li key={`${f.barcode ?? f.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
+                  <button type="button" onClick={() => (setPicked(f), setServings("1"))} className="min-w-0 flex-1 py-3 text-left">
+                    <span className="block truncate font-medium">{f.name}</span>
+                    <span className="block truncate text-sm text-zinc-500">
+                      {Math.round(f.calories)} cal, {f.source === "custom" ? "Saved, " : ""}
+                      {f.servingLabel}
+                      {f.brand ? `, ${f.brand}` : ""}
+                    </span>
+                  </button>
+                  <PlusButton label={`Add ${f.name} to ${meal}`} onClick={() => void reAdd(foodToItem(f))} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {home && !searching && tab === "history" && (
+        <div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setScanning((s) => !s)} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
               {scanning ? "Stop scanning" : "Scan barcode"}
             </button>
-            <button type="button" onClick={() => setManual({ barcode: null })} className={`${btnGhost} flex-1`}>
+            <button type="button" onClick={() => setManual({ barcode: null })} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
               Add by hand
             </button>
           </div>
           {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
-        </>
-      )}
-
-      {note && !picked && <p className="mt-3 text-sm text-amber-300">{note}</p>}
-      {emptyFor && !picked && !manual && tab === "search" && !busy && (
-        <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
-          <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
-          <p className="mt-1 text-zinc-500">Try another word or scan the barcode.</p>
-          {findCommon(emptyFor).length > 0 && (
-            <div className="mt-2">
-              <p className="text-xs text-zinc-500">Common foods (typical values, edit before saving):</p>
-              <ul className="mt-1 space-y-1">
-                {findCommon(emptyFor).map((f) => (
-                  <li key={f.name}>
-                    <button type="button" onClick={() => setManual({ barcode: null, name: f.name, prefill: f })} className="flex w-full justify-between rounded-lg border border-zinc-800 px-3 py-2 text-left hover:border-emerald-700">
-                      <span>{f.name} <span className="text-xs text-zinc-500">· {f.serving}</span></span>
-                      <span className="text-xs tabular-nums text-zinc-400">{f.calories} cal</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <h2 className="mt-6 text-xl font-semibold">Recently logged</h2>
+          <ItemList items={recents.map((item) => ({ item }))} empty="Nothing logged in the last 30 days yet. Search above, or scan a barcode." meal={meal} onAdd={(i) => void reAdd(i)} />
+          {frequent.length > 0 && (
+            <>
+              <h2 className="mt-6 text-xl font-semibold">Most logged</h2>
+              <ItemList items={frequent.map((f) => ({ item: f.item, extra: `${f.count}×` }))} empty="" meal={meal} onAdd={(i) => void reAdd(i)} />
+            </>
           )}
-          <button type="button" onClick={() => setManual({ barcode: null, name: emptyFor })} className="mt-2 text-emerald-400 underline">
-            Add &ldquo;{emptyFor}&rdquo; by hand
-          </button>
         </div>
       )}
 
-      {!picked && !manual && tab === "search" && results.length > 0 && (
-        <ul className="mt-3 divide-y divide-zinc-800">
-          {results.map((f, i) => (
-            <li key={`${f.barcode ?? f.name}-${i}`} className="flex items-center gap-2">
-              <input type="checkbox" checked={itemKey(f) in selected} onChange={() => toggle(foodToItem(f))} aria-label={`Select ${f.name}`} className="h-5 w-5 shrink-0" />
-              <button type="button" onClick={() => (setPicked(f), setServings("1"))} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2.5 text-left">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm">{f.name}</span>
-                  <span className="block truncate text-xs text-zinc-500">
-                    {f.source === "custom" ? "Saved · " : ""}
-                    {f.brand ? `${f.brand} · ` : ""}
-                    {f.servingLabel}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-zinc-400">{Math.round(f.calories)} cal</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {!picked && !manual && tab === "recent" && <ItemList items={recents.map((item) => ({ item }))} empty="Nothing logged in the last 30 days yet." meal={meal} selected={selected} onToggle={toggle} onAdd={(i) => void reAdd(i)} />}
-      {!picked && !manual && tab === "frequent" && <ItemList items={frequent.map((f) => ({ item: f.item, extra: `${f.count}×` }))} empty="Foods you log more than once show up here." meal={meal} selected={selected} onToggle={toggle} onAdd={(i) => void reAdd(i)} />}
-      {!picked && !manual && tab === "favs" && (
-        <ItemList
-          items={favourites.map((f) => ({ item: { ...f.items[0], name: f.name }, id: f.id }))}
-          empty="Tap Favourite on a logged food to keep it here."
-          meal={meal}
-          selected={selected}
-          onToggle={toggle}
-          onAdd={(i) => void reAdd(i)}
-          onRemove={(id) => {
-            const f = favourites.find((x) => x.id === id);
-            if (f) void removeSaved(f);
-          }}
-        />
-      )}
-
-      {!picked && !manual && tab === "meals" && (
-        <div className="mt-3 space-y-4">
-          {meals.length === 0 ? (
-            <p className="text-sm text-zinc-500">Save a meal from your log, or build a recipe, and it shows up here.</p>
-          ) : (
-            <ul className="divide-y divide-zinc-800">
-              {meals.map((m) => {
-                const per = m.kind === "recipe" ? perPortion(m.items, m.portions) : null;
-                const cal = per ? per.calories : m.items.reduce((a, i) => a + i.calories, 0);
-                return (
-                  <li key={m.id} className="py-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm">{m.name}</p>
-                        <p className="text-xs text-zinc-500">
-                          {m.kind === "recipe" ? `Recipe · ${m.portions} portions · ${Math.round(cal)} cal each` : `${m.items.length} food${m.items.length === 1 ? "" : "s"} · ${Math.round(cal)} cal`}
-                        </p>
-                      </div>
-                      <button type="button" onClick={() => void removeSaved(m)} className="shrink-0 px-2 text-xs text-zinc-500 active:text-red-400" aria-label={`Delete ${m.name}`}>
-                        Delete
-                      </button>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2">
-                      {m.kind === "recipe" && (
-                        <label className="flex items-center gap-1 text-xs text-zinc-500">
-                          Portions
-                          <input value={portions[m.id] ?? "1"} onChange={(e) => setPortions((p) => ({ ...p, [m.id]: e.target.value }))} type="number" inputMode="decimal" step="0.25" min="0.25" className="w-16 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-100" />
-                        </label>
-                      )}
-                      <button type="button" onClick={() => void logSaved(m)} disabled={saving} className={`${btnGhost} ml-auto px-3 py-1.5 text-sm`}>
-                        Add to {meal}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {recipeOpen ? (
-            <RecipeBuilder onDone={() => setRecipeOpen(false)} />
-          ) : (
-            <button type="button" onClick={() => setRecipeOpen(true)} className={`${btnGhost} w-full`}>
-              Build a recipe
+      {home && !searching && tab === "meals" && (
+        <div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setBuilder(builder === "meal" ? null : "meal")} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
+              Create meal
             </button>
-          )}
-
-          <div className="rounded-xl border border-zinc-800 p-3">
-            <p className="text-sm font-medium">Copy from another day</p>
+            <button type="button" onClick={() => void copyPrevious()} disabled={saving} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800 disabled:opacity-50">
+              Copy previous meal
+            </button>
+          </div>
+          {builder === "meal" && <RecipeBuilder kind="meal" onDone={() => setBuilder(null)} />}
+          <h2 className="mt-6 text-xl font-semibold">My Meals</h2>
+          <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
+          <details className="mt-6 rounded-2xl border border-zinc-800 p-3">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-300">Copy from another day</summary>
             <label className="mt-2 block text-sm text-zinc-400">
               Day
               <input type="date" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} max={day} className={`${field} mt-1`} />
@@ -433,18 +382,36 @@ export function FoodAdder({ day, initialMeal, recents, frequent, favourites, mea
             <button type="button" onClick={() => void copy()} disabled={saving || !copyFrom} className={`${btnGhost} mt-3 w-full`}>
               {saving ? "Copying..." : "Copy"}
             </button>
-          </div>
+          </details>
         </div>
       )}
 
-      {selectedList.length > 0 && !picked && !manual && (
-        <div className="sticky bottom-28 z-10 mt-4 flex gap-2 rounded-xl border border-emerald-700 bg-zinc-950 p-2">
-          <button type="button" onClick={() => setSelected({})} className={`${btnGhost} px-3 py-2 text-sm`}>
-            Clear
-          </button>
-          <button type="button" onClick={() => void addSelected()} disabled={saving} className={`${btnPrimary} flex-1 py-2`}>
-            {saving ? "Adding..." : `Add ${selectedList.length} to ${meal}`}
-          </button>
+      {home && !searching && tab === "recipes" && (
+        <div>
+          <div className="mt-4">
+            <button type="button" onClick={() => setBuilder(builder === "recipe" ? null : "recipe")} className="w-full rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
+              Build a recipe
+            </button>
+          </div>
+          {builder === "recipe" && <RecipeBuilder kind="recipe" onDone={() => setBuilder(null)} />}
+          <h2 className="mt-6 text-xl font-semibold">My Recipes</h2>
+          <SavedList items={recipes} empty="No recipes yet. Build one from ingredients and split it into portions." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
+        </div>
+      )}
+
+      {home && !searching && tab === "foods" && (
+        <div>
+          <h2 className="mt-6 text-xl font-semibold">My Foods</h2>
+          <ItemList
+            items={favourites.map((f) => ({ item: { ...f.items[0], name: f.name }, id: f.id }))}
+            empty="Tap Favourite on a logged food in your diary to keep it here."
+            meal={meal}
+            onAdd={(i) => void reAdd(i)}
+            onRemove={(id) => {
+              const f = favourites.find((x) => x.id === id);
+              if (f) void removeSaved(f);
+            }}
+          />
         </div>
       )}
 
@@ -491,32 +458,74 @@ export function FoodAdder({ day, initialMeal, recents, frequent, favourites, mea
   );
 }
 
-function ItemList({ items, empty, meal, selected, onToggle, onAdd, onRemove }: { items: { item: MealItem; extra?: string; id?: string }[]; empty: string; meal: string; selected: Record<string, MealItem>; onToggle: (i: MealItem) => void; onAdd: (i: MealItem) => void; onRemove?: (id: string) => void }) {
-  if (!items.length) return <p className="mt-3 text-sm text-zinc-500">{empty}</p>;
+function PlusButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <div className="mt-3">
-      <p className="text-xs text-zinc-500">Tap a food to add it to {meal}, or tick several and add them together.</p>
-      <ul className="mt-1 divide-y divide-zinc-800">
-        {items.map(({ item, extra, id }, i) => (
-          <li key={`${itemKey(item)}-${i}`} className="flex items-center gap-2">
-            <input type="checkbox" checked={itemKey(item) in selected} onChange={() => onToggle(item)} aria-label={`Select ${item.name}`} className="h-5 w-5 shrink-0" />
-            <button type="button" onClick={() => onAdd(item)} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2.5 text-left">
-              <span className="truncate text-sm">
-                {item.name}
-                {extra && <span className="ml-1 text-xs text-zinc-500">{extra}</span>}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums text-zinc-400">
-                {Math.round(item.calories)} cal · {Math.round(item.protein_g)}P
-              </span>
-            </button>
-            {id && onRemove && (
-              <button type="button" onClick={() => onRemove(id)} className="shrink-0 px-2 text-xs text-zinc-500 active:text-red-400" aria-label={`Remove ${item.name} from favourites`}>
-                Remove
+    <button type="button" onClick={onClick} aria-label={label} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-300 active:bg-emerald-500/30">
+      +
+    </button>
+  );
+}
+
+function SavedList({ items, empty, meal, saving, portions, setPortions, onLog, onRemove }: { items: SavedFood[]; empty: string; meal: string; saving: boolean; portions: Record<string, string>; setPortions: (f: (p: Record<string, string>) => Record<string, string>) => void; onLog: (m: SavedFood) => void; onRemove: (m: SavedFood) => void }) {
+  if (!items.length) return <p className="mt-2 text-sm text-zinc-500">{empty}</p>;
+  return (
+    <ul className="mt-2 space-y-2">
+      {items.map((m) => {
+        const per = m.kind === "recipe" ? perPortion(m.items, m.portions) : null;
+        const cal = per ? per.calories : m.items.reduce((a, i) => a + i.calories, 0);
+        return (
+          <li key={m.id} className="rounded-2xl bg-zinc-900/70 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{m.name}</p>
+                <p className="text-sm text-zinc-500">
+                  {m.kind === "recipe" ? `Recipe · ${m.portions} portions · ${Math.round(cal)} cal each` : `${Math.round(cal)} cal, ${m.items.length} food${m.items.length === 1 ? "" : "s"}`}
+                </p>
+              </div>
+              <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => onLog(m)} />
+            </div>
+            <div className="mt-1 flex items-center gap-3">
+              {m.kind === "recipe" && (
+                <label className="flex items-center gap-1 text-xs text-zinc-500">
+                  Portions
+                  <input value={portions[m.id] ?? "1"} onChange={(e) => setPortions((p) => ({ ...p, [m.id]: e.target.value }))} type="number" inputMode="decimal" step="0.25" min="0.25" disabled={saving} className="w-16 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-100" />
+                </label>
+              )}
+              <button type="button" onClick={() => onRemove(m)} className="ml-auto text-xs text-zinc-500 active:text-red-400" aria-label={`Delete ${m.name}`}>
+                Delete
               </button>
-            )}
+            </div>
           </li>
-        ))}
-      </ul>
-    </div>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ItemList({ items, empty, meal, onAdd, onRemove }: { items: { item: MealItem; extra?: string; id?: string }[]; empty: string; meal: string; onAdd: (i: MealItem) => void; onRemove?: (id: string) => void }) {
+  if (!items.length) return empty ? <p className="mt-2 text-sm text-zinc-500">{empty}</p> : null;
+  return (
+    <ul className="mt-2 space-y-2">
+      {items.map(({ item, extra, id }, i) => (
+        <li key={`${itemKey(item)}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
+          <div className="min-w-0 flex-1 py-3">
+            <p className="truncate font-medium">
+              {item.name}
+              {extra && <span className="ml-1 text-xs font-normal text-zinc-500">{extra}</span>}
+            </p>
+            <p className="truncate text-sm text-zinc-500">
+              {Math.round(item.calories)} cal{item.amount_label ? `, ${item.amount_label}` : ""}
+              {item.brand ? `, ${item.brand}` : ""}
+            </p>
+          </div>
+          {id && onRemove && (
+            <button type="button" onClick={() => onRemove(id)} className="shrink-0 px-1 text-xs text-zinc-500 active:text-red-400" aria-label={`Remove ${item.name} from My Foods`}>
+              Remove
+            </button>
+          )}
+          <PlusButton label={`Add ${item.name} to ${meal}`} onClick={() => onAdd(item)} />
+        </li>
+      ))}
+    </ul>
   );
 }
