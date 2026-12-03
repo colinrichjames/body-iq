@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foodFromOff, offName } from "./food";
+import { foodFromOff, highlightParts, isChecked, itemToFood, offName, rankFoods } from "./food";
 
 describe("foodFromOff", () => {
   it("converts per-100g values to a serving", () => {
@@ -42,5 +42,52 @@ describe("foodProblem", () => {
     expect(foodProblem(food({ name: "Water", calories: 0 }))).toBeNull();
     const mine = food({ source: "custom", name: "My oats", calories: 48 });
     expect(cleanResults([mine, food({ name: "Oats premier-protein", calories: 48, protein_g: 20, carbs_g: 50, fat_g: 7 })])).toEqual([mine]);
+  });
+});
+
+describe("search ranking and badges", () => {
+  const base = { source: "off" as const, barcode: null, brand: null, servingLabel: "1 serving", sodium_mg: null, sugar_g: null, fiber_g: null };
+  const f = (name: string, calories: number, p: number, c: number, fat: number, extra: Partial<Food> = {}): Food => ({ ...base, name, calories, protein_g: p, carbs_g: c, fat_g: fat, ...extra });
+
+  it("isChecked is true when calories match the macros and false when they don't", () => {
+    expect(isChecked(f("Banana", 105, 1.3, 27, 0.4))).toBe(true);
+    expect(isChecked(f("Odd", 400, 1, 1, 1))).toBe(false);
+    expect(isChecked(f("Nothing", 0, 0, 0, 0))).toBe(false);
+  });
+
+  it("ranks the closest name first, then checked foods, then your own", () => {
+    const list = [
+      f("Banana bread mix", 300, 4, 60, 5),
+      f("Mango, Banana, Strawberry", 110, 1, 27, 0.5),
+      f("Banana", 105, 1.3, 27, 0.4),
+      f("Banana chips", 500, 1, 1, 1),
+      f("Banana", 105, 1.3, 27, 0.4, { source: "custom" }),
+      f("Yogurt", 90, 15, 5, 0, { brand: "Banana Co" }),
+    ];
+    const names = rankFoods(list, "banana").map((x) => `${x.name}${x.source === "custom" ? "*" : ""}`);
+    expect(names.slice(0, 2)).toEqual(["Banana*", "Banana"]);
+    expect(names[2]).toBe("Banana bread mix");
+    expect(names.indexOf("Banana chips")).toBeGreaterThan(names.indexOf("Banana bread mix"));
+    expect(names.at(-1)).toBe("Yogurt");
+    expect(names).toHaveLength(list.length);
+  });
+
+  it("highlightParts marks what was typed, ignoring case and regex characters", () => {
+    expect(highlightParts("Mango, Banana, Strawberry", "banana")).toEqual([
+      { text: "Mango, ", hit: false },
+      { text: "Banana", hit: true },
+      { text: ", Strawberry", hit: false },
+    ]);
+    expect(highlightParts("Bar (x)", "(x")).toEqual([
+      { text: "Bar ", hit: false },
+      { text: "(x", hit: true },
+      { text: ")", hit: false },
+    ]);
+    expect(highlightParts("Plain", "")).toEqual([{ text: "Plain", hit: false }]);
+  });
+
+  it("itemToFood makes a one-serving food from history", () => {
+    const fd = itemToFood({ name: "Eggs", brand: null, amount_label: "2 large", calories: 150, protein_g: 12, carbs_g: 1, fat_g: 10, sodium_mg: null, sugar_g: null, fiber_g: null });
+    expect(fd).toMatchObject({ name: "Eggs", servingLabel: "2 large", calories: 150 });
   });
 });

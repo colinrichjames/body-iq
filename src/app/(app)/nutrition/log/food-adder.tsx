@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
-import { isBarcode, scaleFood, type Food } from "@/lib/food";
+import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood } from "./actions";
 import { RecipeBuilder } from "./recipe-builder";
 import { FoodOverview } from "./food-overview";
@@ -14,7 +14,7 @@ import { matchItems, perPortion, type MealItem, type SavedFood } from "@/lib/mea
 import { addDays } from "@/lib/dates";
 import { Scanner } from "./scanner";
 import { Field } from "@/components/field";
-import { FoodInfo } from "./food-info";
+import { CheckedBadge, FoodInfo } from "./food-info";
 
 type Tab = "history" | "meals" | "recipes" | "foods";
 const TABS: { key: Tab; label: string }[] = [
@@ -230,6 +230,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
 
 
   const history = [...recents, ...frequent.map((f) => f.item)];
+  const ranked = rankFoods(results, q);
   const recipes = meals.filter((m) => m.kind === "recipe");
   const savedMeals = meals.filter((m) => m.kind === "meal");
   const home = !picked && !manual;
@@ -292,9 +293,9 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               <ul className="mt-2 space-y-2" aria-label="From your history">
                 {mine.map((m, i) => (
                   <li key={`${m.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
-                    <div className="min-w-0 flex-1 py-3">
-                      <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} />
-                    </div>
+                    <button type="button" onClick={() => (setPicked(itemToFood(m)), setServings("1"))} className="min-w-0 flex-1 py-3 text-left" aria-label={`Details for ${m.name}`}>
+                      <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} query={q} checked={isChecked(m)} />
+                    </button>
                     <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => void reAdd(m)} />
                   </li>
                 ))}
@@ -326,17 +327,20 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               </button>
             </div>
           )}
-          {results.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {results.map((f, i) => (
-                <li key={`${f.barcode ?? f.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
-                  <button type="button" onClick={() => (setPicked(f), setServings("1"))} className="min-w-0 flex-1 py-3 text-left">
-                    <FoodInfo brand={f.brand} name={f.name} detail={`${f.source === "custom" ? "Saved · " : ""}${f.servingLabel}`} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} />
-                  </button>
-                  <PlusButton label={`Add ${f.name} to ${meal}`} onClick={() => void reAdd(foodToItem(f))} />
-                </li>
-              ))}
-            </ul>
+          {ranked.length > 0 && (
+            <>
+              <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-zinc-400">
+                Best matches <CheckedBadge />
+                <span className="text-xs font-normal text-zinc-500">= calories match the macros</span>
+              </h2>
+              <FoodResultList foods={ranked.slice(0, 6)} q={q} meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+              {ranked.length > 6 && (
+                <>
+                  <h2 className="mt-5 text-sm font-semibold text-zinc-400">More results</h2>
+                  <FoodResultList foods={ranked.slice(6)} q={q} meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+                </>
+              )}
+            </>
           )}
         </>
       )}
@@ -472,6 +476,21 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   );
 }
 
+function FoodResultList({ foods, q, meal, onOpen, onAdd }: { foods: Food[]; q: string; meal: string; onOpen: (f: Food) => void; onAdd: (f: Food) => void }) {
+  return (
+    <ul className="mt-2 space-y-2">
+      {foods.map((f, i) => (
+        <li key={`${f.barcode ?? f.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
+          <button type="button" onClick={() => onOpen(f)} className="min-w-0 flex-1 py-3 text-left" aria-label={`Details for ${f.name}`}>
+            <FoodInfo brand={f.brand} name={f.name} detail={`${f.source === "custom" ? "Saved · " : ""}${f.servingLabel}`} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} query={q} checked={isChecked(f)} />
+          </button>
+          <PlusButton label={`Add ${f.name} to ${meal}`} onClick={() => onAdd(f)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PlusButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-300 active:bg-emerald-500/30">
@@ -523,7 +542,7 @@ function ItemList({ items, empty, meal, onAdd, onRemove }: { items: { item: Meal
       {items.map(({ item, extra, id }, i) => (
         <li key={`${itemKey(item)}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
           <div className="min-w-0 flex-1 py-3">
-            <FoodInfo brand={item.brand} name={item.name} detail={item.amount_label} calories={item.calories} protein_g={item.protein_g} carbs_g={item.carbs_g} fat_g={item.fat_g} extra={extra} />
+            <FoodInfo brand={item.brand} name={item.name} detail={item.amount_label} calories={item.calories} protein_g={item.protein_g} carbs_g={item.carbs_g} fat_g={item.fat_g} extra={extra} checked={isChecked(item)} />
           </div>
           {id && onRemove && (
             <button type="button" onClick={() => onRemove(id)} className="shrink-0 px-1 text-xs text-zinc-500 active:text-red-400" aria-label={`Remove ${item.name} from My Foods`}>
