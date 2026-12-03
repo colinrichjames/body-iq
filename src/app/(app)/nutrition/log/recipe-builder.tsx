@@ -1,24 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { scaleFood, type Food } from "@/lib/food";
-import { perPortion, sumItems, type MealItem } from "@/lib/meals";
+import { matchItems, perPortion, sumItems, type MealItem } from "@/lib/meals";
 import { saveFoodSet } from "./actions";
 
-type Ingredient = { food: Food; servings: number };
+/** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
+type Ingredient = { food: Food; servings: string };
+const amount = (i: Ingredient) => (Number(i.servings) > 0 ? Number(i.servings) : 0);
+
+const itemToFood = (i: MealItem): Food => ({ source: "custom", barcode: null, name: i.name, brand: i.brand, servingLabel: i.amount_label ?? "1 serving", calories: i.calories, protein_g: i.protein_g, carbs_g: i.carbs_g, fat_g: i.fat_g, sodium_mg: i.sodium_mg, sugar_g: i.sugar_g, fiber_g: i.fiber_g });
 
 const toItem = (i: Ingredient): MealItem => {
-  const t = scaleFood(i.food, i.servings);
-  return { name: i.food.name, brand: i.food.brand, amount_label: `${i.servings} × ${i.food.servingLabel}`, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, sodium_mg: t.sodium_mg, sugar_g: t.sugar_g, fiber_g: t.fiber_g };
+  const t = scaleFood(i.food, amount(i));
+  return { name: i.food.name, brand: i.food.brand, amount_label: `${amount(i)} × ${i.food.servingLabel}`, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, sodium_mg: t.sodium_mg, sugar_g: t.sugar_g, fiber_g: t.fiber_g };
 };
 
 /** Build a recipe from ingredients (search or by hand), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void; kind?: "meal" | "recipe" }) {
+export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDone: () => void; kind?: "meal" | "recipe"; history?: MealItem[] }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
+  const thing = isMeal ? "food" : "ingredient";
+  const aThing = isMeal ? "a food" : "an ingredient";
+  const latest = useRef(0);
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState("");
@@ -34,21 +41,45 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
   async function search() {
     const term = q.trim();
     if (term.length < 2) return;
+    const mine = ++latest.current;
     setBusy(true);
     setNote(null);
     try {
       const res = await fetch(`/api/food/search?q=${encodeURIComponent(term)}`);
       const j = (await res.json()) as { foods?: Food[]; warning?: string | null };
+      if (mine !== latest.current) return;
       setResults(j.foods ?? []);
       if (!(j.foods ?? []).length) setNote(j.warning ?? "Nothing found. Try another word or add it by hand.");
     } catch {
+      if (mine !== latest.current) return;
       setNote("No connection. Try again.");
     }
-    setBusy(false);
+    if (mine === latest.current) setBusy(false);
   }
 
+  function onType(v: string) {
+    setQ(v);
+    if (v.trim().length < 2) {
+      latest.current++;
+      setBusy(false);
+      setResults([]);
+      setNote(null);
+    }
+  }
+
+  // Suggestions appear as you type: your own history right away, matching foods after a short pause.
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) return;
+    const t = setTimeout(() => void search(), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+
+  const mine = matchItems(history, q, 5);
+
   const add = (food: Food) => {
-    setList((l) => [...l, { food, servings: 1 }]);
+    setList((l) => [...l, { food, servings: "1" }]);
     setResults([]);
     setQ("");
   };
@@ -56,7 +87,7 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
   function addByHand(form: FormData) {
     const n = (k: string) => Number(String(form.get(k) ?? "").trim() || 0);
     const nm = String(form.get("name") ?? "").trim();
-    if (!nm) return setNote("Give the ingredient a name.");
+    if (!nm) return setNote(`Give the ${thing} a name.`);
     add({ source: "custom", barcode: null, name: nm, brand: null, servingLabel: String(form.get("serving") ?? "").trim() || "1 serving", calories: n("calories"), protein_g: n("protein_g"), carbs_g: n("carbs_g"), fat_g: n("fat_g"), sodium_mg: null, sugar_g: null, fiber_g: null });
     setHand(false);
     setNote(null);
@@ -69,7 +100,8 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
 
   async function save() {
     if (!name.trim()) return setNote(`Give the ${noun} a name.`);
-    if (!items.length) return setNote("Add at least one ingredient.");
+    if (!items.length) return setNote(`Add at least one ${thing}.`);
+    if (list.some((i) => amount(i) <= 0)) return setNote("Enter how many servings of each.");
     if (!isMeal && !(Number(portions) > 0)) return setNote("How many portions does it make?");
     setSaving(true);
     const res = await saveFoodSet({ kind, name, portions: isMeal ? 1 : Number(portions), items });
@@ -94,7 +126,7 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
       {list.length > 0 && (
         <ul className="mt-3 divide-y divide-zinc-800">
           {list.map((ing, i) => {
-            const t = scaleFood(ing.food, ing.servings);
+            const t = scaleFood(ing.food, amount(ing));
             return (
               <li key={i} className="py-2">
                 <div className="flex items-center justify-between gap-2">
@@ -106,7 +138,8 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
                 <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
                   <input
                     value={ing.servings}
-                    onChange={(e) => setList((l) => l.map((x, j) => (j === i ? { ...x, servings: Number(e.target.value) > 0 ? Number(e.target.value) : 0 } : x)))}
+                    onChange={(e) => setList((l) => l.map((x, j) => (j === i ? { ...x, servings: e.target.value } : x)))}
+                    onFocus={(e) => e.target.select()}
                     type="number"
                     inputMode="decimal"
                     step="0.25"
@@ -127,10 +160,10 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
       <div className="mt-3 flex gap-2">
         <input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => onType(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
-          aria-label="Search an ingredient"
-          placeholder={isMeal ? "Search a food to add" : "Search an ingredient"}
+          aria-label={`Search ${aThing}`}
+          placeholder={`Search ${aThing} to add`}
           className={field}
         />
         <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0`}>
@@ -138,9 +171,27 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
         </button>
       </div>
       <button type="button" onClick={() => setHand((h) => !h)} className="mt-2 text-sm text-emerald-400">
-        {hand ? "Cancel" : "Add an ingredient by hand"}
+        {hand ? "Cancel" : `Add ${aThing} by hand`}
       </button>
       {note && <p className="mt-2 text-sm text-amber-300">{note}</p>}
+
+      {mine.length > 0 && (
+        <div className="mt-2">
+          <p className="text-xs text-zinc-500">From your history</p>
+          <ul className="mt-1 divide-y divide-zinc-800" aria-label="From your history">
+            {mine.map((m, i) => (
+              <li key={`${m.name}-${i}`}>
+                <button type="button" onClick={() => add(itemToFood(m))} className="flex w-full items-center justify-between gap-3 py-2 text-left">
+                  <span className="min-w-0 truncate text-sm">
+                    {m.name} <span className="text-xs text-zinc-500">{m.amount_label ?? ""}</span>
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-zinc-400">{Math.round(m.calories)} cal</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {results.length > 0 && (
         <ul className="mt-2 divide-y divide-zinc-800">
@@ -159,14 +210,14 @@ export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void;
 
       {hand && (
         <form action={addByHand} className="mt-2 grid grid-cols-2 gap-2">
-          <input name="name" required placeholder="Ingredient" aria-label="Ingredient name" className={`${field} col-span-2`} />
+          <input name="name" required placeholder={isMeal ? "Food" : "Ingredient"} aria-label={isMeal ? "Food name" : "Ingredient name"} className={`${field} col-span-2`} />
           <input name="serving" placeholder="Serving, e.g. 100 g" aria-label="Serving size" className={`${field} col-span-2`} />
           <input name="calories" type="number" inputMode="decimal" step="any" min="0" required placeholder="Calories" aria-label="Calories per serving" className={field} />
           <input name="protein_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Protein g" aria-label="Protein per serving" className={field} />
           <input name="carbs_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Carbs g" aria-label="Carbs per serving" className={field} />
           <input name="fat_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Fat g" aria-label="Fat per serving" className={field} />
           <button type="submit" className={`${btnPrimary} col-span-2`}>
-            Add ingredient
+            {isMeal ? "Add food" : "Add ingredient"}
           </button>
         </form>
       )}

@@ -119,3 +119,22 @@ export function frequentFoods(rows: Row[], limit = 12): { item: MealItem; count:
   });
   return [...map.values()].sort((a, b) => b.count - a.count || a.first - b.first).slice(0, limit).map(({ item, count }) => ({ item, count }));
 }
+
+/** Foods from your own history that match what you've typed so far, best first: starts-with, then any word starts with, then contains. */
+export function matchItems<T extends { name: string; brand?: string | null }>(items: T[], query: string, limit = 6): T[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 1) return [];
+  const seen = new Set<string>();
+  const scored: { item: T; score: number }[] = [];
+  for (const item of items) {
+    const name = item.name.toLowerCase();
+    const key = `${name}|${(item.brand ?? "").toLowerCase()}`;
+    if (seen.has(key)) continue;
+    const hay = `${name} ${(item.brand ?? "").toLowerCase()}`;
+    const score = name.startsWith(q) ? 0 : hay.split(/\s+/).some((w) => w.startsWith(q)) ? 1 : hay.includes(q) ? 2 : -1;
+    if (score < 0) continue;
+    seen.add(key);
+    scored.push({ item, score });
+  }
+  return scored.sort((a, b) => a.score - b.score).slice(0, limit).map((x) => x.item);
+}
