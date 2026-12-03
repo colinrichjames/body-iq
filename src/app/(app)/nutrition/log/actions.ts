@@ -218,6 +218,24 @@ export async function saveFoodSet(input: { kind: SavedKind; name: string; portio
   return { error: null };
 }
 
+/** Changes a saved meal, recipe or favourite: its name, portions and foods. The kind stays the same. */
+export async function updateSavedFood(id: string, input: { name: string; portions?: number; items: unknown }): Promise<{ error: string | null }> {
+  const { supabase } = await requireUser();
+  const name = (input.name ?? "").trim();
+  if (!name) return { error: "Give it a name." };
+  const items = cleanItems(input.items);
+  if (!items) return { error: "Check the foods and numbers." };
+  const { data: row } = await supabase.from("saved_foods").select("kind").eq("id", id).maybeSingle<{ kind: SavedKind }>();
+  if (!row) return { error: "That saved food is gone." };
+  const portions = row.kind === "recipe" ? Number(input.portions) : 1;
+  if (!Number.isFinite(portions) || portions <= 0 || portions > 100) return { error: "How many portions does it make?" };
+  if (row.kind === "favorite" && items.length !== 1) return { error: "A favourite is one food." };
+  const { error } = await supabase.from("saved_foods").update({ name: name.slice(0, 120), portions, items }).eq("id", id);
+  if (error) return { error: error.code === "23505" ? "You already have one with that name." : dbError(error, true) };
+  revalidatePath("/", "layout");
+  return { error: null };
+}
+
 /** Saves what you ate in a meal on a day as a reusable meal. */
 export async function saveMealFromDay(day: string, meal: string, name: string): Promise<{ error: string | null }> {
   const { supabase, userId } = await requireUser();
