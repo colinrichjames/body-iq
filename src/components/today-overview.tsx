@@ -6,12 +6,27 @@ import { btnGhost, btnPrimary } from "./ui";
 
 const LEVEL_STYLE = { Easy: "text-emerald-400 border-emerald-800", Moderate: "text-amber-300 border-amber-800", Hard: "text-red-300 border-red-900" } as const;
 
-/** The top of the home page: today's session or sessions in enough detail to start, with a Start workout button. */
-export function TodayOverview({ today, todays, tomorrow }: { today: string; todays: Workout[]; tomorrow: Workout[] }) {
+export type FoodSummary = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  targets: { calories: number | null; protein: number | null; carbs: number | null };
+  label: string;
+  note: string | null;
+  lines: string[];
+  streak: number;
+  streakDone: boolean;
+};
+
+/** The top of the home page: today's session or sessions in enough detail to start, plus today's food with a log button. */
+export function TodayOverview({ today, todays, tomorrow, food }: { today: string; todays: Workout[]; tomorrow: Workout[]; food?: FoodSummary }) {
   const sessions = [...todays].sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed"));
   return (
-    <section aria-label="Today's overview" className="mt-4">
-      <h2 className="text-sm text-zinc-400">Today&apos;s overview &middot; {formatDay(today)}</h2>
+    <section aria-label="Today's overview" className="mt-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">Today&apos;s Overview</h2>
+        <span className="text-sm text-zinc-500">{formatDay(today)}</span>
+      </div>
       {sessions.length === 0 ? (
         <div className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
           <p className="text-zinc-200">Nothing planned today. Rest day, or add a workout.</p>
@@ -23,6 +38,7 @@ export function TodayOverview({ today, todays, tomorrow }: { today: string; toda
       ) : (
         sessions.map((w) => <SessionCard key={w.id} w={w} />)
       )}
+      {food && <FoodCard food={food} />}
     </section>
   );
 }
@@ -73,6 +89,44 @@ function SessionCard({ w }: { w: Workout }) {
           {o.start ? "Details" : "View workout"}
         </Link>
       </div>
+    </article>
+  );
+}
+
+function FoodCard({ food }: { food: FoodSummary }) {
+  const t = food.targets;
+  return (
+    <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Food today" data-testid="today-food">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm text-zinc-400">Food</h3>
+        <span className="text-xs text-emerald-400">{food.label}</span>
+      </div>
+      {food.calories > 0 ? (
+        <p className="mt-2 tabular-nums">
+          <span className="text-2xl font-semibold">{food.calories}</span>
+          <span className="text-zinc-500"> / {t.calories ?? "--"} cal</span>
+          <span className="ml-3 text-sm text-zinc-400">
+            P {food.protein}/{t.protein ?? "--"} &middot; C {food.carbs}/{t.carbs ?? "--"}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-500">Nothing logged yet. Target {t.calories ? `${t.calories} cal` : "not set"}.</p>
+      )}
+      {food.lines.map((l, i) => (
+        <p key={i} className={`text-xs ${i === 0 ? "mt-3" : "mt-1"} text-zinc-500`}>
+          {l}
+        </p>
+      ))}
+      {food.note && <p className="mt-2 text-xs text-zinc-400">{food.note}</p>}
+      {food.streak > 0 && (
+        <p className="mt-2 text-xs text-zinc-400">
+          Logging streak: {food.streak} day{food.streak === 1 ? "" : "s"}
+          {food.streakDone ? "" : ". Finish today to extend it"}.
+        </p>
+      )}
+      <Link href="/nutrition" className={`${btnPrimary} mt-4 block text-center`}>
+        Log food
+      </Link>
     </article>
   );
 }

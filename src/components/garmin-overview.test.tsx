@@ -30,6 +30,13 @@ describe("GarminOverview", () => {
     expect(container.textContent).toContain("Last 7 Days");
     expect(container.textContent).not.toContain("At a Glance");
   });
+  it("orders the sections At a Glance, Last 7 Days, then Today's Activity", () => {
+    const { container } = render(<GarminOverview activities={[act({})]} health={[{ day: "2026-11-24", steps: 8915 } as DailyHealth]} {...base} />);
+    const t = container.textContent ?? "";
+    expect(t.indexOf("At a Glance")).toBeGreaterThan(-1);
+    expect(t.indexOf("At a Glance")).toBeLessThan(t.indexOf("Last 7 Days"));
+    expect(t.indexOf("Last 7 Days")).toBeLessThan(t.indexOf("Today's Activity"));
+  });
   it("renders nothing with no data at all", () => {
     const { container } = render(<GarminOverview activities={[]} health={[]} {...base} />);
     expect(container.textContent).toBe("");

@@ -26,7 +26,7 @@ function Scale({ name, legend, labels, value, low }: { name: string; legend: str
 }
 
 /** Today's self-reported recovery: sleep, soreness, energy. Open when nothing is logged yet, folded once it is. */
-export function CheckinCard({ today, existing, from }: { today: string; existing: RecoveryCheckin | null; from: "/dashboard" | "/recovery" }) {
+export function CheckinCard({ today, existing, from }: { today: string; existing: RecoveryCheckin | null; from: "/dashboard" | "/recovery" | "/profile" }) {
   const summary = existing
     ? [existing.sleep_hours !== null ? `${existing.sleep_hours} h sleep` : null, existing.soreness ? `soreness ${existing.soreness}/5` : null, existing.energy ? `energy ${existing.energy}/5` : null].filter(Boolean).join(" · ")
     : null;

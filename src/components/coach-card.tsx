@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { formatDay } from "@/lib/dates";
 
 /** Coach: weight trend against your goal, with a small weekly calorie change you accept or decline. */
-export function CoachCard({ coach, today, from }: { coach: CoachState; today: string; from: "/nutrition" | "/dashboard" }) {
+export function CoachCard({ coach, today, from }: { coach: CoachState; today: string; from: "/nutrition" | "/dashboard" | "/profile" }) {
   const { advice, trend, mode } = coach;
   const due = checkinDue(coach.lastChecked, today);
   const showAdvice = advice.status === "adjust" && due;
