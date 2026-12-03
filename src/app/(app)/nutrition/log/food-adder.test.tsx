@@ -112,6 +112,14 @@ describe("FoodAdder tabs", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
+  it("suggests matching foods from your history while you type", () => {
+    mount();
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oa" } });
+    expect(screen.getByLabelText("From your history")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Add Oats to / })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Add Eggs to / })).toBeNull();
+  });
+
   describe("live search", () => {
     const fetchMock = vi.fn();
     beforeEach(() => {

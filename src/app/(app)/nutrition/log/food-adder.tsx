@@ -10,7 +10,7 @@ import { isBarcode, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood } from "./actions";
 import { RecipeBuilder } from "./recipe-builder";
 import { FoodOverview } from "./food-overview";
-import { perPortion, type MealItem, type SavedFood } from "@/lib/meals";
+import { matchItems, perPortion, type MealItem, type SavedFood } from "@/lib/meals";
 import { addDays } from "@/lib/dates";
 import { Scanner } from "./scanner";
 import { Field } from "@/components/field";
@@ -59,6 +59,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [copyFrom, setCopyFrom] = useState(() => addDays(day, -1));
   const [copyWhat, setCopyWhat] = useState<string>("day");
   const searching = q.trim().length >= 2;
+  const mine = matchItems([...recents, ...frequent.map((f) => f.item), ...favourites.map((f) => ({ ...f.items[0], name: f.name }))], q, 5);
 
   async function logSaved(s: SavedFood) {
     const p = Number(portions[s.id] ?? "1");
@@ -227,6 +228,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   }
 
 
+  const history = [...recents, ...frequent.map((f) => f.item)];
   const recipes = meals.filter((m) => m.kind === "recipe");
   const savedMeals = meals.filter((m) => m.kind === "meal");
   const home = !picked && !manual;
@@ -283,6 +285,26 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
 
       {home && searching && (
         <>
+          {mine.length > 0 && (
+            <>
+              <h2 className="mt-4 text-sm font-semibold text-zinc-400">From your history</h2>
+              <ul className="mt-2 space-y-2" aria-label="From your history">
+                {mine.map((m, i) => (
+                  <li key={`${m.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
+                    <div className="min-w-0 flex-1 py-3">
+                      <p className="truncate font-medium">{m.name}</p>
+                      <p className="truncate text-sm text-zinc-500">
+                        {Math.round(m.calories)} cal{m.amount_label ? `, ${m.amount_label}` : ""}
+                        {m.brand ? `, ${m.brand}` : ""}
+                      </p>
+                    </div>
+                    <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => void reAdd(m)} />
+                  </li>
+                ))}
+              </ul>
+              {(results.length > 0 || busy) && <h2 className="mt-4 text-sm font-semibold text-zinc-400">Suggestions</h2>}
+            </>
+          )}
           {emptyFor && !busy && (
             <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
               <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
@@ -359,7 +381,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               Copy previous meal
             </button>
           </div>
-          {builder === "meal" && <RecipeBuilder kind="meal" onDone={() => setBuilder(null)} />}
+          {builder === "meal" && <RecipeBuilder kind="meal" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Meals</h2>
           <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
           <details className="mt-6 rounded-2xl border border-zinc-800 p-3">
@@ -393,7 +415,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               Build a recipe
             </button>
           </div>
-          {builder === "recipe" && <RecipeBuilder kind="recipe" onDone={() => setBuilder(null)} />}
+          {builder === "recipe" && <RecipeBuilder kind="recipe" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Recipes</h2>
           <SavedList items={recipes} empty="No recipes yet. Build one from ingredients and split it into portions." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
         </div>

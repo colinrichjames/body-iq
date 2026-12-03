@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanItems, entriesFor, frequentFoods, perPortion, recentFoods, sumItems, type MealItem } from "./meals";
+import { cleanItems, entriesFor, frequentFoods, matchItems, perPortion, recentFoods, sumItems, type MealItem } from "./meals";
 import { loggingStreak, macroSplit, micronutrients } from "./food-stats";
 
 const item = (name: string, cal: number, extra: Partial<MealItem> = {}): MealItem => ({ name, brand: null, amount_label: null, calories: cal, protein_g: 10, carbs_g: 20, fat_g: 5, sodium_mg: null, sugar_g: null, fiber_g: null, ...extra });
@@ -107,5 +107,19 @@ describe("ringSegments", () => {
   });
   it("skips zero-percent macros", () => {
     expect(ringSegments({ p: 100, c: 0, f: 0 }, 100).map((x) => x.key)).toEqual(["protein"]);
+  });
+});
+
+describe("matchItems", () => {
+  const list = [item("Mixed Berry Greek Yogurt", 90, { brand: "Oikos Triple Zero" }), item("Triple Berry Blend", 140), item("Eggs", 150), item("Berry Smoothie", 200)];
+  it("puts names that start with the text first, then word and brand matches", () => {
+    expect(matchItems(list, "tri").map((i) => i.name)).toEqual(["Triple Berry Blend", "Mixed Berry Greek Yogurt"]);
+    expect(matchItems(list, "berry").map((i) => i.name)).toEqual(["Berry Smoothie", "Mixed Berry Greek Yogurt", "Triple Berry Blend"]);
+  });
+  it("ignores case, repeats and an empty query, and respects the limit", () => {
+    expect(matchItems(list, "EGG").map((i) => i.name)).toEqual(["Eggs"]);
+    expect(matchItems([...list, item("Eggs", 150)], "eg")).toHaveLength(1);
+    expect(matchItems(list, "  ")).toEqual([]);
+    expect(matchItems(list, "e", 2)).toHaveLength(2);
   });
 });
