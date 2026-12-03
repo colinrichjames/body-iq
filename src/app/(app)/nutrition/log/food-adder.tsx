@@ -14,6 +14,7 @@ import { matchItems, perPortion, type MealItem, type SavedFood } from "@/lib/mea
 import { addDays } from "@/lib/dates";
 import { Scanner } from "./scanner";
 import { Field } from "@/components/field";
+import { FoodInfo } from "./food-info";
 
 type Tab = "history" | "meals" | "recipes" | "foods";
 const TABS: { key: Tab; label: string }[] = [
@@ -292,11 +293,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
                 {mine.map((m, i) => (
                   <li key={`${m.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
                     <div className="min-w-0 flex-1 py-3">
-                      <p className="truncate font-medium">{m.name}</p>
-                      <p className="truncate text-sm text-zinc-500">
-                        {Math.round(m.calories)} cal{m.amount_label ? `, ${m.amount_label}` : ""}
-                        {m.brand ? `, ${m.brand}` : ""}
-                      </p>
+                      <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} />
                     </div>
                     <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => void reAdd(m)} />
                   </li>
@@ -334,12 +331,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               {results.map((f, i) => (
                 <li key={`${f.barcode ?? f.name}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
                   <button type="button" onClick={() => (setPicked(f), setServings("1"))} className="min-w-0 flex-1 py-3 text-left">
-                    <span className="block truncate font-medium">{f.name}</span>
-                    <span className="block truncate text-sm text-zinc-500">
-                      {Math.round(f.calories)} cal, {f.source === "custom" ? "Saved, " : ""}
-                      {f.servingLabel}
-                      {f.brand ? `, ${f.brand}` : ""}
-                    </span>
+                    <FoodInfo brand={f.brand} name={f.name} detail={`${f.source === "custom" ? "Saved · " : ""}${f.servingLabel}`} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} />
                   </button>
                   <PlusButton label={`Add ${f.name} to ${meal}`} onClick={() => void reAdd(foodToItem(f))} />
                 </li>
@@ -531,14 +523,7 @@ function ItemList({ items, empty, meal, onAdd, onRemove }: { items: { item: Meal
       {items.map(({ item, extra, id }, i) => (
         <li key={`${itemKey(item)}-${i}`} className="flex items-center gap-2 rounded-2xl bg-zinc-900/70 pl-4 pr-3">
           <div className="min-w-0 flex-1 py-3">
-            <p className="truncate font-medium">
-              {item.name}
-              {extra && <span className="ml-1 text-xs font-normal text-zinc-500">{extra}</span>}
-            </p>
-            <p className="truncate text-sm text-zinc-500">
-              {Math.round(item.calories)} cal{item.amount_label ? `, ${item.amount_label}` : ""}
-              {item.brand ? `, ${item.brand}` : ""}
-            </p>
+            <FoodInfo brand={item.brand} name={item.name} detail={item.amount_label} calories={item.calories} protein_g={item.protein_g} carbs_g={item.carbs_g} fat_g={item.fat_g} extra={extra} />
           </div>
           {id && onRemove && (
             <button type="button" onClick={() => onRemove(id)} className="shrink-0 px-1 text-xs text-zinc-500 active:text-red-400" aria-label={`Remove ${item.name} from My Foods`}>

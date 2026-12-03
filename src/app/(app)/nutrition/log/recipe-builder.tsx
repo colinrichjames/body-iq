@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { scaleFood, type Food } from "@/lib/food";
 import { matchItems, perPortion, sumItems, type MealItem } from "@/lib/meals";
 import { saveFoodSet } from "./actions";
+import { FoodInfo } from "./food-info";
 
 /** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
 type Ingredient = { food: Food; servings: string };
@@ -181,11 +182,8 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
           <ul className="mt-1 divide-y divide-zinc-800" aria-label="From your history">
             {mine.map((m, i) => (
               <li key={`${m.name}-${i}`}>
-                <button type="button" onClick={() => add(itemToFood(m))} className="flex w-full items-center justify-between gap-3 py-2 text-left">
-                  <span className="min-w-0 truncate text-sm">
-                    {m.name} <span className="text-xs text-zinc-500">{m.amount_label ?? ""}</span>
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-zinc-400">{Math.round(m.calories)} cal</span>
+                <button type="button" onClick={() => add(itemToFood(m))} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
+                  <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} />
                 </button>
               </li>
             ))}
@@ -197,11 +195,8 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
         <ul className="mt-2 divide-y divide-zinc-800">
           {results.map((f, i) => (
             <li key={`${f.barcode ?? f.name}-${i}`}>
-              <button type="button" onClick={() => add(f)} className="flex w-full items-center justify-between gap-3 py-2 text-left">
-                <span className="min-w-0 truncate text-sm">
-                  {f.name} <span className="text-xs text-zinc-500">{f.servingLabel}</span>
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-zinc-400">{Math.round(f.calories)} cal</span>
+              <button type="button" onClick={() => add(f)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
+                <FoodInfo brand={f.brand} name={f.name} detail={f.servingLabel} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} />
               </button>
             </li>
           ))}
