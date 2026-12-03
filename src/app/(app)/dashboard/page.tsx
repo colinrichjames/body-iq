@@ -15,6 +15,7 @@ import { classify } from "@/lib/intensity";
 import { swapHardSession } from "../workouts/actions";
 import type { Act } from "@/lib/garmin-summary";
 import { GarminOverview } from "@/components/garmin-overview";
+import { AppHeader } from "@/components/app-header";
 import { TodayOverview } from "@/components/today-overview";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
 import { loadGarminStatus } from "@/lib/garmin-status";
@@ -24,7 +25,7 @@ import { fuelGuidance } from "@/lib/fuel-guidance";
 import type { BodyScan, DailyHealth, Profile, RecoveryCheckin, Race, Workout } from "@/lib/types";
 
 export default async function DashboardPage() {
-  const { supabase, userId, email, isGuest } = await requireUser();
+  const { supabase, userId, isGuest } = await requireUser();
   const today = await getToday();
 
   const [scansRes, workoutsRes, nutritionRes, profileRes, racesRes, healthRes, checkinRes] = await Promise.all([
@@ -81,12 +82,7 @@ export default async function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 py-8">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-widest text-emerald-400">Body IQ</p>
-          <Link href="/profile" className="mt-1 block truncate text-sm text-zinc-500">{isGuest ? "Guest" : email}</Link>
-        </div>
-      </header>
+      <AppHeader />
 
       <TodayOverview
         today={today}
