@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   deleteSavedFood: vi.fn(),
   logSavedFood: vi.fn(async () => ({ error: null, added: 1 })),
   saveFoodSet: vi.fn(),
+  updateSavedFood: vi.fn(async () => ({ error: null })),
 }));
 vi.mock("./actions", () => actions);
 const refresh = vi.hoisted(() => vi.fn());
@@ -58,6 +59,38 @@ describe("FoodAdder tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Add Usual breakfast to / }));
     await waitFor(() => expect(actions.logSavedFood).toHaveBeenCalled());
     expect((actions.logSavedFood.mock.calls[0] as unknown as [string, string, string, number])[0]).toBe("m1");
+  });
+
+  it("tapping a meal shows the foods in it with Edit, and Back returns to the list", () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Usual breakfast" }));
+    expect(screen.getByRole("heading", { name: "Usual breakfast" })).toBeTruthy();
+    expect(screen.getByText("Eggs")).toBeTruthy();
+    expect(screen.getByText("Toast")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Back to My Meals/ }));
+    expect(screen.getByRole("button", { name: "Create meal" })).toBeTruthy();
+  });
+
+  it("Edit opens the meal with its foods, lets you change an amount and remove a food, and saves the changes", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Usual breakfast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText("Meal name") as HTMLInputElement).value).toBe("Usual breakfast");
+    const eggs = screen.getByLabelText("Servings of Eggs") as HTMLInputElement;
+    expect(eggs.value).toBe("1");
+    fireEvent.change(eggs, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove Toast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
+    const [id, input] = actions.updateSavedFood.mock.calls[0] as unknown as [string, { name: string; items: MealItem[] }];
+    expect(id).toBe("m1");
+    expect(input.name).toBe("Usual breakfast");
+    expect(input.items).toHaveLength(1);
+    expect(input.items[0]).toMatchObject({ name: "Eggs", calories: 300 });
+    expect(actions.saveFoodSet).not.toHaveBeenCalled();
   });
 
   it("Copy previous meal copies yesterday's same meal into today's", async () => {

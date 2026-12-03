@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
-import { matchItems, perPortion, sumItems, type MealItem } from "@/lib/meals";
-import { saveFoodSet } from "./actions";
+import { matchItems, perPortion, sumItems, type MealItem, type SavedFood } from "@/lib/meals";
+import { saveFoodSet, updateSavedFood } from "./actions";
 import { FoodInfo } from "./food-info";
 
 /** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
@@ -14,13 +14,22 @@ type Ingredient = { food: Food; servings: string };
 const amount = (i: Ingredient) => (Number(i.servings) > 0 ? Number(i.servings) : 0);
 
 
+/** A saved item back into one serving of a food and how many servings it holds ("2 × 1 cup" is 2 servings of "1 cup"). */
+export function ingredientFromItem(i: MealItem): Ingredient {
+  const m = /^(\d+(?:\.\d+)?)\s*×\s*(.+)$/.exec(i.amount_label ?? "");
+  const n = m && Number(m[1]) > 0 ? Number(m[1]) : 1;
+  const unit = m ? m[2] : (i.amount_label && i.amount_label !== "again" ? i.amount_label : "serving");
+  const per = (v: number | null) => (v === null ? null : Math.round((v / n) * 100) / 100);
+  return { food: { ...itemToFood(i), servingLabel: unit, calories: Math.round((i.calories / n) * 100) / 100, protein_g: per(i.protein_g) ?? 0, carbs_g: per(i.carbs_g) ?? 0, fat_g: per(i.fat_g) ?? 0, sodium_mg: per(i.sodium_mg), sugar_g: per(i.sugar_g), fiber_g: per(i.fiber_g) }, servings: String(n) };
+}
+
 const toItem = (i: Ingredient): MealItem => {
   const t = scaleFood(i.food, amount(i));
   return { name: i.food.name, brand: i.food.brand, amount_label: `${amount(i)} × ${i.food.servingLabel}`, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, sodium_mg: t.sodium_mg, sugar_g: t.sugar_g, fiber_g: t.fiber_g };
 };
 
 /** Build a recipe from ingredients (search or by hand), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDone: () => void; kind?: "meal" | "recipe"; history?: MealItem[] }) {
+export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }: { onDone: () => void; kind?: "meal" | "recipe"; history?: MealItem[]; editing?: SavedFood }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
   const thing = isMeal ? "food" : "ingredient";
@@ -28,9 +37,9 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
   const latest = useRef(0);
   const router = useRouter();
   const { toast } = useToast();
-  const [name, setName] = useState("");
-  const [portions, setPortions] = useState("4");
-  const [list, setList] = useState<Ingredient[]>([]);
+  const [name, setName] = useState(editing?.name ?? "");
+  const [portions, setPortions] = useState(editing ? String(editing.portions) : "4");
+  const [list, setList] = useState<Ingredient[]>(() => (editing ? editing.items.map(ingredientFromItem) : []));
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Food[]>([]);
   const [busy, setBusy] = useState(false);
@@ -104,7 +113,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
     if (list.some((i) => amount(i) <= 0)) return setNote("Enter how many servings of each.");
     if (!isMeal && !(Number(portions) > 0)) return setNote("How many portions does it make?");
     setSaving(true);
-    const res = await saveFoodSet({ kind, name, portions: isMeal ? 1 : Number(portions), items });
+    const res = editing ? await updateSavedFood(editing.id, { name, portions: isMeal ? 1 : Number(portions), items }) : await saveFoodSet({ kind, name, portions: isMeal ? 1 : Number(portions), items });
     setSaving(false);
     if (res.error) return setNote(res.error);
     toast(`Saved ${name.trim()}.`);
@@ -114,7 +123,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
 
   return (
     <div className="mt-3 rounded-xl border border-zinc-800 p-3">
-      <p className="text-sm font-medium">{isMeal ? "Create a meal" : "Build a recipe"}</p>
+      <p className="text-sm font-medium">{editing ? `Edit ${noun}` : isMeal ? "Create a meal" : "Build a recipe"}</p>
       <input value={name} onChange={(e) => setName(e.target.value)} aria-label={isMeal ? "Meal name" : "Recipe name"} placeholder={isMeal ? "Meal name, e.g. Usual breakfast" : "Recipe name"} className={`${field} mt-2`} />
       {!isMeal && (
         <label className="mt-2 block text-sm text-zinc-400">
@@ -232,7 +241,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
           Cancel
         </button>
         <button type="button" onClick={() => void save()} disabled={saving} className={btnPrimary}>
-          {saving ? "Saving..." : `Save ${noun}`}
+          {saving ? "Saving..." : editing ? "Save changes" : `Save ${noun}`}
         </button>
       </div>
     </div>

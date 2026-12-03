@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ saveFoodSet: vi.fn(async () => ({ error: null })) }));
+const actions = vi.hoisted(() => ({ saveFoodSet: vi.fn(async () => ({ error: null })), updateSavedFood: vi.fn(async () => ({ error: null })) }));
 vi.mock("./actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-import { RecipeBuilder } from "./recipe-builder";
+import { RecipeBuilder, ingredientFromItem } from "./recipe-builder";
 import type { MealItem } from "@/lib/meals";
 
 const item = (name: string, calories: number, amount = "1 cup"): MealItem => ({ name, brand: null, amount_label: amount, calories, protein_g: 2, carbs_g: 30, fat_g: 0, sodium_mg: null, sugar_g: null, fiber_g: null });
@@ -64,5 +64,34 @@ describe("RecipeBuilder for a meal", () => {
     const arg = (actions.saveFoodSet.mock.calls[0] as unknown as [{ kind: string; items: MealItem[] }])[0];
     expect(arg.kind).toBe("meal");
     expect(arg.items[0]).toMatchObject({ name: "Triple Berry Blend", calories: 280 });
+  });
+});
+
+describe("ingredientFromItem", () => {
+  it("turns a saved '2 × 1 cup' item back into 2 servings of one cup", () => {
+    const ing = ingredientFromItem({ ...item("Berries", 280, "2 × 1 cup (126 g)"), protein_g: 4, carbs_g: 68 });
+    expect(ing.servings).toBe("2");
+    expect(ing.food.servingLabel).toBe("1 cup (126 g)");
+    expect(ing.food.calories).toBe(140);
+    expect(ing.food.carbs_g).toBe(34);
+  });
+  it("treats an item with no amount as one serving", () => {
+    expect(ingredientFromItem(item("Eggs", 150, "again")).servings).toBe("1");
+    expect(ingredientFromItem({ ...item("Eggs", 150), amount_label: null }).food.servingLabel).toBe("serving");
+  });
+});
+
+describe("RecipeBuilder editing a saved meal", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+  it("saves with updateSavedFood and the same id, not as a new meal", async () => {
+    const saved = { id: "m9", kind: "meal" as const, name: "Usual", portions: 1, items: [item("Berries", 140, "1 × 1 cup")] };
+    render(<RecipeBuilder kind="meal" editing={saved} onDone={() => {}} />);
+    expect(screen.getByText("Edit meal")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Usual v2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
+    expect(actions.updateSavedFood.mock.calls[0]).toMatchObject(["m9", { name: "Usual v2" }]);
+    expect(actions.saveFoodSet).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood } from "./actions";
 import { RecipeBuilder } from "./recipe-builder";
+import { sumItems } from "@/lib/meals";
 import { FoodOverview } from "./food-overview";
 import { matchItems, perPortion, type MealItem, type SavedFood } from "@/lib/meals";
 import { addDays } from "@/lib/dates";
@@ -56,14 +57,16 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("history");
   const [builder, setBuilder] = useState<null | "meal" | "recipe">(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editingSaved, setEditingSaved] = useState(false);
   const [portions, setPortions] = useState<Record<string, string>>({});
   const [copyFrom, setCopyFrom] = useState(() => addDays(day, -1));
   const [copyWhat, setCopyWhat] = useState<string>("day");
   const searching = q.trim().length >= 2;
   const mine = matchItems([...recents, ...frequent.map((f) => f.item), ...favourites.map((f) => ({ ...f.items[0], name: f.name }))], q, 5);
 
-  async function logSaved(s: SavedFood) {
-    const p = Number(portions[s.id] ?? "1");
+  async function logSaved(s: SavedFood, eaten?: number) {
+    const p = eaten ?? Number(portions[s.id] ?? "1");
     setSaving(true);
     const res = await logSavedFood(s.id, day, meal, p);
     setSaving(false);
@@ -73,12 +76,16 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     router.refresh();
   }
 
-  async function removeSaved(s: SavedFood) {
-    if (!window.confirm(`Delete ${s.name} from your saved foods?`)) return;
+  async function removeSaved(s: SavedFood): Promise<boolean> {
+    if (!window.confirm(`Delete ${s.name} from your saved foods?`)) return false;
     const res = await deleteSavedFood(s.id);
-    if (res.error) return setNote(res.error);
+    if (res.error) {
+      setNote(res.error);
+      return false;
+    }
     toast(`Deleted ${s.name}.`);
     router.refresh();
+    return true;
   }
 
   async function copyPrevious() {
@@ -234,6 +241,8 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const recipes = meals.filter((m) => m.kind === "recipe");
   const savedMeals = meals.filter((m) => m.kind === "meal");
   const home = !picked && !manual;
+  const open = meals.find((m) => m.id === openId) ?? null;
+  const showTabs = home && !searching && !open;
 
   return (
     <section id="add" className="scroll-mt-4">
@@ -273,7 +282,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && !searching && (
+      {showTabs && (
         <div className="mt-4 flex gap-6 overflow-x-auto border-b border-zinc-800 text-sm" role="tablist" aria-label="Where to find food">
           {TABS.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`-mb-px shrink-0 border-b-2 pb-2.5 ${tab === t.key ? "border-emerald-400 font-semibold text-zinc-100" : "border-transparent text-zinc-400"}`}>
@@ -345,7 +354,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </>
       )}
 
-      {home && !searching && tab === "history" && (
+      {showTabs && tab === "history" && (
         <div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setScanning((s) => !s)} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
@@ -367,7 +376,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && !searching && tab === "meals" && (
+      {showTabs && tab === "meals" && (
         <div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setBuilder(builder === "meal" ? null : "meal")} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
@@ -379,7 +388,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           </div>
           {builder === "meal" && <RecipeBuilder kind="meal" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Meals</h2>
-          <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
+          <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} onOpen={(m) => (setOpenId(m.id), setEditingSaved(false))} />
           <details className="mt-6 rounded-2xl border border-zinc-800 p-3">
             <summary className="cursor-pointer text-sm font-medium text-zinc-300">Copy from another day</summary>
             <label className="mt-2 block text-sm text-zinc-400">
@@ -404,7 +413,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && !searching && tab === "recipes" && (
+      {showTabs && tab === "recipes" && (
         <div>
           <div className="mt-4">
             <button type="button" onClick={() => setBuilder(builder === "recipe" ? null : "recipe")} className="w-full rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
@@ -413,11 +422,11 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           </div>
           {builder === "recipe" && <RecipeBuilder kind="recipe" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Recipes</h2>
-          <SavedList items={recipes} empty="No recipes yet. Build one from ingredients and split it into portions." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} />
+          <SavedList items={recipes} empty="No recipes yet. Build one from ingredients and split it into portions." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} onOpen={(m) => (setOpenId(m.id), setEditingSaved(false))} />
         </div>
       )}
 
-      {home && !searching && tab === "foods" && (
+      {showTabs && tab === "foods" && (
         <div>
           <h2 className="mt-6 text-xl font-semibold">My Foods</h2>
           <ItemList
@@ -430,6 +439,16 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               if (f) void removeSaved(f);
             }}
           />
+        </div>
+      )}
+
+      {home && !searching && open && (
+        <div>
+          {editingSaved ? (
+            <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} history={history} editing={open} onDone={() => setEditingSaved(false)} />
+          ) : (
+            <SavedDetail saved={open} meal={meal} saving={saving} onBack={() => setOpenId(null)} onEdit={() => setEditingSaved(true)} onLog={(portionsEaten) => void logSaved(open, portionsEaten)} onDelete={() => void removeSaved(open).then((gone) => gone && setOpenId(null))} />
+          )}
         </div>
       )}
 
@@ -476,6 +495,51 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   );
 }
 
+function SavedDetail({ saved, meal, saving, onBack, onEdit, onLog, onDelete }: { saved: SavedFood; meal: string; saving: boolean; onBack: () => void; onEdit: () => void; onLog: (portions: number) => void; onDelete: () => void }) {
+  const [eaten, setEaten] = useState("1");
+  const total = sumItems(saved.items);
+  const isRecipe = saved.kind === "recipe";
+  const per = isRecipe ? perPortion(saved.items, saved.portions) : null;
+  const shown = per ?? total;
+  return (
+    <section aria-label={`${saved.name} details`}>
+      <button type="button" onClick={onBack} className="mt-4 text-sm text-zinc-400">
+        &larr; Back to {isRecipe ? "My Recipes" : "My Meals"}
+      </button>
+      <h2 className="mt-2 text-2xl font-semibold">{saved.name}</h2>
+      <p className="mt-1 text-sm tabular-nums text-zinc-400">
+        {isRecipe ? `Per portion (makes ${saved.portions}): ` : "Total: "}
+        {Math.round(shown.calories)} cal · P {Math.round(shown.protein_g)} · C {Math.round(shown.carbs_g)} · F {Math.round(shown.fat_g)}
+      </p>
+      <h3 className="mt-5 text-sm font-semibold text-zinc-400">{isRecipe ? "Ingredients" : "Foods"} ({saved.items.length})</h3>
+      <ul className="mt-2 space-y-2">
+        {saved.items.map((it, i) => (
+          <li key={`${it.name}-${i}`} className="rounded-2xl bg-zinc-900/70 px-4 py-3">
+            <FoodInfo brand={it.brand} name={it.name} detail={it.amount_label && it.amount_label !== "again" ? it.amount_label : null} calories={it.calories} protein_g={it.protein_g} carbs_g={it.carbs_g} fat_g={it.fat_g} checked={isChecked(it)} />
+          </li>
+        ))}
+      </ul>
+      {isRecipe && (
+        <label className="mt-4 flex items-center gap-2 text-sm text-zinc-400">
+          Portions eaten
+          <input value={eaten} onChange={(e) => setEaten(e.target.value)} type="number" inputMode="decimal" step="0.25" min="0.25" className="w-20 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100" />
+        </label>
+      )}
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={onEdit} className={btnGhost}>
+          Edit
+        </button>
+        <button type="button" onClick={() => onLog(isRecipe ? Number(eaten) || 1 : 1)} disabled={saving} className={btnPrimary}>
+          Add to {meal}
+        </button>
+      </div>
+      <button type="button" onClick={onDelete} className="mt-4 w-full text-center text-sm text-zinc-500 active:text-red-400">
+        Delete {isRecipe ? "recipe" : "meal"}
+      </button>
+    </section>
+  );
+}
+
 function FoodResultList({ foods, q, meal, onOpen, onAdd }: { foods: Food[]; q: string; meal: string; onOpen: (f: Food) => void; onAdd: (f: Food) => void }) {
   return (
     <ul className="mt-2 space-y-2">
@@ -499,7 +563,7 @@ function PlusButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
-function SavedList({ items, empty, meal, saving, portions, setPortions, onLog, onRemove }: { items: SavedFood[]; empty: string; meal: string; saving: boolean; portions: Record<string, string>; setPortions: (f: (p: Record<string, string>) => Record<string, string>) => void; onLog: (m: SavedFood) => void; onRemove: (m: SavedFood) => void }) {
+function SavedList({ items, empty, meal, saving, portions, setPortions, onLog, onRemove, onOpen }: { items: SavedFood[]; empty: string; meal: string; saving: boolean; portions: Record<string, string>; setPortions: (f: (p: Record<string, string>) => Record<string, string>) => void; onLog: (m: SavedFood) => void; onRemove: (m: SavedFood) => void; onOpen: (m: SavedFood) => void }) {
   if (!items.length) return <p className="mt-2 text-sm text-zinc-500">{empty}</p>;
   return (
     <ul className="mt-2 space-y-2">
@@ -509,12 +573,12 @@ function SavedList({ items, empty, meal, saving, portions, setPortions, onLog, o
         return (
           <li key={m.id} className="rounded-2xl bg-zinc-900/70 px-4 py-3">
             <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{m.name}</p>
-                <p className="text-sm text-zinc-500">
+              <button type="button" onClick={() => onOpen(m)} className="min-w-0 flex-1 text-left" aria-label={`Open ${m.name}`}>
+                <span className="block truncate font-medium">{m.name}</span>
+                <span className="block text-sm text-zinc-500">
                   {m.kind === "recipe" ? `Recipe · ${m.portions} portions · ${Math.round(cal)} cal each` : `${Math.round(cal)} cal, ${m.items.length} food${m.items.length === 1 ? "" : "s"}`}
-                </p>
-              </div>
+                </span>
+              </button>
               <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => onLog(m)} />
             </div>
             <div className="mt-1 flex items-center gap-3">
