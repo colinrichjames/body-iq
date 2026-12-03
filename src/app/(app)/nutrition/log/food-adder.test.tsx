@@ -143,7 +143,30 @@ describe("FoodAdder tabs", () => {
       await vi.advanceTimersByTimeAsync(400);
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
       expect(String(fetchMock.mock.calls[0][0])).toContain("q=oats");
-      expect(await screen.findByText("Rolled oats")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Details for Rolled oats" })).toBeTruthy();
+      expect(screen.getByText("oats", { selector: "strong" })).toBeTruthy();
+    });
+
+    it("shows best matches with a badge; the name opens the details and the + adds it", async () => {
+      const good = { source: "off", barcode: null, name: "Banana", brand: null, servingLabel: "1 medium", calories: 105, protein_g: 1.3, carbs_g: 27, fat_g: 0.4, sodium_mg: null, sugar_g: null, fiber_g: null };
+      const bad = { ...good, name: "Banana chips", calories: 600, protein_g: 1, carbs_g: 1, fat_g: 1 };
+      fetchMock.mockResolvedValue({ json: async () => ({ foods: [bad, good], warning: null }) });
+      actions.addFoodEntries.mockClear();
+      mount();
+      type("banana");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(await screen.findByText(/Best matches/)).toBeTruthy();
+      // the foods whose numbers add up come first and carry the shield
+      const rows = screen.getAllByRole("button", { name: /^Details for / });
+      expect(rows[0].getAttribute("aria-label")).toBe("Details for Banana");
+      expect(rows[0].querySelector('[aria-label="Numbers check out"]')).not.toBeNull();
+      expect(rows[1].querySelector('[aria-label="Numbers check out"]')).toBeNull();
+      // + adds one serving straight away
+      fireEvent.click(screen.getByRole("button", { name: /^Add Banana to / }));
+      await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
+      // the name opens the details screen where the amount can be changed
+      fireEvent.click(rows[0]);
+      expect(await screen.findByLabelText("Number of Servings")).toBeTruthy();
     });
 
     it("runs one search for a burst of typing", async () => {

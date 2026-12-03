@@ -57,4 +57,12 @@ describe("FoodOverview", () => {
     mount({ servings: "0" });
     expect((screen.getByRole("button", { name: "Add to breakfast" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("shows the shield next to the name only when the numbers check out", () => {
+    const { container } = mount();
+    expect(container.querySelector('[aria-label="Numbers check out"]')).not.toBeNull();
+    cleanup();
+    const bad = render(<FoodOverview food={{ ...shake, calories: 900 }} servings="1" onServings={vi.fn()} meal="breakfast" meals={MEALS} onMeal={vi.fn()} saving={false} note={null} onLog={vi.fn()} onBack={vi.fn()} />);
+    expect(bad.container.querySelector('[aria-label="Numbers check out"]')).toBeNull();
+  });
 });

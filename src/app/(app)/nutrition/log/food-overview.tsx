@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { btnPrimary, field } from "@/components/ui";
 import { macroSplit, ringSegments } from "@/lib/food-stats";
-import { scaleFood, type Food } from "@/lib/food";
+import { isChecked, scaleFood, type Food } from "@/lib/food";
+import { CheckedBadge } from "./food-info";
 
 const R = 42;
 const C = 2 * Math.PI * R;
@@ -51,7 +52,10 @@ export function FoodOverview({ food, servings, onServings, meal, meals, onMeal, 
 
       <div className="mx-auto w-full max-w-md flex-1 pb-10">
         <div className="border-b border-zinc-800 px-5 py-5">
-          <h3 className="text-2xl font-bold leading-tight">{food.name}</h3>
+          <h3 className="text-2xl font-bold leading-tight">
+            {food.name}
+            {isChecked(food) && <CheckedBadge className="ml-2 !h-6 !w-6" />}
+          </h3>
           {food.brand && <p className="mt-1 text-zinc-500">{food.brand}</p>}
         </div>
 

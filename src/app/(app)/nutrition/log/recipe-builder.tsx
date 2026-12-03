@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
-import { scaleFood, type Food } from "@/lib/food";
+import { isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { matchItems, perPortion, sumItems, type MealItem } from "@/lib/meals";
 import { saveFoodSet } from "./actions";
 import { FoodInfo } from "./food-info";
@@ -13,7 +13,6 @@ import { FoodInfo } from "./food-info";
 type Ingredient = { food: Food; servings: string };
 const amount = (i: Ingredient) => (Number(i.servings) > 0 ? Number(i.servings) : 0);
 
-const itemToFood = (i: MealItem): Food => ({ source: "custom", barcode: null, name: i.name, brand: i.brand, servingLabel: i.amount_label ?? "1 serving", calories: i.calories, protein_g: i.protein_g, carbs_g: i.carbs_g, fat_g: i.fat_g, sodium_mg: i.sodium_mg, sugar_g: i.sugar_g, fiber_g: i.fiber_g });
 
 const toItem = (i: Ingredient): MealItem => {
   const t = scaleFood(i.food, amount(i));
@@ -183,7 +182,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
             {mine.map((m, i) => (
               <li key={`${m.name}-${i}`}>
                 <button type="button" onClick={() => add(itemToFood(m))} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
-                  <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} />
+                  <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} query={q} checked={isChecked(m)} />
                 </button>
               </li>
             ))}
@@ -193,10 +192,10 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [] }: { onDon
 
       {results.length > 0 && (
         <ul className="mt-2 divide-y divide-zinc-800">
-          {results.map((f, i) => (
+          {rankFoods(results, q).map((f, i) => (
             <li key={`${f.barcode ?? f.name}-${i}`}>
               <button type="button" onClick={() => add(f)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
-                <FoodInfo brand={f.brand} name={f.name} detail={f.servingLabel} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} />
+                <FoodInfo brand={f.brand} name={f.name} detail={f.servingLabel} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} query={q} checked={isChecked(f)} />
               </button>
             </li>
           ))}
