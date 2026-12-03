@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatDay } from "@/lib/dates";
-import { sessionOverview } from "@/lib/session-overview";
+import { sessionOverview, splitTitle } from "@/lib/session-overview";
 import type { Workout } from "@/lib/types";
 import { btnGhost, btnPrimary } from "./ui";
 
@@ -27,34 +27,42 @@ export function TodayOverview({ today, todays, tomorrow, food }: { today: string
         <h2 className="text-lg font-semibold">Today&apos;s Overview</h2>
         <span className="text-sm text-zinc-500">{formatDay(today)}</span>
       </div>
-      {sessions.length === 0 ? (
-        <div className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
-          <p className="text-zinc-200">Nothing planned today. Rest day, or add a workout.</p>
-          {tomorrow.length > 0 && <p className="mt-1 text-sm text-zinc-500">Tomorrow: {tomorrow.map((w) => w.title).join(", ")}</p>}
-          <Link href="/workouts/new" className={`${btnGhost} mt-4 block text-center`}>
-            Add a workout
-          </Link>
-        </div>
-      ) : (
-        sessions.map((w) => <SessionCard key={w.id} w={w} />)
-      )}
+      <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Training" data-testid="today-training">
+        <h3 className="text-sm text-zinc-400">Training</h3>
+        {sessions.length === 0 ? (
+          <div className="mt-2">
+            <p className="text-zinc-200">Nothing planned today. Rest day, or add a workout.</p>
+            {tomorrow.length > 0 && <p className="mt-1 text-sm text-zinc-500">Tomorrow: {tomorrow.map((w) => w.title).join(", ")}</p>}
+            <Link href="/workouts/new" className={`${btnGhost} mt-4 block text-center`}>
+              Add a workout
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-3 divide-y divide-zinc-800">
+            {sessions.map((w) => (
+              <SessionItem key={w.id} w={w} />
+            ))}
+          </div>
+        )}
+      </article>
       {food && <FoodCard food={food} />}
     </section>
   );
 }
 
-function SessionCard({ w }: { w: Workout }) {
+function SessionItem({ w }: { w: Workout }) {
   const o = sessionOverview(w, w.distance_unit ?? "mi");
   const done = w.status === "completed";
   const skipped = w.status === "skipped";
+  const { type, name } = splitTitle(w.sport, w.title);
   return (
-    <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" data-testid="today-session">
+    <div className="py-4 first:pt-0 last:pb-0" data-testid="today-session">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-wider text-zinc-500">{w.sport}</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-emerald-400">{type}</p>
           <Link href={`/workouts/${w.id}`} className={`mt-0.5 block text-lg font-semibold tracking-tight ${done || skipped ? "text-zinc-400" : ""}`}>
             {done && <span aria-label="Done" className="mr-1 text-emerald-400">✓</span>}
-            {w.title}
+            {name}
           </Link>
         </div>
         {!done && !skipped && <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${LEVEL_STYLE[o.level]}`}>{o.level}</span>}
@@ -89,16 +97,16 @@ function SessionCard({ w }: { w: Workout }) {
           {o.start ? "Details" : "View workout"}
         </Link>
       </div>
-    </article>
+    </div>
   );
 }
 
 function FoodCard({ food }: { food: FoodSummary }) {
   const t = food.targets;
   return (
-    <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Food today" data-testid="today-food">
+    <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Fuel" data-testid="today-food">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm text-zinc-400">Food</h3>
+        <h3 className="text-sm text-zinc-400">Fuel</h3>
         <span className="text-xs text-emerald-400">{food.label}</span>
       </div>
       {food.calories > 0 ? (

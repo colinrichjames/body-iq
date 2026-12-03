@@ -54,4 +54,21 @@ describe("TodayOverview", () => {
     render(<TodayOverview today="2026-12-03" todays={[]} tomorrow={[]} food={food()} />);
     expect(screen.getByText(/Nothing logged yet. Target 2400 cal/)).toBeTruthy();
   });
+
+  it("groups the sessions in one Training section with the type as label and no repeated sport", () => {
+    const sessions = [mk({ id: "a", title: "Strength: Push" }), mk({ id: "b", title: "Strength: Legs" })];
+    const { container } = render(<TodayOverview today="2026-12-03" todays={sessions} tomorrow={[]} food={food()} />);
+    expect(container.querySelectorAll('[data-testid="today-training"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-testid="today-session"]')).toHaveLength(2);
+    expect(screen.getAllByText("Strength")).toHaveLength(2);
+    expect(screen.getByText("Push")).toBeTruthy();
+    expect(screen.getByText("Legs")).toBeTruthy();
+    expect(screen.queryByText("Strength: Push")).toBeNull();
+  });
+
+  it("has separate Training and Fuel sections", () => {
+    render(<TodayOverview today="2026-12-03" todays={[mk({})]} tomorrow={[]} food={food()} />);
+    expect(screen.getByLabelText("Training")).toBeTruthy();
+    expect(screen.getByLabelText("Fuel")).toBeTruthy();
+  });
 });

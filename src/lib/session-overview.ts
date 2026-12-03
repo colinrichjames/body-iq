@@ -60,3 +60,16 @@ export function sessionOverview(w: Workout, unit: DistUnit = "mi"): SessionOverv
     start: !canStartOrFinish(w.status) ? null : w.status === "in_progress" ? "Resume" : hasGuide ? "Start workout" : "Start timer",
   };
 }
+
+const SPORT_LABEL: Record<string, string> = { strength: "Strength", run: "Run", bike: "Bike", swim: "Swim", hyrox: "HYROX", mobility: "Mobility", other: "Other" };
+
+/**
+ * Splits "Strength: Push" into the type ("Strength") and the name ("Push") so the card doesn't say the sport twice.
+ * A title that doesn't start with its sport keeps its whole title as the name.
+ */
+export function splitTitle(sport: string, title: string): { type: string; name: string } {
+  const type = SPORT_LABEL[sport] ?? sport;
+  const m = /^([^:]{2,24}):\s*(.+)$/.exec(title.trim());
+  if (m && m[1].trim().toLowerCase() === (SPORT_LABEL[sport] ?? sport).toLowerCase()) return { type, name: m[2].trim() };
+  return { type, name: title.trim() };
+}
