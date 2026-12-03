@@ -14,52 +14,73 @@ const actions = vi.hoisted(() => ({
 vi.mock("./actions", () => actions);
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock("./scanner", () => ({ Scanner: () => null }));
 import { FoodAdder } from "./food-adder";
 import type { MealItem, SavedFood } from "@/lib/meals";
 
 const item = (name: string, calories: number): MealItem => ({ name, brand: null, amount_label: null, calories, protein_g: 10, carbs_g: 20, fat_g: 5, sodium_mg: null, sugar_g: null, fiber_g: null });
+const meal1: SavedFood = { id: "m1", kind: "meal", name: "Usual breakfast", portions: 1, items: [item("Eggs", 150), item("Toast", 100)] };
 const recipe: SavedFood = { id: "r1", kind: "recipe", name: "Chili", portions: 4, items: [item("Beans", 400), item("Beef", 1000)] };
 
-const mount = () => render(<FoodAdder day="2026-11-25" recents={[item("Eggs", 150), item("Oats", 200)]} frequent={[{ item: item("Oats", 200), count: 5 }]} favourites={[{ id: "f1", kind: "favorite", name: "Protein shake", portions: 1, items: [item("Shake", 160)] }]} meals={[recipe]} />);
+const mount = () => render(<FoodAdder day="2026-11-25" recents={[item("Eggs", 150), item("Oats", 200)]} frequent={[{ item: item("Oats", 200), count: 5 }]} favourites={[{ id: "f1", kind: "favorite", name: "Protein shake", portions: 1, items: [item("Shake", 160)] }]} meals={[meal1, recipe]} />);
 
 describe("FoodAdder tabs", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it("remembers the meal picked today across a remount", () => {
-    localStorage.clear();
-    const first = mount();
-    fireEvent.click(screen.getByRole("button", { name: "dinner" }));
-    first.unmount();
-    mount();
-    expect(screen.getByRole("button", { name: "dinner" }).className).toContain("bg-emerald-500");
-    localStorage.clear();
+  it("opens on the meal you picked, with a back arrow, and shows the four tabs", () => {
+    render(<FoodAdder day="2026-11-25" initialMeal="dinner" recents={[]} frequent={[]} favourites={[]} meals={[]} />);
+    expect((screen.getByLabelText("Meal") as HTMLSelectElement).value).toBe("dinner");
+    expect(screen.getByRole("link", { name: "Back to diary" }).getAttribute("href")).toBe("/nutrition");
+    for (const t of ["History", "My Meals", "My Recipes", "My Foods"]) expect(screen.getByRole("tab", { name: t })).toBeTruthy();
   });
 
-  it("shows the five tabs", () => {
+  it("History lists recently logged foods and a + adds one straight away", async () => {
     mount();
-    for (const t of ["Search", "Recent", "Frequent", "Favourites", "Meals"]) expect(screen.getByRole("tab", { name: t })).toBeTruthy();
-  });
-
-  it("adds several recent foods together", async () => {
-    mount();
-    fireEvent.click(screen.getByRole("tab", { name: "Recent" }));
-    fireEvent.click(screen.getByLabelText("Select Eggs"));
-    fireEvent.click(screen.getByLabelText("Select Oats"));
-    fireEvent.click(screen.getByRole("button", { name: /Add 2 to/ }));
+    expect(screen.getByText("Recently logged")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Add Eggs to / }));
     await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
     const [day, , items] = actions.addFoodEntries.mock.calls[0] as unknown as [string, string, MealItem[]];
     expect(day).toBe("2026-11-25");
-    expect(items.map((i) => i.name).sort()).toEqual(["Eggs", "Oats"]);
+    expect(items.map((i) => i.name)).toEqual(["Eggs"]);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("My Meals has Create meal and Copy previous meal, and a + logs a saved meal", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    expect(screen.getByRole("button", { name: "Create meal" })).toBeTruthy();
+    expect(screen.getByText("Usual breakfast")).toBeTruthy();
+    expect(screen.queryByText("Chili")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Add Usual breakfast to / }));
+    await waitFor(() => expect(actions.logSavedFood).toHaveBeenCalled());
+    expect((actions.logSavedFood.mock.calls[0] as unknown as [string, string, string, number])[0]).toBe("m1");
+  });
+
+  it("Copy previous meal copies yesterday's same meal into today's", async () => {
+    render(<FoodAdder day="2026-11-25" initialMeal="lunch" recents={[]} frequent={[]} favourites={[]} meals={[]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy previous meal" }));
+    await waitFor(() => expect(actions.copyMeal).toHaveBeenCalledWith("2026-11-24", "lunch", "2026-11-25", "lunch"));
+  });
+
+  it("Create meal opens the builder without a portions field", () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    expect(screen.getByLabelText("Meal name")).toBeTruthy();
+    expect(screen.queryByText(/Makes this many portions/)).toBeNull();
   });
 
   it("logs a recipe with the portions eaten", async () => {
     mount();
-    fireEvent.click(screen.getByRole("tab", { name: "Meals" }));
+    fireEvent.click(screen.getByRole("tab", { name: "My Recipes" }));
     expect(screen.getByText(/Recipe · 4 portions · 350 cal each/)).toBeTruthy();
     fireEvent.change(screen.getByRole("spinbutton", { name: /Portions/ }), { target: { value: "1.5" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Add to / }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add Chili to / }));
     await waitFor(() => expect(actions.logSavedFood).toHaveBeenCalled());
     const args = actions.logSavedFood.mock.calls[0] as unknown as [string, string, string, number];
     expect(args[0]).toBe("r1");
@@ -68,14 +89,14 @@ describe("FoodAdder tabs", () => {
 
   it("copies yesterday's whole day by default", async () => {
     mount();
-    fireEvent.click(screen.getByRole("tab", { name: "Meals" }));
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => expect(actions.copyDay).toHaveBeenCalledWith("2026-11-24", "2026-11-25"));
   });
 
-  it("lists favourites", () => {
+  it("lists favourites under My Foods", () => {
     mount();
-    fireEvent.click(screen.getByRole("tab", { name: "Favourites" }));
+    fireEvent.click(screen.getByRole("tab", { name: "My Foods" }));
     expect(screen.getByText("Protein shake")).toBeTruthy();
   });
 

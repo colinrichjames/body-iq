@@ -16,7 +16,9 @@ const toItem = (i: Ingredient): MealItem => {
 };
 
 /** Build a recipe from ingredients (search or by hand), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone }: { onDone: () => void }) {
+export function RecipeBuilder({ onDone, kind = "recipe" }: { onDone: () => void; kind?: "meal" | "recipe" }) {
+  const isMeal = kind === "meal";
+  const noun = isMeal ? "meal" : "recipe";
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState("");
@@ -66,11 +68,11 @@ export function RecipeBuilder({ onDone }: { onDone: () => void }) {
   const total = sumItems(items);
 
   async function save() {
-    if (!name.trim()) return setNote("Give the recipe a name.");
+    if (!name.trim()) return setNote(`Give the ${noun} a name.`);
     if (!items.length) return setNote("Add at least one ingredient.");
-    if (!(Number(portions) > 0)) return setNote("How many portions does it make?");
+    if (!isMeal && !(Number(portions) > 0)) return setNote("How many portions does it make?");
     setSaving(true);
-    const res = await saveFoodSet({ kind: "recipe", name, portions: Number(portions), items });
+    const res = await saveFoodSet({ kind, name, portions: isMeal ? 1 : Number(portions), items });
     setSaving(false);
     if (res.error) return setNote(res.error);
     toast(`Saved ${name.trim()}.`);
@@ -80,12 +82,14 @@ export function RecipeBuilder({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="mt-3 rounded-xl border border-zinc-800 p-3">
-      <p className="text-sm font-medium">Build a recipe</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Recipe name" placeholder="Recipe name" className={`${field} mt-2`} />
-      <label className="mt-2 block text-sm text-zinc-400">
-        Makes this many portions
-        <input value={portions} onChange={(e) => setPortions(e.target.value)} type="number" inputMode="decimal" step="0.5" min="0.5" className={`${field} mt-1`} />
-      </label>
+      <p className="text-sm font-medium">{isMeal ? "Create a meal" : "Build a recipe"}</p>
+      <input value={name} onChange={(e) => setName(e.target.value)} aria-label={isMeal ? "Meal name" : "Recipe name"} placeholder={isMeal ? "Meal name, e.g. Usual breakfast" : "Recipe name"} className={`${field} mt-2`} />
+      {!isMeal && (
+        <label className="mt-2 block text-sm text-zinc-400">
+          Makes this many portions
+          <input value={portions} onChange={(e) => setPortions(e.target.value)} type="number" inputMode="decimal" step="0.5" min="0.5" className={`${field} mt-1`} />
+        </label>
+      )}
 
       {list.length > 0 && (
         <ul className="mt-3 divide-y divide-zinc-800">
@@ -126,7 +130,7 @@ export function RecipeBuilder({ onDone }: { onDone: () => void }) {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
           aria-label="Search an ingredient"
-          placeholder="Search an ingredient"
+          placeholder={isMeal ? "Search a food to add" : "Search an ingredient"}
           className={field}
         />
         <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0`}>
@@ -167,7 +171,12 @@ export function RecipeBuilder({ onDone }: { onDone: () => void }) {
         </form>
       )}
 
-      {per && (
+      {per && isMeal && (
+        <p className="mt-3 text-sm tabular-nums text-zinc-300">
+          Meal total: {Math.round(total.calories)} cal · P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}
+        </p>
+      )}
+      {per && !isMeal && (
         <p className="mt-3 text-sm tabular-nums text-zinc-300">
           Per portion: {Math.round(per.calories)} cal · P {Math.round(per.protein_g)} · C {Math.round(per.carbs_g)} · F {Math.round(per.fat_g)}
           <span className="block text-xs text-zinc-500">Whole recipe {Math.round(total.calories)} cal</span>
@@ -178,7 +187,7 @@ export function RecipeBuilder({ onDone }: { onDone: () => void }) {
           Cancel
         </button>
         <button type="button" onClick={() => void save()} disabled={saving} className={btnPrimary}>
-          {saving ? "Saving..." : "Save recipe"}
+          {saving ? "Saving..." : `Save ${noun}`}
         </button>
       </div>
     </div>
