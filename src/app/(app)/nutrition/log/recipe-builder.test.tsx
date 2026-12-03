@@ -31,14 +31,14 @@ describe("RecipeBuilder for a meal", () => {
     render(<RecipeBuilder kind="meal" history={[berries, item("Eggs", 150)]} onDone={() => {}} />);
     fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
     expect(screen.getByLabelText("From your history")).toBeTruthy();
-    expect(screen.getByText("Triple Berry Blend")).toBeTruthy();
-    expect(screen.queryByText("Eggs")).toBeNull();
+    expect(screen.getByRole("button", { name: /Triple Berry Blend/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Eggs/ })).toBeNull();
   });
 
   it("lets you clear the servings box and type a new number", () => {
     render(<RecipeBuilder kind="meal" history={[berries]} onDone={() => {}} />);
     fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
-    fireEvent.click(screen.getByText("Triple Berry Blend"));
+    fireEvent.click(screen.getByRole("button", { name: /Triple Berry Blend/ }));
     const box = screen.getByLabelText("Servings of Triple Berry Blend") as HTMLInputElement;
     expect(box.value).toBe("1");
     fireEvent.change(box, { target: { value: "" } });
@@ -52,7 +52,7 @@ describe("RecipeBuilder for a meal", () => {
     render(<RecipeBuilder kind="meal" history={[berries]} onDone={() => {}} />);
     fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Breakfast" } });
     fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
-    fireEvent.click(screen.getByText("Triple Berry Blend"));
+    fireEvent.click(screen.getByRole("button", { name: /Triple Berry Blend/ }));
     const box = screen.getByLabelText("Servings of Triple Berry Blend");
     fireEvent.change(box, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save meal" }));

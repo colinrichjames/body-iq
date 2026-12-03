@@ -147,3 +147,43 @@ export function foodProblem(f: Pick<Food, "name" | "calories" | "protein_g" | "c
 export function cleanResults(foods: Food[]): Food[] {
   return foods.filter((f) => f.source === "custom" || foodProblem(f) === null);
 }
+
+/** True when the numbers add up (calories match the macros and pass the sanity checks). Shown as a shield badge; it says nothing about the brand or the name. */
+export function isChecked(f: Pick<Food, "name" | "calories" | "protein_g" | "carbs_g" | "fat_g" | "grams">): boolean {
+  return f.calories > 0 && [f.protein_g, f.carbs_g, f.fat_g].every((n) => Number.isFinite(n)) && foodProblem(f) === null;
+}
+
+/** How well a food's name (then brand) matches what was typed: 0 is best, null is no match. */
+function matchRank(f: Pick<Food, "name" | "brand">, query: string): number | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return 0;
+  const name = f.name.toLowerCase();
+  if (name === q) return 0;
+  if (name.startsWith(q)) return 1;
+  if (name.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) return 2;
+  if (name.includes(q)) return 3;
+  if ((f.brand ?? "").toLowerCase().includes(q)) return 4;
+  return null;
+}
+
+/** Orders search results so the best matches come first: closest name match, then foods whose numbers check out, then ones you saved. Nothing is dropped. */
+export function rankFoods<T extends Food>(foods: T[], query: string): T[] {
+  return foods
+    .map((f, i) => ({ f, i, r: matchRank(f, query) ?? 5, ok: isChecked(f) ? 0 : 1, mine: f.source === "custom" ? 0 : 1 }))
+    .sort((a, b) => a.r - b.r || a.ok - b.ok || a.mine - b.mine || a.i - b.i)
+    .map((x) => x.f);
+}
+
+/** Splits text into pieces so the part you typed can be bold: [{text, hit}]. */
+export function highlightParts(text: string, query: string): { text: string; hit: boolean }[] {
+  const words = query.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return [{ text, hit: false }];
+  const split = new RegExp(`(${words.join("|")})`, "gi");
+  const exact = new RegExp(`^(?:${words.join("|")})$`, "i");
+  return text.split(split).filter((t) => t !== "").map((t) => ({ text: t, hit: exact.test(t) }));
+}
+
+/** A food from your history as a one-serving Food, so it can open on the details screen. */
+export function itemToFood(i: { name: string; brand: string | null; amount_label: string | null; calories: number; protein_g: number; carbs_g: number; fat_g: number; sodium_mg: number | null; sugar_g: number | null; fiber_g: number | null }): Food {
+  return { source: "custom", barcode: null, name: i.name, brand: i.brand, servingLabel: i.amount_label ?? "1 serving", calories: i.calories, protein_g: i.protein_g, carbs_g: i.carbs_g, fat_g: i.fat_g, sodium_mg: i.sodium_mg, sugar_g: i.sugar_g, fiber_g: i.fiber_g };
+}
