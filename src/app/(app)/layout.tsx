@@ -1,3 +1,4 @@
+import { CoachFab } from "@/components/coach-fab";
 import { BottomNav } from "@/components/bottom-nav";
 import { Suspense } from "react";
 import { TzSync } from "@/components/tz-sync";
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <UndoBanner />
       </Suspense>
       <div className="pb-40">{children}</div>
+      <CoachFab />
       <BottomNav />
     </ToastProvider>
   );

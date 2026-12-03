@@ -23,17 +23,13 @@ import { classify } from "@/lib/intensity";
 import { swapHardSession } from "../workouts/actions";
 import type { Act } from "@/lib/garmin-summary";
 import { GarminOverview } from "@/components/garmin-overview";
+import { TodayOverview } from "@/components/today-overview";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
 import { loadGarminStatus } from "@/lib/garmin-status";
 import { saveGuestAccount } from "./guest-actions";
 import { targetsFor } from "@/lib/targets";
 import { fuelGuidance } from "@/lib/fuel-guidance";
 import type { BodyScan, DailyHealth, Profile, RecoveryCheckin, Race, Workout } from "@/lib/types";
-
-function delta(latest: number | null, previous: number | null, digits = 1) {
-  if (latest === null || previous === null) return null;
-  return Number((latest - previous).toFixed(digits));
-}
 
 export default async function DashboardPage() {
   const { supabase, userId, email, isGuest } = await requireUser();
@@ -49,10 +45,11 @@ export default async function DashboardPage() {
       supabase.from("recovery_checkins").select("day,sleep_hours,soreness,energy").order("day", { ascending: false }).limit(14).returns<RecoveryCheckin[]>(),
   ]);
   const scans = scansRes.data ?? [];
-  const [latest, previous] = scans;
+  const [latest] = scans;
   const workouts = workoutsRes.data ?? [];
   const nextRace = racesRes.data?.[0] ?? null;
   const todays = workouts.filter((w) => w.workout_date === today);
+  const tomorrow = workouts.filter((w) => w.workout_date === addDays(today, 1) && w.status !== "skipped");
   const health = mergeCheckins(healthRes.data ?? [], checkinRes.data ?? []);
   const todaysCheckin = (checkinRes.data ?? []).find((c) => c.day === today) ?? null;
   const readiness = computeReadiness(health);
@@ -117,15 +114,17 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <Link href="/coach" className="mt-4 flex items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 active:bg-zinc-800">
-        <span>
-          <span className="block font-medium">{proactive ? "Coach has a note for you" : "Ask coach"}</span>
-          <span className="block text-xs text-zinc-400">{proactive ? proactive.reply.text : "Your session, fuel, lifts, weight and score, from your own data"}</span>
-        </span>
-        <span aria-hidden className="text-zinc-500">&rsaquo;</span>
-      </Link>
+      <TodayOverview today={today} todays={todays} tomorrow={tomorrow} />
 
-      <GarminSyncCard connected={garmin.connected} last={garmin.last} tz={tz} from="/dashboard" />
+      {proactive && (
+        <Link href="/coach" className="mt-4 flex items-center justify-between rounded-2xl border border-emerald-900 bg-zinc-900/60 px-4 py-3 active:bg-zinc-800">
+          <span>
+            <span className="block font-medium">Coach has a note for you</span>
+            <span className="block text-xs text-zinc-400">{proactive.reply.text}</span>
+          </span>
+          <span aria-hidden className="text-zinc-500">&rsaquo;</span>
+        </Link>
+      )}
 
       {isGuest && (
         <section className="mt-4 rounded-2xl border border-amber-700/50 bg-amber-950/20 p-4">
@@ -180,23 +179,7 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
-        <h2 className="text-sm text-zinc-400">Today &middot; {formatDay(today)}</h2>
-        {todays.length === 0 ? (
-          <p className="mt-2 text-zinc-300">Nothing planned. Rest day, or add a workout.</p>
-        ) : (
-          <ul className="mt-2 space-y-2">
-            {todays.map((w) => (
-              <li key={w.id}>
-                <Link href={`/workouts/${w.id}`} className="flex items-center justify-between gap-3">
-                  <span className={w.status === "completed" ? "text-zinc-400" : "font-medium"}>{w.status === "completed" && <span aria-label="Done" className="mr-1 text-emerald-400">✓</span>}{w.title}</span>
-                  <span className={`text-sm ${w.status === "in_progress" ? "text-amber-400" : "text-emerald-400"}`}>{w.status === "completed" ? "Done" : w.status === "in_progress" ? "In progress" : "Open"}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <GarminSyncCard connected={garmin.connected} last={garmin.last} tz={tz} from="/dashboard" />
 
       {garmin.connected && <GarminOverview activities={weekActs} health={healthRes.data ?? []} today={today} tz={tz} units={profileRes.data?.unit_system ?? "imperial"} />}
 
@@ -333,52 +316,6 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      <section className="mt-4 rounded-2xl border border-zinc-800 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm text-zinc-400">Latest body scan</h2>
-          <Link href="/scans" className="text-sm text-emerald-400">
-            {latest ? "All scans" : "Log one"}
-          </Link>
-        </div>
-
-        {latest ? (
-          <>
-            <p className="mt-1 text-xs text-zinc-500">
-              {new Date(latest.scanned_at).toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}{" "}
-              &middot; {latest.source}
-            </p>
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <Metric
-                label="Weight"
-                value={latest.weight_lb}
-                suffix=" lb"
-                change={delta(latest.weight_lb, previous?.weight_lb ?? null)}
-              />
-              <Metric
-                label="Body fat"
-                value={latest.body_fat_pct}
-                suffix="%"
-                change={delta(latest.body_fat_pct, previous?.body_fat_pct ?? null)}
-                lowerIsBetter
-              />
-              <Metric
-                label="Muscle"
-                value={latest.skeletal_muscle_lb}
-                suffix=" lb"
-                change={delta(latest.skeletal_muscle_lb, previous?.skeletal_muscle_lb ?? null)}
-              />
-            </div>
-            {previous && <p className="mt-3 text-xs text-zinc-500">Change vs. previous scan.</p>}
-          </>
-        ) : (
-          <p className="mt-3 text-sm text-zinc-500">No scans yet. Add your first InBody result to start tracking.</p>
-        )}
-      </section>
-
       <p className="mt-6 text-center text-xs text-zinc-600">
         <a href="/export" className="underline">
           Export all my data (JSON)
@@ -402,33 +339,5 @@ export default async function DashboardPage() {
         {" (CSV)"}
       </p>
     </main>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  suffix,
-  change,
-  lowerIsBetter = false,
-}: {
-  label: string;
-  value: number | null;
-  suffix: string;
-  change: number | null;
-  lowerIsBetter?: boolean;
-}) {
-  const good = change === null || change === 0 ? null : lowerIsBetter ? change < 0 : change > 0;
-  return (
-    <div>
-      <p className="text-xs text-zinc-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value === null ? "--" : `${value}${suffix}`}</p>
-      {change !== null && change !== 0 && (
-        <p className={`text-xs tabular-nums ${label === "Weight" ? "text-zinc-400" : good ? "text-emerald-400" : "text-amber-400"}`}>
-          {change > 0 ? "+" : ""}
-          {change}
-        </p>
-      )}
-    </div>
   );
 }

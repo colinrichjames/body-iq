@@ -1,6 +1,7 @@
 import { newestScanFirst } from "@/lib/scan-order";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/confirm-button";
+import { LatestScanCard } from "@/components/latest-scan-card";
 import { FirstRunChecklist } from "@/components/first-run-checklist";
 import { requireUser } from "@/lib/auth";
 import { buildChecklist } from "@/lib/checklist";
@@ -28,7 +29,7 @@ export default async function ProfilePage() {
   const { supabase, userId, email, isGuest } = await requireUser();
   const [profileRes, scanRes, raceCount, workoutCount, scanCount, foodCount, garminConn] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle<Profile>(),
-    newestScanFirst(supabase.from("body_scans").select("*")).limit(1).returns<BodyScan[]>(),
+    newestScanFirst(supabase.from("body_scans").select("*")).limit(2).returns<BodyScan[]>(),
     supabase.from("races").select("id", { count: "exact", head: true }),
     supabase.from("workouts").select("id", { count: "exact", head: true }),
     supabase.from("body_scans").select("id", { count: "exact", head: true }),
@@ -43,6 +44,7 @@ export default async function ProfilePage() {
   const raceDetail = next ? `${next.name} · ${diffDays(today, next.race_date)} days` : (raceCount.count ?? 0) > 0 ? "No upcoming races" : "Add a race to build a plan";
   const metric = profile?.unit_system === "metric";
   const scan = scanRes.data?.[0] ?? null;
+  const prevScan = scanRes.data?.[1] ?? null;
   const checklist = buildChecklist({
     races: raceCount.count ?? 0,
     hasTargets: !!profile?.calorie_target && !!profile?.protein_target_g,
@@ -80,6 +82,8 @@ export default async function ProfilePage() {
       {!profile?.onboarding_dismissed_at && checklist.some((i) => !i.done) && <FirstRunChecklist items={checklist} dismiss={dismissChecklist} />}
 
       <GoalCard goal={coach.goal} rate={coach.rate} weightLb={coach.latest?.weight ?? scan?.weight_lb ?? null} proteinTarget={profile?.protein_target_g ?? null} />
+
+      <div className="mt-4"><LatestScanCard latest={scan} previous={prevScan} /></div>
 
       <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40">
         <li><Row href="/guide" title="Exercise guide" detail="How to do each movement, with demos" /></li>
