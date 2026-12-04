@@ -7,7 +7,8 @@ const saveProgress = vi.fn(async () => ({ error: null }));
 const finishWorkout = vi.fn(async () => ({ error: null }));
 const addPlayerExercise = vi.fn(async (...args: unknown[]) => ({ args, error: null as string | null, lastWeight: 120, suggested: { weight: 125, text: "125 lb: up" } }));
 vi.mock("../../actions", () => ({ addPlayerExercise: (...a: unknown[]) => addPlayerExercise(...(a as [string, string])), saveProgress: (...a: unknown[]) => saveProgress(...(a as [])), finishWorkout: (...a: unknown[]) => finishWorkout(...(a as [])) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 import { Assistant } from "./assistant";
 import { buildSteps } from "@/lib/steps";
@@ -346,5 +347,29 @@ describe("empty workout", () => {
       }
     }
     expect(addPlayerExercise).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("minimize", () => {
+  it("Minimize keeps the workout running: saves, stores the clock, and goes to the dashboard", () => {
+    mount(strength);
+    act(() => void vi.advanceTimersByTime(65_000));
+    click(/minimize workout/i);
+    expect(push).toHaveBeenCalledWith("/dashboard");
+    expect(saveProgress).toHaveBeenCalled();
+    const w = JSON.parse(localStorage.getItem("bodyiq-active-workout") ?? "null");
+    expect(w).toMatchObject({ id: "w1", title: "Push", paused: false });
+    expect(w.elapsedMs).toBeGreaterThanOrEqual(65_000);
+  });
+
+  it("coming back counts the time spent elsewhere and clears the banner", () => {
+    mount(strength);
+    act(() => void vi.advanceTimersByTime(60_000));
+    click(/minimize workout/i);
+    cleanup();
+    vi.setSystemTime(new Date(Date.now() + 5 * 60_000));
+    mount(strength);
+    expect(screen.getByText("6:00")).toBeTruthy();
+    expect(localStorage.getItem("bodyiq-active-workout")).toBeNull();
   });
 });
