@@ -1,5 +1,6 @@
 "use server";
 
+import { rescaleEntry, type LoggedEntry } from "@/lib/food-entry";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -121,6 +122,22 @@ export async function removeFoodEntry(id: string, day: string): Promise<{ error:
   if (isIsoDate(day)) await syncDay(day);
   refresh(day);
   return { error: null, undo, label: entry.name };
+}
+
+/** Changes how much of a logged food was eaten (and which meal it is in) in place: every total is scaled, nothing moves. */
+export async function updateFoodEntry(id: string, input: { servings: number; meal: string }): Promise<{ error: string | null }> {
+  const { supabase } = await requireUser();
+  if (!MEALS.includes(input.meal as (typeof MEALS)[number])) return { error: "Pick a meal." };
+  if (!Number.isFinite(input.servings) || input.servings <= 0 || input.servings > 100) return { error: "Enter how many servings." };
+  const { data: e } = await supabase.from("food_entries").select("*").eq("id", id).maybeSingle<LoggedEntry & { day: string }>();
+  if (!e) return { error: "That food is already gone." };
+  const next = rescaleEntry(e, input.servings);
+  if (next.calories > 99999 || next.protein_g > 9999 || next.carbs_g > 9999 || next.fat_g > 9999) return { error: "That is too much for one entry." };
+  const { error } = await supabase.from("food_entries").update({ meal: input.meal, ...next }).eq("id", id);
+  if (error) return { error: dbError(error, true) };
+  if (isIsoDate(e.day)) await syncDay(e.day);
+  refresh(e.day);
+  return { error: null };
 }
 
 /** Add (or take away, with a negative amount) water for a day. Never below zero. */
