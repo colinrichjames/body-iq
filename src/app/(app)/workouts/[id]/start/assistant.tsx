@@ -313,7 +313,10 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     void persist({ logs: nextLogs, stepIndex: nextIndex });
     if (rest > 0) {
       buzzed.current = false;
-      setRestEnd(Date.now() + rest * 1000);
+      // Sync the clock first: a tick up to half a second old would make a 60 s rest read 1:01.
+      const t0 = Date.now();
+      setNow(t0);
+      setRestEnd(t0 + rest * 1000);
     } else setRestEnd(null);
     const next = prefill(nextIndex, nextLogs);
     setReps(next.reps);
@@ -787,12 +790,12 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const stillToDo = queue.filter((q) => !q.finished).length;
     const metres = step.unit === "m";
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
+      <main className="mx-auto flex h-[calc(100dvh-6.75rem-env(safe-area-inset-bottom))] min-h-[30rem] w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 pb-2 pt-4">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full bg-emerald-500" style={{ width: `${(stepIndex / steps.length) * 100}%` }} />
         </div>
-        <div className="flex-1 pt-8">
+        <div className="min-h-0 flex-1 overflow-y-auto pt-3">
           <button type="button" onClick={() => setShowOverview((v) => !v)} aria-expanded={showOverview} className="text-left text-sm text-emerald-400">
             Exercise {position} of {queue.length} · {step.exercise} {showOverview ? "▴" : "▾"}
           </button>
@@ -819,25 +822,22 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
               ))}
             </ul>
           )}
-          <p className="mt-2 text-sm text-zinc-500">
-            Set {step.setNumber} of {step.totalSets}
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{step.exercise}</h1>
-          <p className="mt-2 text-zinc-400">
-            Target: {step.seconds ? `${step.seconds} s` : metres ? `${step.reps ?? "-"} m` : `${step.reps ?? "-"} reps`}
+          <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">{step.exercise}</h1>
+          <p className="mt-1 text-zinc-400">
+            Set {step.setNumber} of {step.totalSets} &middot; Target: {step.seconds ? `${step.seconds} s` : metres ? `${step.reps ?? "-"} m` : `${step.reps ?? "-"} reps`}
             {step.weight ? ` @ ${step.weight} lb${isDumbbell(step.exercise) ? " each" : ""}` : ""}
           </p>
           {step.note && <p className="mt-1 text-sm text-zinc-500">{step.note}</p>}
-          <div className="mt-2"><ExerciseHelp name={step.exercise} /></div>
-          <div className="mt-3 flex items-center gap-3 text-sm text-zinc-400">
+          <div className="mt-1"><ExerciseHelp name={step.exercise} /></div>
+          <div className="mt-2 flex items-center gap-3 text-sm text-zinc-400">
             <span>Sets for this exercise</span>
-            <button type="button" onClick={() => changeSets(step.exercise, -1)} disabled={step.totalSets <= logs.filter((l) => l.exercise === step.exercise).length + 1} aria-label="Remove a set" className="h-9 w-9 rounded-lg border border-zinc-700 text-lg text-zinc-200 disabled:opacity-30">
+            <button type="button" onClick={() => changeSets(step.exercise, -1)} disabled={step.totalSets <= logs.filter((l) => l.exercise === step.exercise).length + 1} aria-label="Remove a set" className="h-8 w-8 rounded-lg border border-zinc-700 text-lg leading-none text-zinc-200 disabled:opacity-30">
               &minus;
             </button>
             <span className="w-6 text-center text-lg tabular-nums text-zinc-100" aria-live="polite">
               {step.totalSets}
             </span>
-            <button type="button" onClick={() => changeSets(step.exercise, 1)} disabled={step.totalSets >= 20} aria-label="Add a set" className="h-9 w-9 rounded-lg border border-zinc-700 text-lg text-zinc-200 disabled:opacity-30">
+            <button type="button" onClick={() => changeSets(step.exercise, 1)} disabled={step.totalSets >= 20} aria-label="Add a set" className="h-8 w-8 rounded-lg border border-zinc-700 text-lg leading-none text-zinc-200 disabled:opacity-30">
               +
             </button>
           </div>
@@ -845,19 +845,16 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
           {adaptation && adaptation.mode !== "as_planned" && logs.length === 0 && <p className="mt-1 text-sm text-amber-400">{adaptation.headline}. {adaptation.reasons.join(" ")}</p>}
           {suggested[step.exercise] && <p className="mt-1 text-sm text-sky-400/90">{deload ? "Deload: " : "Suggested: "}{suggested[step.exercise].text}</p>}
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-sm text-zinc-400">
               {step.seconds ? "Seconds" : metres ? "Metres" : "Reps"}
-              <input value={reps} onChange={(e) => setReps(e.target.value)} type="number" inputMode="numeric" className={`${field} mt-1 text-2xl`} />
+              <input value={reps} onChange={(e) => setReps(e.target.value)} type="number" inputMode="numeric" className={`${field} mt-1 !py-2 text-xl`} />
             </label>
             <label className="text-sm text-zinc-400">
               {isDumbbell(step.exercise) ? "Weight per dumbbell (lb)" : "Weight (lb)"}
-              <input value={weight} onChange={(e) => setWeight(e.target.value)} type="number" inputMode="decimal" step="2.5" className={`${field} mt-1 text-2xl`} />
+              <input value={weight} onChange={(e) => setWeight(e.target.value)} type="number" inputMode="decimal" step="2.5" className={`${field} mt-1 !py-2 text-xl`} />
             </label>
-            <label className="col-span-2 text-sm text-zinc-400">
-              Note (optional)
-              <input value={setNote} onChange={(e) => setSetNote(e.target.value)} type="text" maxLength={200} placeholder="e.g. back squat, seated, tempo" className={`${field} mt-1`} />
-            </label>
+            <input value={setNote} onChange={(e) => setSetNote(e.target.value)} type="text" maxLength={200} aria-label="Note (optional)" placeholder="Note (optional), e.g. seated, tempo" className={`${field} col-span-2 !py-2`} />
             {plates && (
               <p className="col-span-2 text-sm text-zinc-500">
                 Barbell (45 lb bar): {plates.length ? `${plates.join(" + ")} per side` : "bar only"}
@@ -866,29 +863,31 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
           </div>
         </div>
         {nextUp && (
-          <p className="mb-3 text-center text-sm text-zinc-500">
+          <p className="mb-2 mt-2 text-center text-sm text-zinc-500">
             {step.restAfter > 0 ? `Then rest ${step.restAfter}s · ` : "Then "}
             {nextUp.exercise}
           </p>
         )}
-        <button onClick={completeSet} className={`${btnPrimary} py-4 text-lg`}>
+        <button onClick={completeSet} className={`${btnPrimary} !py-3 text-lg`}>
           {stepIndex >= steps.length - 1 ? "Finish" : "Done set"}
         </button>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={goBack} disabled={stepIndex === 0} className={btnGhost}>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <button onClick={goBack} disabled={stepIndex === 0} className={`${btnGhost} !px-1 !py-2.5 text-sm`}>
             ‹ Back
           </button>
-          <button onClick={() => reorder(step.exercise, "later")} disabled={stillToDo < 2} className={btnGhost}>
+          <button onClick={() => reorder(step.exercise, "later")} disabled={stillToDo < 2} className={`${btnGhost} !px-1 !py-2.5 text-sm`}>
             Do later
           </button>
-          <button onClick={skipSet} className={btnGhost}>
+          <button onClick={skipSet} className={`${btnGhost} !px-1 !py-2.5 text-sm`}>
             Skip set
           </button>
-          <button onClick={skipExercise} className={btnGhost}>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button onClick={skipExercise} className={`${btnGhost} !py-2.5 text-sm`}>
             Skip exercise
           </button>
           {workout.sport === "strength" && (
-            <button onClick={() => setAdding(true)} className={`${btnGhost} col-span-2`}>
+            <button onClick={() => setAdding(true)} className={`${btnGhost} !py-2.5 text-sm`}>
               Add exercise
             </button>
           )}

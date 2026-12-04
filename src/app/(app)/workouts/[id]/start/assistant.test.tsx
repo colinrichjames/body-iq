@@ -409,3 +409,12 @@ describe("effort and feel", () => {
     expect((finishWorkout.mock.calls.at(-1) as unknown as [{ feel: number | null }])[0].feel).toBeNull();
   });
 });
+
+describe("rest timer start", () => {
+  it("starts at 1:00, not 1:01, even when the last clock tick is almost half a second old", () => {
+    mount(strength);
+    act(() => void vi.advanceTimersByTime(400)); // between two 500 ms ticks
+    click(/done set/i);
+    expect(screen.getByText("1:00")).toBeTruthy();
+  });
+});
