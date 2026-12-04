@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
-import { isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
+import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { matchItems, perPortion, sumItems, type MealItem, type SavedFood } from "@/lib/meals";
 import { saveFoodSet, updateSavedFood } from "./actions";
 import { FoodInfo } from "./food-info";
+import { Scanner } from "./scanner";
 
 /** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
 type Ingredient = { food: Food; servings: string };
@@ -46,6 +47,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
   const [note, setNote] = useState<string | null>(null);
   const [hand, setHand] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   async function search() {
     const term = q.trim();
@@ -92,6 +94,28 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
     setResults([]);
     setQ("");
   };
+
+  async function lookup(code: string) {
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await fetch(`/api/food/barcode?code=${encodeURIComponent(code)}`);
+      const j = (await res.json()) as { food?: Food | null; notFound?: boolean; error?: string };
+      if (j.food) add(j.food);
+      else if (j.notFound) {
+        setNote(`Barcode ${code} isn't in Open Food Facts. Add it by hand below.`);
+        setHand(true);
+      } else setNote(j.error ?? "Lookup failed.");
+    } catch {
+      setNote("No connection. Try again.");
+    }
+    setBusy(false);
+  }
+
+  function onScan(code: string) {
+    setScanning(false);
+    void lookup(code);
+  }
 
   function addByHand(form: FormData) {
     const n = (k: string) => Number(String(form.get(k) ?? "").trim() || 0);
@@ -170,7 +194,12 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
         <input
           value={q}
           onChange={(e) => onType(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const t = q.trim();
+            void (isBarcode(t) ? lookup(t) : search());
+          }}
           aria-label={`Search ${aThing}`}
           placeholder={`Search ${aThing} to add`}
           className={field}
@@ -179,9 +208,15 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
           {busy ? "..." : "Search"}
         </button>
       </div>
-      <button type="button" onClick={() => setHand((h) => !h)} className="mt-2 text-sm text-emerald-400">
-        {hand ? "Cancel" : `Add ${aThing} by hand`}
-      </button>
+      <div className="mt-2 flex gap-4 text-sm">
+        <button type="button" onClick={() => setScanning((v) => !v)} className="text-emerald-400">
+          {scanning ? "Stop scanning" : "Scan barcode"}
+        </button>
+        <button type="button" onClick={() => setHand((h) => !h)} className="text-emerald-400">
+          {hand ? "Cancel" : `Add ${aThing} by hand`}
+        </button>
+      </div>
+      {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
       {note && <p className="mt-2 text-sm text-amber-300">{note}</p>}
 
       {mine.length > 0 && (
