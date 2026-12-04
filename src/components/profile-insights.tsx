@@ -67,23 +67,44 @@ export function NextRaceCard({ race, today, phase, weightKg }: { race: Race | nu
   );
 }
 
+/** The Body IQ score: a flat volt ring with the number in display type. No value draws an empty ring. */
+export function ScoreRing({ value, size = 112 }: { value: number | null; size?: number }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const pct = value === null ? 0 : Math.max(0, Math.min(100, value)) / 100;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="6" className="stroke-zinc-800" />
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="6" strokeLinecap="butt" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 50 50)" className="stroke-emerald-500" />
+      </svg>
+      <p className={`num display absolute inset-0 flex items-center justify-center text-[40px] font-bold leading-none ${value === null ? "text-zinc-600" : ""}`}>{value ?? "--"}</p>
+    </div>
+  );
+}
+
 export function ScoreCard({ insights, garmin, tz }: { insights: Insights; garmin: Garmin; tz: string }) {
   const scoreView = presentScore(insights);
   return (
-    <section className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+    <section className="mt-8 border-t border-zinc-800 pt-4" aria-label={SCORE_NAME}>
       <div className="flex items-center justify-between">
-        <h2 className="text-sm text-zinc-400">{SCORE_NAME}</h2>
-        {scoreView.provisional && <span className="rounded-full border border-amber-700/60 px-2 py-0.5 text-xs text-amber-400">Provisional</span>}
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{SCORE_NAME}</h2>
+        {scoreView.provisional && <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400">Provisional</span>}
       </div>
-      <p className={`mt-2 text-4xl font-semibold tabular-nums ${scoreView.value === null ? "text-zinc-600" : ""}`}>{scoreView.value ?? "--"}</p>
-      <p className="mt-1 text-xs text-zinc-500">{scoreView.basis}. Recalculated every time you open this page.</p>
-      {scoreView.hint && <p className="mt-1 text-xs text-amber-400">{scoreView.hint}</p>}
-      <ul className="mt-4 space-y-2">
+      <div className="mt-4 flex items-center gap-4">
+        <ScoreRing value={scoreView.value} />
+        <div className="min-w-0">
+          <p className="text-sm text-zinc-400">{scoreView.basis}.</p>
+          <p className="mt-1 text-xs text-zinc-500">Recalculated every time you open this page.</p>
+          {scoreView.hint && <p className="mt-1 text-xs text-amber-400">{scoreView.hint}</p>}
+        </div>
+      </div>
+      <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
         {insights.categories.map((c) => (
-          <li key={c.key} className="text-sm">
+          <li key={c.key} className="py-3 text-sm">
             <div className="flex justify-between">
               <span className={c.score === null ? "text-zinc-500" : ""}>{c.label}</span>
-              <span className="tabular-nums text-zinc-400">{c.score === null ? "--" : `${c.score} / ${c.max}`}</span>
+              <span className="num font-semibold text-zinc-100">{c.score === null ? "--" : `${c.score} / ${c.max}`}</span>
             </div>
             <p className="text-xs text-zinc-500">{c.note}</p>
             {c.missing && <p className="text-xs text-amber-400">Missing: {c.missing}</p>}
@@ -99,7 +120,7 @@ export function ScoreCard({ insights, garmin, tz }: { insights: Insights; garmin
                   </Link>
                 </p>
               ) : (
-                <Link href="/connect" className="mt-1 inline-block rounded-lg border border-emerald-700 px-3 py-1 text-xs text-emerald-400">
+                <Link href="/connect" className="mt-1 inline-block rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-100">
                   Connect Garmin
                 </Link>
               ))}

@@ -3,7 +3,6 @@ export type Units = "imperial" | "metric";
 export const STEP_GOAL = 10_000;
 
 export type Kind = "Walk" | "Run" | "Ride" | "Swim" | "Hike" | "Workout";
-export const KIND_ICON: Record<Kind, string> = { Walk: "🚶", Run: "🏃", Ride: "🚴", Swim: "🏊", Hike: "🥾", Workout: "🏋️" };
 const DISTANCE_KINDS: Kind[] = ["Walk", "Run", "Ride", "Swim", "Hike"];
 
 /** Groups Garmin's many type keys into the handful Garmin's own summary uses. */

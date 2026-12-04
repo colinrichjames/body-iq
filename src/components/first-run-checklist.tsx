@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import Link from "next/link";
 import type { ChecklistItem } from "@/lib/checklist";
 import { checklistProgress } from "@/lib/checklist";
@@ -11,7 +12,7 @@ export function FirstRunChecklist({ items, dismiss }: { items: ChecklistItem[]; 
     // Every required step is done. Keep a small "all set" card while an optional step (Garmin) is still open.
     return (
       <section className="mt-4 rounded-2xl border border-emerald-800/60 bg-emerald-950/20 p-4" aria-label="Set up complete">
-        <h2 className="font-medium">You&apos;re all set up 🎉</h2>
+        <h2 className="font-medium">You&apos;re all set up</h2>
         {open.map((i) => (
           <Link key={i.key} href={i.href} className="mt-2 block text-sm text-emerald-300">
             {i.title} <span className="text-xs text-zinc-500">(optional)</span>
@@ -43,9 +44,9 @@ export function FirstRunChecklist({ items, dismiss }: { items: ChecklistItem[]; 
             <Link href={i.href} className="flex items-start gap-3 py-2.5">
               <span
                 aria-hidden
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${i.done ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-600 text-transparent"}`}
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${i.done ? "border-emerald-500 bg-emerald-500 text-ink" : "border-zinc-600 text-transparent"}`}
               >
-                ✓
+                <Check size={14} strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="min-w-0">
                 <span className={`block text-sm ${i.done ? "text-zinc-500" : ""}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -37,22 +38,22 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
     });
   }
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3" aria-label={label}>
+    <section className="py-3" aria-label={label}>
       <div className="flex items-center gap-3">
-        <span className="text-emerald-400">{icon}</span>
+        <span className="text-zinc-400">{icon}</span>
         {items.length > 0 ? (
           <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={`${label}, ${editing ? "done removing foods" : "remove foods"}`} className="min-w-0 flex-1 text-left">
-            <span className="block text-lg font-semibold">{label}</span>
-            <span className="block text-xs tabular-nums text-zinc-500">
+            <span className="block font-semibold">{label}</span>
+            <span className="num block text-xs text-zinc-500">
               {Math.round(calories)} cal &middot; {editing ? "Done" : "Tap to remove foods"}
             </span>
           </button>
         ) : (
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-semibold">{label}</p>
+            <p className="font-semibold">{label}</p>
           </div>
         )}
-        <Link href={logHref} className="rounded-full bg-emerald-500/15 px-5 py-2 font-semibold text-emerald-300 active:bg-emerald-500/25">
+        <Link href={logHref} className="rounded-lg border border-zinc-700 px-4 py-1.5 text-sm font-semibold text-zinc-100 active:bg-zinc-900">
           Log
         </Link>
       </div>
@@ -63,10 +64,8 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
               <SwipeRow
                 open={editing}
                 action={
-                  <button type="button" onClick={() => remove(it)} disabled={removing === it.id} aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center rounded-2xl bg-[#c0392b] text-white shadow-md shadow-black/30 active:bg-[#a93226] disabled:opacity-60">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-                    </svg>
+                  <button type="button" onClick={() => remove(it)} disabled={removing === it.id} aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center rounded-lg bg-red-700 text-white active:bg-red-800 disabled:opacity-60">
+                    <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 }
               >
@@ -78,7 +77,7 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
                   ) : (
                     <span className="min-w-0 truncate text-zinc-200">{it.name}</span>
                   )}
-                  <span className="shrink-0 tabular-nums text-zinc-500">{Math.round(it.calories)}</span>
+                  <span className="num shrink-0 text-zinc-400">{Math.round(it.calories)}</span>
                 </div>
               </SwipeRow>
             </li>

@@ -40,7 +40,7 @@ describe("TodayOverview", () => {
 
   it("is titled like the other home sections", () => {
     render(<TodayOverview today="2026-12-03" todays={[]} tomorrow={[]} />);
-    expect(screen.getByRole("heading", { name: "Today's Overview" }).className).toContain("text-lg");
+    expect(screen.getByRole("heading", { name: "Today" }).className).toContain("text-lg");
   });
 
   it("has a food part with a Log food button and the day's progress", () => {

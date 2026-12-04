@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-state";
 import { ConfirmButton } from "@/components/confirm-button";
 import { requireUser } from "@/lib/auth";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
       </DraftForm>
 
       <h2 className="mt-8 text-sm text-zinc-400">Upcoming</h2>
-      {upcoming.length === 0 && <p className="mt-2 text-sm text-zinc-500">No upcoming races yet.</p>}
+      {upcoming.length === 0 && <div className="mt-2"><EmptyState text="No upcoming races. Add one above and Body IQ builds the plan backwards from race day." /></div>}
       <ul className="mt-2 space-y-3">
         {upcoming.map((r) => {
           const days = diffDays(today, r.race_date);

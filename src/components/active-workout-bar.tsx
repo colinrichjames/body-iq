@@ -40,7 +40,7 @@ export function ActiveWorkoutBar() {
   const resting = w.restEnd !== null && w.restEnd > now && !w.paused;
 
   return (
-    <div className="fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-full border border-emerald-500/40 bg-zinc-900/95 py-1.5 pl-4 pr-1.5 shadow-lg shadow-black/50 backdrop-blur md:max-w-2xl">
+    <div className="fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-full border border-emerald-500/40 bg-zinc-900/95 py-1.5 pl-4 pr-1.5 backdrop-blur md:max-w-2xl">
       <Link href={`/workouts/${w.id}/start`} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Return to workout ${w.title}`}>
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${w.paused ? "bg-amber-400" : "animate-pulse bg-emerald-400"}`} />
         <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">
@@ -49,7 +49,7 @@ export function ActiveWorkoutBar() {
           {w.paused && <span className="text-amber-400"> · paused</span>}
         </span>
         <span className="shrink-0 text-sm font-semibold tabular-nums text-emerald-400">{clock(activeElapsedMs(w, now))}</span>
-        <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1 text-sm font-semibold text-zinc-950">Resume</span>
+        <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1 text-sm font-semibold text-ink">Resume</span>
       </Link>
       <button type="button" onClick={() => writeActiveWorkout(null)} aria-label="Hide workout banner" className="shrink-0 px-2 py-1 text-zinc-500 active:text-zinc-300">
         &times;

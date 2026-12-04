@@ -28,6 +28,6 @@ describe("FirstRunChecklist", () => {
   it("marks finished steps with a tick, not a strike-through", () => {
     const { container } = render(<FirstRunChecklist items={buildChecklist({ ...empty, races: 1 })} dismiss={async () => {}} />);
     expect(container.querySelector(".line-through")).toBeNull();
-    expect(screen.getByRole("link", { name: /add a race/i }).textContent).toContain("✓");
+    expect(screen.getByRole("link", { name: /add a race/i }).querySelector("svg")).not.toBeNull();
   });
 });

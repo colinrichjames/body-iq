@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
@@ -90,7 +91,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <span className="block font-medium text-emerald-300">Quick start</span>
           <span className="block text-xs text-zinc-400">Empty workout, repeat your last, or pick exercises</span>
         </span>
-        <span aria-hidden="true" className="text-xl text-emerald-300">&rsaquo;</span>
+        <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0 text-emerald-300" />
       </Link>
 
       <div className="mt-4 flex items-center justify-between text-sm">
@@ -114,7 +115,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <div className="mt-3 flex gap-2">
             <form action={acceptAdaptation}>
               <input type="hidden" name="id" value={offer.id} />
-              <button type="submit" className="rounded-xl bg-emerald-500 px-3 py-2 font-medium text-zinc-950 active:bg-emerald-400">
+              <button type="submit" className="rounded-xl bg-emerald-500 px-3 py-2 font-medium text-ink active:bg-emerald-400">
                 {offer.kind === "move" ? "Accept: move it" : offer.kind === "trim" ? `Accept: trim ${offer.trimPct}%` : "Accept: drop it"}
               </button>
             </form>
@@ -149,7 +150,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <div className="mt-3 flex flex-wrap gap-2">
             <form action={adaptMissed}>
               <input type="hidden" name="mode" value="adapt" />
-              <button type="submit" className="rounded-xl bg-amber-400 px-3 py-2 font-medium text-zinc-950 active:bg-amber-300">
+              <button type="submit" className="rounded-xl bg-amber-400 px-3 py-2 font-medium text-ink active:bg-amber-300">
                 {missedPlan.moves.length ? "Apply this" : "Skip missed sessions"}
               </button>
             </form>
@@ -175,7 +176,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         </section>
       )}
 
-      <section className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
         <h2 className="text-sm text-zinc-400">Consistency</h2>
         {adh28.due === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">Finish or pass the date of a few planned sessions to see how consistent you are.</p>
@@ -208,7 +209,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
         <h2 className="text-sm text-zinc-400">Training load</h2>
         {load.status === "insufficient" ? (
           <p className="mt-2 text-sm text-zinc-500">Log a few more completed sessions (with RPE) to see fitness and fatigue. It needs about two weeks of history.</p>
@@ -261,7 +262,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
       ))}
 
       {summary.plannedMin > 0 && (
-        <section className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+        <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm text-zinc-400">Week volume</h2>
             <p className="text-sm tabular-nums">

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-state";
 import { newestScanFirst } from "@/lib/scan-order";
 import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function ScansPage({
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Body scans</h1>
 
-      <form action={addScan} className="mt-6 space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+      <form action={addScan} className="mt-6 space-y-3 rounded-2xl border border-zinc-800 p-4">
         <h2 className="font-medium">Log a scan</h2>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm text-zinc-400">
@@ -67,7 +68,7 @@ export default async function ScansPage({
         </label>
         <button
           type="submit"
-          className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-zinc-950 active:bg-emerald-400"
+          className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-ink active:bg-emerald-400"
         >
           Save scan
         </button>
@@ -94,7 +95,7 @@ export default async function ScansPage({
       <section className="mt-8 space-y-3">
         <h2 className="font-medium">History</h2>
         {scans.length === 0 && (
-          <p className="text-sm text-zinc-500">No scans yet. Log your first one above.</p>
+          <EmptyState text="No scans yet. Log your first one above." />
         )}
         {scans.map((s, idx) => (
           // History is newest first, so the older neighbour is the previous scan.

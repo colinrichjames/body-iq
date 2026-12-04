@@ -46,7 +46,7 @@ export function QuickAddSubmit({ existing, className }: { /** Calories of the ex
       </button>
       {ask && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setAsk(null)}>
-          <div role="alertdialog" aria-modal="true" aria-label="Please confirm" className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div role="alertdialog" aria-modal="true" aria-label="Please confirm" className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5" onClick={(e) => e.stopPropagation()}>
             <p className="text-zinc-100">Replace {ask.day}&apos;s quick add of {Math.round(ask.cal)} cal?</p>
             <p className="mt-1 text-sm text-zinc-500">The old quick add is overwritten. Foods you logged that day stay.</p>
             <div className="mt-5 flex gap-3">
@@ -55,7 +55,7 @@ export function QuickAddSubmit({ existing, className }: { /** Calories of the ex
               </button>
               <button
                 type="button"
-                className="flex-1 rounded-xl bg-emerald-500 px-4 py-3 font-medium text-zinc-950 active:bg-emerald-400"
+                className="flex-1 rounded-xl bg-emerald-500 px-4 py-3 font-medium text-ink active:bg-emerald-400"
                 onClick={() => {
                   setAsk(null);
                   trigger.current?.form?.requestSubmit();
