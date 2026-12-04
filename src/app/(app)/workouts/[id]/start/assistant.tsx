@@ -715,17 +715,18 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ------------------------------------------------------------------- rest
   if (mode === "sets" && resting && step) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
+      // Sized to the screen above the bottom tabs so the timer and every button are visible without scrolling.
+      <main className="mx-auto flex h-[calc(100dvh-6.75rem-env(safe-area-inset-bottom))] min-h-[28rem] w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 pb-3 pt-6">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
           <p className="text-sm uppercase tracking-widest text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
-          <p className={`mt-2 text-8xl font-semibold tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
+          <p className={`mt-2 text-7xl font-semibold tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
             {restLeft === 0 && !autoAdvance ? `+${fmt(overtimeSec)}` : fmt(restLeft)}
           </p>
-          <p className="mt-6 text-zinc-400">
+          <p className="mt-4 text-zinc-400">
             Next: {step.exercise}, set {step.setNumber} of {step.totalSets}
           </p>
-          <label className="mt-6 flex items-center gap-2 text-sm text-zinc-400">
+          <label className="mt-4 flex items-center gap-2 text-sm text-zinc-400">
             <input type="checkbox" checked={autoAdvance} onChange={(e) => setAutoAdvance(e.target.checked)} />
             Auto-advance after rest
           </label>
