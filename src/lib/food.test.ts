@@ -91,3 +91,11 @@ describe("search ranking and badges", () => {
     expect(fd).toMatchObject({ name: "Eggs", servingLabel: "2 large", calories: 150 });
   });
 });
+
+describe("foodProblem for cooked foods", () => {
+  it("does not judge cooked foods by the dry/raw protein ranges", () => {
+    const cookedRice = { name: "White rice, cooked", calories: 205, protein_g: 4.3, carbs_g: 44.6, fat_g: 0.5, grams: 158 };
+    expect(foodProblem(cookedRice)).toBeNull();
+    expect(foodProblem({ ...cookedRice, name: "White rice" })).not.toBeNull();
+  });
+});
