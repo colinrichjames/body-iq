@@ -163,6 +163,8 @@ export async function finishWorkout(input: {
   sets: SetLog[];
   actualMinutes: number | null;
   rpe: number | null;
+  /** 1 (awful) to 5 (great). */
+  feel?: number | null;
   notes: string;
   distanceKm?: number | null;
   distanceUnit?: DistUnit;
@@ -175,6 +177,7 @@ export async function finishWorkout(input: {
 }): Promise<{ error: string | null; message?: string }> {
   const { supabase, userId } = await requireUser();
   const rpe = input.rpe !== null && input.rpe >= 1 && input.rpe <= 10 ? Math.round(input.rpe) : null;
+  const feel = input.feel !== null && input.feel !== undefined && input.feel >= 1 && input.feel <= 5 ? Math.round(input.feel) : null;
 
   const { data: cur } = await supabase.from("workouts").select("sport,title").eq("id", input.id).maybeSingle<{ sport: string; title: string }>();
   const km = input.distanceKm && input.distanceKm > 0 && input.distanceKm < 1000 ? Math.round(input.distanceKm * 10000) / 10000 : null;
@@ -191,6 +194,7 @@ export async function finishWorkout(input: {
       completed_at: new Date().toISOString(),
       actual_duration_min: input.actualMinutes !== null ? Math.max(0, Math.round(input.actualMinutes)) : null,
       rpe,
+      feel,
       notes: input.notes.trim() || null,
       actual_distance_km: km,
       avg_hr: input.avgHr && input.avgHr >= 30 && input.avgHr <= 250 ? Math.round(input.avgHr) : null,

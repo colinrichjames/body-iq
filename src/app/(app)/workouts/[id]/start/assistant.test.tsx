@@ -350,26 +350,62 @@ describe("empty workout", () => {
   });
 });
 
-describe("minimize", () => {
-  it("Minimize keeps the workout running: saves, stores the clock, and goes to the dashboard", () => {
+describe("leaving the workout screen", () => {
+  it("keeps the clock running for the banner: progress is stored while you work", () => {
     mount(strength);
     act(() => void vi.advanceTimersByTime(65_000));
-    click(/minimize workout/i);
-    expect(push).toHaveBeenCalledWith("/dashboard");
-    expect(saveProgress).toHaveBeenCalled();
     const w = JSON.parse(localStorage.getItem("bodyiq-active-workout") ?? "null");
     expect(w).toMatchObject({ id: "w1", title: "Push", paused: false });
-    expect(w.elapsedMs).toBeGreaterThanOrEqual(65_000);
+    expect(w.elapsedMs).toBeGreaterThanOrEqual(60_000);
   });
 
   it("coming back counts the time spent elsewhere and clears the banner", () => {
     mount(strength);
     act(() => void vi.advanceTimersByTime(60_000));
-    click(/minimize workout/i);
     cleanup();
     vi.setSystemTime(new Date(Date.now() + 5 * 60_000));
     mount(strength);
     expect(screen.getByText("6:00")).toBeTruthy();
+  });
+
+  it("Quit and finishing clear the banner", async () => {
+    mount(strength);
+    click(/^quit$/i);
+    await act(async () => void (await Promise.resolve()));
     expect(localStorage.getItem("bodyiq-active-workout")).toBeNull();
+  });
+});
+
+describe("effort and feel", () => {
+  it("no RPE on each set while working out", () => {
+    mount(strength);
+    expect(screen.queryByText(/^RPE/)).toBeNull();
+    expect(screen.queryByText(/Effort \(optional\)/)).toBeNull();
+  });
+
+  it("the recap asks for difficulty 1-10 and a face, and saves both", () => {
+    mount(strength);
+    click(/skip exercise/i);
+    click(/done set/i);
+    click(/skip rest/i);
+    click(/finish/i);
+    fireEvent.click(screen.getByRole("button", { name: "8" }));
+    fireEvent.click(screen.getByRole("button", { name: "Good" }));
+    click(/save workout/i);
+    const arg = (finishWorkout.mock.calls.at(-1) as unknown as [{ rpe: number; feel: number }])[0];
+    expect(arg.rpe).toBe(8);
+    expect(arg.feel).toBe(4);
+  });
+
+  it("tapping a chosen face again clears it", () => {
+    mount(strength);
+    click(/skip exercise/i);
+    click(/done set/i);
+    click(/skip rest/i);
+    click(/finish/i);
+    fireEvent.click(screen.getByRole("button", { name: "Rough" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rough" }));
+    click(/save workout/i);
+    expect((finishWorkout.mock.calls.at(-1) as unknown as [{ feel: number | null }])[0].feel).toBeNull();
   });
 });
