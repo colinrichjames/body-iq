@@ -13,12 +13,18 @@ const berries = item("Triple Berry Blend", 140, "1 cup (126 g)");
 /** What the search bar above hands the builder when a food is picked. */
 const incoming = (i: MealItem, n = 1): { ingredient: Ingredient; n: number } => ({ ingredient: ingredientFromItem(i), n });
 
+const nameIt = (n = "Breakfast") => {
+  fireEvent.change(screen.getByLabelText(/^(Meal|Recipe) name$/), { target: { value: n } });
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+};
+
 describe("RecipeBuilder for a meal", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
   it("says food for a meal, ingredient for a recipe, and has no search box of its own", () => {
     const { unmount } = render(<RecipeBuilder kind="meal" onDone={() => {}} />);
+    nameIt();
     expect(screen.getByText(/search bar above to add a food/i)).toBeTruthy();
     expect(screen.queryByText(/by hand/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /scan/i })).toBeNull();
@@ -27,12 +33,14 @@ describe("RecipeBuilder for a meal", () => {
     expect(screen.queryByText(/ingredient/i)).toBeNull();
     unmount();
     render(<RecipeBuilder kind="recipe" onDone={() => {}} />);
+    nameIt("Chili");
     expect(screen.getByText(/search bar above to add an ingredient/i)).toBeTruthy();
     expect(screen.queryByLabelText(/^Search/)).toBeNull();
   });
 
   it("adds each food handed down from the search bar once, even across re-renders", () => {
     const { rerender } = render(<RecipeBuilder kind="meal" incoming={incoming(berries, 1)} onDone={() => {}} />);
+    nameIt();
     expect(screen.getAllByLabelText("Servings of Triple Berry Blend")).toHaveLength(1);
     rerender(<RecipeBuilder kind="meal" incoming={incoming(berries, 1)} onDone={() => {}} />);
     expect(screen.getAllByLabelText("Servings of Triple Berry Blend")).toHaveLength(1);
@@ -42,6 +50,7 @@ describe("RecipeBuilder for a meal", () => {
 
   it("lets you clear the servings box and type a new number", () => {
     render(<RecipeBuilder kind="meal" incoming={incoming(berries)} onDone={() => {}} />);
+    nameIt();
     const box = screen.getByLabelText("Servings of Triple Berry Blend") as HTMLInputElement;
     expect(box.value).toBe("1");
     fireEvent.change(box, { target: { value: "" } });
@@ -51,9 +60,24 @@ describe("RecipeBuilder for a meal", () => {
     expect(screen.getAllByText(/280 cal/).length).toBeGreaterThan(0);
   });
 
+  it("asks for a name first, then shows it as the heading with a Rename link", () => {
+    const onNamed = vi.fn();
+    render(<RecipeBuilder kind="meal" onNamed={onNamed} onDone={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+    expect(screen.getByText("Give the meal a name.")).toBeTruthy();
+    expect(onNamed).not.toHaveBeenCalled();
+    nameIt("Rice dinner");
+    expect(onNamed).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText("Rice dinner")).toBeTruthy();
+    expect(screen.queryByLabelText("Meal name")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(onNamed).toHaveBeenLastCalledWith(false);
+    expect((screen.getByLabelText("Meal name") as HTMLInputElement).value).toBe("Rice dinner");
+  });
+
   it("won't save while a serving box is empty, then saves a meal with the typed amount", async () => {
     render(<RecipeBuilder kind="meal" incoming={incoming(berries)} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Breakfast" } });
+    nameIt("Breakfast");
     const box = screen.getByLabelText("Servings of Triple Berry Blend");
     fireEvent.change(box, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save meal" }));
@@ -88,8 +112,9 @@ describe("RecipeBuilder editing a saved meal", () => {
   it("saves with updateSavedFood and the same id, not as a new meal", async () => {
     const saved = { id: "m9", kind: "meal" as const, name: "Usual", portions: 1, items: [item("Berries", 140, "1 × 1 cup")] };
     render(<RecipeBuilder kind="meal" editing={saved} onDone={() => {}} />);
-    expect(screen.getByText("Edit meal")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Usual v2" } });
+    expect(screen.getByText("Edit Usual")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    nameIt("Usual v2");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
     expect(actions.updateSavedFood.mock.calls[0]).toMatchObject(["m9", { name: "Usual v2" }]);

@@ -49,13 +49,13 @@ describe("MealCard", () => {
 
   it("tapping the meal name shows the remove buttons, and tapping again hides them", () => {
     const { container } = mount();
-    const rows = () => [...container.querySelectorAll<HTMLElement>("li > div > div:last-child")].map((r) => r.style.transform);
-    expect(rows()).toEqual(["translateX(0px)", "translateX(0px)"]);
+    const rows = () => [...container.querySelectorAll<HTMLElement>("li > div > div:last-child")].map((r) => r.style.paddingRight || "0");
+    expect(rows()).toEqual(["0px", "0px"]);
     fireEvent.click(screen.getByRole("button", { name: /Breakfast, remove foods/ }));
-    expect(rows()).toEqual(["translateX(-96px)", "translateX(-96px)"]);
+    expect(rows()).toEqual(["104px", "104px"]);
     expect(screen.getByText(/Done/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Breakfast, done removing foods/ }));
-    expect(rows()).toEqual(["translateX(0px)", "translateX(0px)"]);
+    expect(rows()).toEqual(["0px", "0px"]);
   });
 
   it("sliding a food from right to left uncovers its trash button and keeps it open", () => {
@@ -65,7 +65,7 @@ describe("MealCard", () => {
     fireEvent.pointerMove(row, { clientX: 200, clientY: 12, pointerId: 1 });
     expect(row.style.transform).toBe("translateX(-100px)");
     fireEvent.pointerUp(row, { clientX: 200, clientY: 12, pointerId: 1 });
-    expect(row.style.transform).toBe("translateX(-96px)");
+    expect(row.style.paddingRight).toBe("104px");
   });
 
   it("a short drag springs back, and a mostly vertical move does not swipe", () => {

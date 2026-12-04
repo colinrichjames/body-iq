@@ -54,7 +54,7 @@ describe("FuelToday", () => {
     expect(container.textContent).toContain("2,450");
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/nutrition/add?meal=breakfast");
-    expect(hrefs).toContain("/nutrition/add");
+    expect(hrefs).not.toContain("/nutrition/add");
   });
 
   it("marks calories over target", () => {
