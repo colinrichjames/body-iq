@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const remove = vi.hoisted(() => vi.fn(async () => ({ error: null as string | null, undo: "11111111-1111-1111-1111-111111111111" as string | null, label: "Banana" })));
-vi.mock("@/app/(app)/nutrition/log/actions", () => ({ removeFoodEntry: remove }));
+vi.mock("@/app/(app)/nutrition/log/actions", () => ({ removeFoodEntry: remove, updateFoodEntry: vi.fn(async () => ({ error: null })) }));
 const nav = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 import { MealCard } from "./meal-card";
@@ -97,5 +97,16 @@ describe("MealCard", () => {
     render(<MealCard label="Lunch" icon={null} calories={0} logHref="/x" items={[]} day="2026-12-03"><p>Log yesterday&apos;s lunch again</p></MealCard>);
     expect(screen.getByText("Log yesterday's lunch again")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /remove foods/ })).toBeNull();
+  });
+});
+
+describe("MealCard edit a logged food", () => {
+  it("tapping a food with its entry opens the details prefilled, and Back closes it", () => {
+    const entry = { id: "b", meal: "breakfast", name: "Banana", amount_label: "2 × 1 medium (118 g)", calories: 210, protein_g: 2.6, carbs_g: 54, fat_g: 0.8 };
+    render(<MealCard label="Breakfast" icon={null} calories={210} logHref="/x" items={[{ id: "b", name: "Banana", calories: 210, entry }]} day="2026-12-03" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Banana" }));
+    expect((screen.getByLabelText("Number of Servings") as HTMLInputElement).value).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.queryByLabelText("Number of Servings")).toBeNull();
   });
 });

@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { DIARY_MEALS, fillPct, mealSummary, sundayWeek, type DiaryMeal } from "@/lib/diary";
-import { MealCard } from "@/components/meal-card";
+import { MealCard, type MealCardItem } from "@/components/meal-card";
 import { logYesterdayMeal } from "@/app/(app)/nutrition/log/actions";
 
-export type DiaryItem = { id: string; name: string; calories: number };
+export type DiaryItem = MealCardItem;
 export type FuelTodayProps = {
   day: string;
   today: string;

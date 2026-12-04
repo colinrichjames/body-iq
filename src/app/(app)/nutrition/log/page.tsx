@@ -1,4 +1,5 @@
 import { newestScanFirst } from "@/lib/scan-order";
+import { EditEntryButton } from "@/components/edit-entry";
 import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -217,6 +218,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center">
+                  {e.meal !== "other" && <EditEntryButton entry={{ id: e.id, meal: e.meal, name: e.name, brand: e.brand, amount_label: e.amount_label, calories: Number(e.calories), protein_g: Number(e.protein_g), carbs_g: Number(e.carbs_g), fat_g: Number(e.fat_g), sodium_mg: e.sodium_mg === null ? null : Number(e.sodium_mg), sugar_g: e.sugar_g === null ? null : Number(e.sugar_g), fiber_g: e.fiber_g === null ? null : Number(e.fiber_g) }} />}
                   {e.meal !== "other" && (
                     <form action={favoriteEntry}>
                       <input type="hidden" name="id" value={e.id} />
