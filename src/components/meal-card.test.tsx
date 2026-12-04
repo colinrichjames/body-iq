@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/(app)/nutrition/log/actions", () => ({ deleteFoodEntry: vi.fn() }));
+const remove = vi.hoisted(() => vi.fn(async () => ({ error: null as string | null, undo: "11111111-1111-1111-1111-111111111111" as string | null, label: "Banana" })));
+vi.mock("@/app/(app)/nutrition/log/actions", () => ({ removeFoodEntry: remove }));
+const nav = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 import { MealCard } from "./meal-card";
 
+beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 const items = [
@@ -14,14 +18,33 @@ const items = [
 const mount = () => render(<MealCard label="Breakfast" icon={null} calories={252} logHref="/nutrition/add?meal=breakfast" items={items} day="2026-12-03" />);
 
 describe("MealCard", () => {
-  it("lists the foods with a remove button for each, carrying the entry id, day and where to return", () => {
+  it("lists the foods, each with a remove button", () => {
     const { container } = mount();
-    const btn = screen.getByRole("button", { name: "Remove Banana from Breakfast", hidden: true });
-    const form = btn.closest("form")!;
-    expect((form.querySelector('input[name="id"]') as HTMLInputElement).value).toBe("b");
-    expect((form.querySelector('input[name="day"]') as HTMLInputElement).value).toBe("2026-12-03");
-    expect((form.querySelector('input[name="back"]') as HTMLInputElement).value).toBe("fuel");
+    expect(screen.getByRole("button", { name: "Remove Banana from Breakfast", hidden: true })).toBeTruthy();
     expect(container.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("removing a food calls the action in place, then updates the URL without scrolling, keeping other params", async () => {
+    window.history.replaceState(null, "", "/nutrition?d=2026-12-02");
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Banana from Breakfast", hidden: true }));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledTimes(1));
+    expect(remove).toHaveBeenCalledWith("b", "2026-12-03");
+    const [url, opts] = nav.replace.mock.calls[0] as unknown as [string, { scroll: boolean }];
+    expect(opts).toEqual({ scroll: false });
+    expect(url).toContain("/nutrition?");
+    expect(url).toContain("d=2026-12-02");
+    expect(url).toContain("undo=11111111-1111-1111-1111-111111111111");
+    expect(url).toContain("ul=Banana");
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+
+  it("a failed removal changes nothing on screen's URL", async () => {
+    remove.mockResolvedValueOnce({ error: "That food is already gone.", undo: null, label: "Food" });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Banana from Breakfast", hidden: true }));
+    await waitFor(() => expect(remove).toHaveBeenCalled());
+    expect(nav.replace).not.toHaveBeenCalled();
   });
 
   it("tapping the meal name shows the remove buttons, and tapping again hides them", () => {

@@ -2,7 +2,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/(app)/nutrition/log/actions", () => ({ logYesterdayMeal: vi.fn(), deleteFoodEntry: vi.fn() }));
+vi.mock("@/app/(app)/nutrition/log/actions", () => ({ logYesterdayMeal: vi.fn(), removeFoodEntry: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 import { FuelToday, type FuelTodayProps } from "./fuel-today";
 
 afterEach(cleanup);
