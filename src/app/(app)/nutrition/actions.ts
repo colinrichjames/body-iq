@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isIsoDate } from "@/lib/dates";
 import { syncFoodDay } from "@/lib/food-sync";
-import type { NutritionRow } from "@/lib/mfp";
 import { dbError } from "@/lib/db-error";
 
 function targetOrNull(v: FormDataEntryValue | null): number | null {
@@ -34,47 +33,6 @@ export async function saveTargets(formData: FormData) {
   if (error) redirect(`/nutrition?error=${encodeURIComponent("Couldn't save your targets. Try again.")}`);
   revalidatePath("/", "layout");
   redirect(flash("/nutrition", "Targets saved."));
-}
-
-/**
- * Import MyFitnessPal day totals into the one food log (as a "day total" entry per day, in Other). Days that already
- * have foods logged here are skipped so nothing is counted twice; re-importing replaces earlier imported totals.
- */
-export async function importNutrition(rows: NutritionRow[]): Promise<{ error: string | null; count: number; skipped?: number }> {
-  const { supabase, userId } = await requireUser();
-  const clean = rows.filter((r) => isIsoDate(r.day)).slice(0, 800);
-  if (clean.length === 0) return { error: "Nothing to import.", count: 0 };
-
-  const days = [...new Set(clean.map((r) => r.day))];
-  const { data: busy } = await supabase.from("food_entries").select("day").in("day", days).eq("source", "logged");
-  const busyDays = new Set((busy ?? []).map((r) => r.day as string));
-  const take = clean.filter((r) => !busyDays.has(r.day));
-  const takeDays = [...new Set(take.map((r) => r.day))];
-  if (takeDays.length === 0) return { error: null, count: 0, skipped: busyDays.size };
-
-  await supabase.from("food_entries").delete().in("day", takeDays).eq("source", "myfitnesspal");
-  const { error } = await supabase.from("food_entries").insert(
-    take.map((r) => ({
-      user_id: userId,
-      day: r.day,
-      meal: "other",
-      name: "MyFitnessPal (day total)",
-      amount_label: "whole day",
-      calories: r.calories ?? 0,
-      protein_g: r.protein_g ?? 0,
-      carbs_g: r.carbs_g ?? 0,
-      fat_g: r.fat_g ?? 0,
-      sodium_mg: r.sodium_mg,
-      sugar_g: r.sugar_g,
-      fiber_g: r.fiber_g,
-      source: "myfitnesspal",
-    })),
-  );
-  if (error) return { error: dbError(error, true), count: 0 };
-  for (const d of takeDays) await syncFoodDay(supabase, userId, d);
-
-  revalidatePath("/", "layout");
-  return { error: null, count: takeDays.length, skipped: busyDays.size };
 }
 
 function macro(v: FormDataEntryValue | null): number | null {

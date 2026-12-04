@@ -8,14 +8,11 @@ import { macroMismatch, targetsFor } from "@/lib/targets";
 import type { Profile, Workout } from "@/lib/types";
 import { btnGhost, card, field } from "@/components/ui";
 import { quickAdd, saveTargets } from "./actions";
-import { Importer } from "./importer";
 import { DraftForm } from "@/components/draft-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/field";
-import { CoachCard } from "@/components/coach-card";
 import { FuelToday, type DiaryItem } from "@/components/fuel-today";
 import { loggingStreak } from "@/lib/food-stats";
-import { loadCoach } from "@/lib/coach-data";
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
@@ -31,7 +28,6 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     loadNutritionDays(supabase, since),
     supabase.from("workouts").select("*").gte("workout_date", since).lte("workout_date", today).returns<Workout[]>(),
   ]);
-  const coach = await loadCoach(supabase, today, profile ?? null);
 
   type Food = { id: string; day: string; meal: string; name: string; brand: string | null; amount_label: string | null; calories: number; protein_g: number; carbs_g: number; fat_g: number; sodium_mg: number | null; sugar_g: number | null; fiber_g: number | null };
   const [{ data: foodRows }, { data: dayWorkouts }, { data: finishedRows }] = await Promise.all([
@@ -76,11 +72,9 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         totals={{ calories: sum("calories"), protein: sum("protein_g"), carbs: sum("carbs_g"), fat: sum("fat_g") }}
         meals={meals}
         yesterday={yesterday}
-        needsWeight={!coach.recent.some((r) => r.day === day) && day <= today}
       />
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
-      <CoachCard coach={coach} today={today} from="/nutrition" />
       <Link href={`/coach?q=${encodeURIComponent("How am I doing on fuel today?")}`} className="mt-3 inline-block text-sm text-emerald-400">
         Ask coach about today&apos;s fuel
       </Link>
@@ -108,8 +102,6 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         )}
       </section>
 
-
-      <Importer />
 
       <DraftForm action={quickAdd} draftKey="nutrition-quick-add" className={`${card} mt-6 space-y-3`}>
         <h2 className="font-medium">Quick add a day</h2>

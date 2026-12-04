@@ -20,7 +20,6 @@ export type FuelTodayProps = {
   /** Food names from the day before, by meal, for "log yesterday's again". */
   yesterday: Record<string, string[]>;
   /** True when no weight is logged for `day`. */
-  needsWeight: boolean;
 };
 
 const MEAL_ICON: Record<DiaryMeal | "other", ReactNode> = {
@@ -49,7 +48,7 @@ function Bar({ value, target, color, label }: { value: number; target: number | 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The Fuel tab's top half: week strip, calories, macros and the four meals, in the style of a food diary. */
-export function FuelToday({ day, today, finished, streak, targets, totals, meals, yesterday, needsWeight }: FuelTodayProps) {
+export function FuelToday({ day, today, finished, streak, targets, totals, meals, yesterday }: FuelTodayProps) {
   const week = sundayWeek(day);
   const done = new Set(finished);
   const left = targets.calories !== null ? Math.round(targets.calories - totals.calories) : null;
@@ -115,18 +114,6 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
           </div>
         </div>
       </section>
-
-      {needsWeight && (
-        <Link href="/nutrition#coach" className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-900/70 to-purple-900/60 px-4 py-4">
-          <span>
-            <span className="block font-semibold">{day === today ? "Weigh in today" : `Weigh in for ${formatDay(day)}`}</span>
-            <span className="block text-sm text-zinc-300">Track your progress, judgment-free.</span>
-          </span>
-          <span aria-hidden className="text-2xl text-zinc-300">
-            &rsaquo;
-          </span>
-        </Link>
-      )}
 
       <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5" aria-label="Calories">
         <p className="text-lg font-semibold">Calories</p>

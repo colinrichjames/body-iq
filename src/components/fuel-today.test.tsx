@@ -17,7 +17,6 @@ const base: FuelTodayProps = {
   totals: { calories: 0, protein: 0, carbs: 0, fat: 0 },
   meals: {},
   yesterday: { breakfast: ["Protein Bar", "Banana", "Coffee"], dinner: ["Pasta", "Salad"] },
-  needsWeight: true,
 };
 
 describe("FuelToday", () => {
@@ -62,8 +61,8 @@ describe("FuelToday", () => {
     expect(container.textContent).toContain("250 over");
   });
 
-  it("hides the weigh-in banner once weighed and keeps the date on other days", () => {
-    const { container } = render(<FuelToday {...base} needsWeight={false} day="2026-11-23" />);
+  it("has no weigh-in banner and keeps the date on other days", () => {
+    const { container } = render(<FuelToday {...base} day="2026-11-23" />);
     expect(container.textContent).not.toContain("Weigh in");
     expect(container.textContent).toContain("Mon, Nov 23");
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
