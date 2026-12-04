@@ -7,7 +7,6 @@ import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { itemToFood, scaleFood, type Food } from "@/lib/food";
 import { perPortion, sumItems, type MealItem, type SavedFood } from "@/lib/meals";
 import { saveFoodSet, updateSavedFood } from "./actions";
-import { Scanner } from "./scanner";
 
 /** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
 export type Ingredient = { food: Food; servings: string };
@@ -28,7 +27,7 @@ const toItem = (i: Ingredient): MealItem => {
   return { name: i.food.name, brand: i.food.brand, amount_label: `${amount(i)} × ${i.food.servingLabel}`, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, sodium_mg: t.sodium_mg, sugar_g: t.sugar_g, fiber_g: t.fiber_g };
 };
 
-/** Build a recipe from ingredients (search or by hand), split into portions, and save it for logging later. */
+/** Build a recipe from ingredients (picked in the search bar above), split into portions, and save it for logging later. */
 export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { onDone: () => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
@@ -41,9 +40,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { 
   const [portions, setPortions] = useState(editing ? String(editing.portions) : "4");
   const [list, setList] = useState<Ingredient[]>(() => (editing ? editing.items.map(ingredientFromItem) : []));
   const [note, setNote] = useState<string | null>(null);
-  const [hand, setHand] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [scanning, setScanning] = useState(false);
 
   // Foods picked in the search bar at the top of the screen arrive here.
   useEffect(() => {
@@ -52,36 +49,6 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { 
     setList((l) => [...l, incoming.ingredient]);
   }, [incoming]);
 
-  const add = (food: Food) => setList((l) => [...l, { food, servings: "1" }]);
-
-  async function lookup(code: string) {
-    setNote(null);
-    try {
-      const res = await fetch(`/api/food/barcode?code=${encodeURIComponent(code)}`);
-      const j = (await res.json()) as { food?: Food | null; notFound?: boolean; error?: string };
-      if (j.food) add(j.food);
-      else if (j.notFound) {
-        setNote(`Barcode ${code} isn't in Open Food Facts. Add it by hand below.`);
-        setHand(true);
-      } else setNote(j.error ?? "Lookup failed.");
-    } catch {
-      setNote("No connection. Try again.");
-    }
-  }
-
-  function onScan(code: string) {
-    setScanning(false);
-    void lookup(code);
-  }
-
-  function addByHand(form: FormData) {
-    const n = (k: string) => Number(String(form.get(k) ?? "").trim() || 0);
-    const nm = String(form.get("name") ?? "").trim();
-    if (!nm) return setNote(`Give the ${thing} a name.`);
-    add({ source: "custom", barcode: null, name: nm, brand: null, servingLabel: String(form.get("serving") ?? "").trim() || "1 serving", calories: n("calories"), protein_g: n("protein_g"), carbs_g: n("carbs_g"), fat_g: n("fat_g"), sodium_mg: null, sugar_g: null, fiber_g: null });
-    setHand(false);
-    setNote(null);
-  }
 
   const items = list.map(toItem);
   const p = Number(portions) > 0 ? Number(portions) : 1;
@@ -148,30 +115,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { 
       )}
 
       {list.length === 0 && <p className="mt-3 text-sm text-zinc-500">Use the search bar above to add {aThing}.</p>}
-      <div className="mt-2 flex gap-4 text-sm">
-        <button type="button" onClick={() => setScanning((v) => !v)} className="text-emerald-400">
-          {scanning ? "Stop scanning" : "Scan barcode"}
-        </button>
-        <button type="button" onClick={() => setHand((h) => !h)} className="text-emerald-400">
-          {hand ? "Cancel" : `Add ${aThing} by hand`}
-        </button>
-      </div>
-      {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
       {note && <p className="mt-2 text-sm text-amber-300">{note}</p>}
-
-      {hand && (
-        <form action={addByHand} className="mt-2 grid grid-cols-2 gap-2">
-          <input name="name" required placeholder={isMeal ? "Food" : "Ingredient"} aria-label={isMeal ? "Food name" : "Ingredient name"} className={`${field} col-span-2`} />
-          <input name="serving" placeholder="Serving, e.g. 100 g" aria-label="Serving size" className={`${field} col-span-2`} />
-          <input name="calories" type="number" inputMode="decimal" step="any" min="0" required placeholder="Calories" aria-label="Calories per serving" className={field} />
-          <input name="protein_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Protein g" aria-label="Protein per serving" className={field} />
-          <input name="carbs_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Carbs g" aria-label="Carbs per serving" className={field} />
-          <input name="fat_g" type="number" inputMode="decimal" step="any" min="0" placeholder="Fat g" aria-label="Fat per serving" className={field} />
-          <button type="submit" className={`${btnPrimary} col-span-2`}>
-            {isMeal ? "Add food" : "Add ingredient"}
-          </button>
-        </form>
-      )}
 
       {per && isMeal && (
         <p className="mt-3 text-sm tabular-nums text-zinc-300">

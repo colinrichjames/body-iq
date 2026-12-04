@@ -243,6 +243,13 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     const num = (k: string) => Number(String(form.get(k) ?? "").trim() || 0);
     const sv = Math.max(0.1, Number(String(form.get("servings") ?? "1")) || 1);
     const per = { calories: num("calories"), protein_g: num("protein_g"), carbs_g: num("carbs_g"), fat_g: num("fat_g") };
+    if (building) {
+      const nm = String(form.get("name") ?? "").trim();
+      if (!nm) return setNote("Give the food a name.");
+      toBuilder({ food: { source: "custom", barcode: manual?.barcode ?? null, name: nm, brand: String(form.get("brand") ?? "").trim() || null, servingLabel: String(form.get("serving_label") ?? "").trim() || "1 serving", ...per, sodium_mg: null, sugar_g: null, fiber_g: null }, servings: String(sv) });
+      setManual(null);
+      return;
+    }
     setSaving(true);
     const res = await addFoodEntry({
       day,
@@ -301,14 +308,20 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
 
       {home && (
         <div className="mt-4 flex gap-2">
-          <input
-            value={q}
-            onChange={(e) => onType(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
-            aria-label="Search a food or type a barcode"
-            placeholder="Search foods, brands, barcodes"
-            className={`${field} rounded-full`}
-          />
+          <div className="relative min-w-0 flex-1">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              value={q}
+              onChange={(e) => onType(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void search())}
+              aria-label="Search a food or type a barcode"
+              placeholder="Search foods, brands, barcodes"
+              className={`${field} rounded-full !pl-11`}
+            />
+          </div>
           {searching && (
             <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0 rounded-full`}>
               {busy ? "..." : "Search"}
@@ -316,11 +329,29 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           )}
         </div>
       )}
+      {home && scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
 
       {home && (
         <div className="mt-3 flex gap-2">
           <button type="button" aria-pressed={produceOnly} onClick={() => setProduceOnly((v) => !v)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${produceOnly ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-700 text-zinc-300"}`}>
             Produce
+          </button>
+        </div>
+      )}
+
+      {home && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setScanning((v) => !v)} aria-pressed={scanning} className={`flex flex-col items-center gap-1.5 rounded-2xl px-3 py-3 text-sm font-semibold active:bg-zinc-800 ${scanning ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-900 text-emerald-400"}`}>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 8v8M11 8v8M14 8v8M17 8v8" />
+            </svg>
+            {scanning ? "Stop scanning" : "Barcode scan"}
+          </button>
+          <button type="button" onClick={() => setManual({ barcode: null })} className="flex flex-col items-center gap-1.5 rounded-2xl bg-zinc-900 px-3 py-3 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4" />
+            </svg>
+            Add by hand
           </button>
         </div>
       )}
@@ -421,15 +452,6 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
 
       {showTabs && tab === "history" && (
         <div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setScanning((s) => !s)} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
-              {scanning ? "Stop scanning" : "Scan barcode"}
-            </button>
-            <button type="button" onClick={() => setManual({ barcode: null })} className="rounded-2xl bg-zinc-900 px-3 py-4 text-sm font-semibold text-emerald-400 active:bg-zinc-800">
-              Add by hand
-            </button>
-          </div>
-          {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
           <h2 className="mt-6 text-xl font-semibold">Recently logged</h2>
           <ItemList items={recents.map((item) => ({ item }))} empty="Nothing logged in the last 30 days yet. Search above, or scan a barcode." meal={meal} onAdd={(i) => void reAdd(i)} />
           {frequent.length > 0 && (
