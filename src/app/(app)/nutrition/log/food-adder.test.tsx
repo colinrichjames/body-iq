@@ -347,3 +347,55 @@ describe("FoodAdder with one search bar while building a meal", () => {
     await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("FoodAdder saved meals: delete only inside the meal", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+  const openMeal = () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Usual breakfast" }));
+  };
+
+  it("the My Meals and My Recipes lists no longer have a Delete button", () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "My Recipes" }));
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+  });
+
+  it("inside the meal you can delete the whole meal", () => {
+    openMeal();
+    expect(screen.getByRole("button", { name: "Delete meal" })).toBeTruthy();
+  });
+
+  it("removing a food from the meal saves the meal without it, same name and id", async () => {
+    openMeal();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Toast from Usual breakfast", hidden: true }));
+    await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
+    const [id, input] = actions.updateSavedFood.mock.calls[0] as unknown as [string, { name: string; portions: number; items: MealItem[] }];
+    expect(id).toBe("m1");
+    expect(input.name).toBe("Usual breakfast");
+    expect(input.items.map((i) => i.name)).toEqual(["Eggs"]);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("removing from a recipe keeps its portions", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Recipes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Chili" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Beef from Chili", hidden: true }));
+    await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
+    expect(actions.updateSavedFood.mock.calls[0]).toMatchObject(["r1", { portions: 4 }]);
+  });
+
+  it("will not remove the last food in a meal", () => {
+    const one: SavedFood = { id: "m2", kind: "meal", name: "Just eggs", portions: 1, items: [item("Eggs", 150)] };
+    render(<FoodAdder day="2026-11-25" recents={[]} frequent={[]} favourites={[]} meals={[one]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Just eggs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Eggs from Just eggs", hidden: true }));
+    expect(actions.updateSavedFood).not.toHaveBeenCalled();
+  });
+});
