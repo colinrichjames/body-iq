@@ -1,3 +1,4 @@
+import { betaCoachOn } from "@/lib/beta";
 import { loadNutritionDays } from "@/lib/nutrition-data";
 import { QuickAddSubmit } from "@/components/quick-add-submit";
 import Link from "next/link";
@@ -19,6 +20,7 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.le
 export default async function NutritionPage({ searchParams }: { searchParams: Promise<{ error?: string; d?: string }> }) {
   const { error, d } = await searchParams;
   const { supabase, userId } = await requireUser();
+  const betaCoach = await betaCoachOn(supabase, userId);
   const today = await getToday();
   const since = addDays(today, -13);
   const day = d && isIsoDate(d) ? d : today;
@@ -75,9 +77,11 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
       />
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
-      <Link href={`/coach?q=${encodeURIComponent("How am I doing on fuel today?")}`} className="mt-3 inline-block text-sm text-emerald-400">
-        Ask coach about today&apos;s fuel
-      </Link>
+      {betaCoach && (
+        <Link href={`/coach?q=${encodeURIComponent("How am I doing on fuel today?")}`} className="mt-3 inline-block text-sm text-emerald-400">
+          Ask coach about today&apos;s fuel
+        </Link>
+      )}
 
       <section className={`${card} mt-5`}>
         <h2 className="text-sm text-zinc-400">Average vs target</h2>

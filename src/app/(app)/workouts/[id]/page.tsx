@@ -1,3 +1,4 @@
+import { betaCoachOn } from "@/lib/beta";
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
 import { feelOf } from "@/lib/feel";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -33,7 +34,8 @@ import { garminSport } from "@/lib/sport";
 export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
+  const betaCoach = await betaCoachOn(supabase, userId);
   const today = await getToday();
   const { data: w } = await supabase.from("workouts").select("*").eq("id", id).maybeSingle<Workout>();
   if (!w) notFound();
@@ -101,9 +103,11 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         {headerFacts(w, unit).map((f) => ` · ${f}`).join("")}
       </p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">{w.title}</h1>
-      <Link href={`/coach?w=${w.id}&q=${encodeURIComponent("Tell me about this session")}`} className="mt-1 inline-block text-sm text-emerald-400">
-        Ask coach about this session
-      </Link>
+      {betaCoach && (
+        <Link href={`/coach?w=${w.id}&q=${encodeURIComponent("Tell me about this session")}`} className="mt-1 inline-block text-sm text-emerald-400">
+          Ask coach about this session
+        </Link>
+      )}
       <Link href="/guide" className="mt-1 ml-3 inline-block text-sm text-emerald-400">
         Exercise guide
       </Link>

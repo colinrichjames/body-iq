@@ -1,4 +1,6 @@
+import { betaCoachOn } from "@/lib/beta";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { CoachAvatar } from "@/components/coach-avatar";
 import { CoachPersonaEditor } from "@/components/coach-persona-editor";
@@ -10,6 +12,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function CoachPage({ searchParams }: { searchParams: Promise<{ q?: string; w?: string }> }) {
   const { supabase, userId } = await requireUser();
+  if (!(await betaCoachOn(supabase, userId))) redirect("/profile");
   const { q, w } = await searchParams;
   const proactive = await getProactive();
   const { data: prof } = await supabase.from("profiles").select("display_name,coach_name,coach_avatar").eq("id", userId).maybeSingle<{ display_name: string | null; coach_name: string | null; coach_avatar: string | null }>();
