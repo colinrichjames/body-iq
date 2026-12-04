@@ -42,7 +42,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const maxMin = Math.max(1, ...table.map((w) => w.minutes));
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href={`/races/${race.id}`} className="text-sm text-zinc-400">
         &larr; {race.name}
       </Link>

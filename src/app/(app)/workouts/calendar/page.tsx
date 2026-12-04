@@ -46,7 +46,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const [yy, mm] = ym.split("-").map(Number);
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pb-28 pt-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 pb-28 pt-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
         <Link href="/workouts/new" className={`${btnPrimary} px-3 py-2 text-sm`}>

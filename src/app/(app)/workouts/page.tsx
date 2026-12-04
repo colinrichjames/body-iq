@@ -69,7 +69,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Training</h1>
         <Link href="/workouts/calendar" className="ml-auto mr-3 text-sm text-zinc-400">

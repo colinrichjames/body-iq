@@ -509,7 +509,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ----------------------------------------------------------------- finish
   if (finished) {
     return (
-      <main className="mx-auto w-full max-w-md px-5 py-8">
+      <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
         <h1 className="text-2xl font-semibold tracking-tight">Nice work</h1>
         <p className="mt-1 text-zinc-400">
           {workout.title} &middot;{" "}
@@ -645,7 +645,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ----------------------------------------------------------------- paused
   if (paused) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
         <header className="flex items-center justify-between">
           <button onClick={quit} className="text-sm text-zinc-400 active:text-zinc-200">
             Quit
@@ -668,7 +668,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ------------------------------------------------------------------- rest
   if (mode === "sets" && resting && step) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="text-sm uppercase tracking-widest text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
@@ -747,7 +747,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const stillToDo = queue.filter((q) => !q.finished).length;
     const metres = step.unit === "m";
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full bg-emerald-500" style={{ width: `${(stepIndex / steps.length) * 100}%` }} />
@@ -872,7 +872,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const b = blocks[blockIndex];
     const blockSec = (effNow - blockStart) / 1000;
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <p className="mt-2 text-sm text-zinc-500">
           Block {blockIndex + 1} of {blocks.length}
@@ -913,7 +913,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
 
   // ------------------------------------------------------------------ timer
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
       <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} />
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {workout.description && <p className="mb-8 whitespace-pre-line text-zinc-400">{workout.description}</p>}
@@ -968,7 +968,7 @@ function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <button onClick={onCancel} className="text-sm text-zinc-400">
         &larr; Back to workout
       </button>

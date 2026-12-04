@@ -74,7 +74,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const endpoints = (last?.detail?.endpoints ?? []) as Endpoint[];
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/profile" className="text-sm text-zinc-400">
         &larr; Profile
       </Link>

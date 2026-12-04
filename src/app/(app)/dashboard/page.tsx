@@ -81,7 +81,7 @@ export default async function DashboardPage() {
   const swapNeeded = readiness && readiness.status !== "green" && hardToday ? hardToday : null;
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <AppHeader />
 
       <TodayOverview

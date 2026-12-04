@@ -41,7 +41,7 @@ export default async function RecoveryPage() {
   const readiness = computeReadiness(rows);
 
   return (
-    <main className="mx-auto max-w-md px-5 pb-28 pt-8">
+    <main className="mx-auto max-w-md md:max-w-2xl lg:max-w-4xl px-5 pb-28 pt-8">
       <h1 className="text-2xl font-semibold">Recovery</h1>
       <p className="mt-1 text-sm text-zinc-400">Your Garmin numbers and daily check-ins, scored against your own 7-day baseline.</p>
       <div className="mt-4">

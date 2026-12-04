@@ -13,7 +13,7 @@ export default async function QuickStartPage({ searchParams }: { searchParams: P
   const recent = recentNames(data ?? []);
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/workouts" className="text-sm text-zinc-400">
         &larr; Training
       </Link>

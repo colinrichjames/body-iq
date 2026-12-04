@@ -20,7 +20,7 @@ export default async function AddFoodPage({ searchParams }: { searchParams: Prom
   const saved = savedRows ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pb-28 pt-6">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 pb-28 pt-6">
       <FoodAdder
         day={day}
         initialMeal={isDiaryMeal(meal) ? meal : undefined}

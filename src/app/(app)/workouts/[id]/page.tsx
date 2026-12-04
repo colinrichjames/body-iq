@@ -91,7 +91,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const blockRows = w.status === "completed" || w.status === "in_progress" ? (w.status === "in_progress" ? (w.progress?.blocks ?? []) : (w.block_results ?? [])) : [];
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href={`/workouts?d=${w.workout_date}`} className="text-sm text-zinc-400">
         &larr; Training
       </Link>
