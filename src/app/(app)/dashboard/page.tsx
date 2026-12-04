@@ -1,3 +1,4 @@
+import { betaCoachOn } from "@/lib/beta";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { addDays } from "@/lib/dates";
@@ -26,6 +27,7 @@ import type { BodyScan, DailyHealth, Profile, RecoveryCheckin, Race, Workout } f
 
 export default async function DashboardPage() {
   const { supabase, userId, isGuest } = await requireUser();
+  const betaCoach = await betaCoachOn(supabase, userId);
   const today = await getToday();
 
   const [scansRes, workoutsRes, nutritionRes, profileRes, racesRes, healthRes, checkinRes] = await Promise.all([
@@ -102,7 +104,7 @@ export default async function DashboardPage() {
         }}
       />
 
-      {proactive && (
+      {betaCoach && proactive && (
         <Link href="/coach" className="mt-4 flex items-center justify-between rounded-2xl border border-emerald-900 bg-zinc-900/60 px-4 py-3 active:bg-zinc-800">
           <span>
             <span className="block font-medium">Coach has a note for you</span>
