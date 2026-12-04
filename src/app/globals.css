@@ -85,13 +85,7 @@
   --color-zinc-900: var(--n-900);
   --color-zinc-950: var(--n-950);
 
-  /* The old single accent scale now follows the action/accent variables. Tints are neutral. */
-  --color-emerald-100: var(--accent);
-  --color-emerald-200: var(--accent);
-  --color-emerald-300: var(--accent);
-  --color-emerald-400: var(--accent);
-  --color-emerald-500: var(--action);
-  --color-emerald-600: var(--action);
+  /* The accent scale (emerald-100..600) lives in the `@theme inline` block below so pillar scopes can override it. */
   --color-emerald-700: var(--n-600);
   --color-emerald-800: var(--n-700);
   --color-emerald-900: var(--n-700);
@@ -141,6 +135,16 @@
   --font-display: "Archivo Variable", "Archivo", system-ui, sans-serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* inline: utilities read var(--action)/var(--accent) where they are used, so [data-pillar] can change them. */
+@theme inline {
+  --color-emerald-100: var(--accent);
+  --color-emerald-200: var(--accent);
+  --color-emerald-300: var(--accent);
+  --color-emerald-400: var(--accent);
+  --color-emerald-500: var(--action);
+  --color-emerald-600: var(--action);
 }
 
 body {
