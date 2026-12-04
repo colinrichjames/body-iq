@@ -283,6 +283,9 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const home = !picked && !manual;
   /** True while a meal or recipe is being made or edited: the search bar at the top then adds to it instead of logging. */
   const building = builder !== null || editingSaved;
+  /** A new meal or recipe has no name yet: only its name box shows, then the search bar appears. */
+  const [nameSet, setNameSet] = useState(false);
+  const awaitingName = builder !== null && !nameSet;
   const open = meals.find((m) => m.id === openId) ?? null;
   const showTabs = home && !searching && !open && !category && !building;
 
@@ -306,7 +309,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         <span aria-hidden className="w-11 shrink-0" />
       </div>
 
-      {home && (
+      {home && !awaitingName && (
         <div className="mt-4 flex gap-2">
           <div className="relative min-w-0 flex-1">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true">
@@ -329,9 +332,9 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           )}
         </div>
       )}
-      {home && scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
+      {home && !awaitingName && scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
 
-      {home && (
+      {home && !awaitingName && (
         <div className="mt-3 flex gap-2">
           {CATEGORY_KEYS.map((k) => (
             <button key={k} type="button" aria-pressed={category === k} onClick={() => setCategory((cur) => (cur === k ? null : k))} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${category === k ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-700 text-zinc-300"}`}>
@@ -341,7 +344,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && (
+      {home && !awaitingName && (
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setScanning((v) => !v)} aria-pressed={scanning} className={`flex flex-col items-center gap-1.5 rounded-2xl px-3 py-3 text-sm font-semibold active:bg-zinc-800 ${scanning ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-900 text-emerald-400"}`}>
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -447,7 +450,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           {editingSaved && open ? (
             <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} editing={open} incoming={incoming} onDone={() => setEditingSaved(false)} />
           ) : builder ? (
-            <RecipeBuilder key={builder} kind={builder} incoming={incoming} onDone={() => setBuilder(null)} />
+            <RecipeBuilder key={builder} kind={builder} incoming={incoming} onNamed={setNameSet} onDone={() => (setBuilder(null), setNameSet(false))} />
           ) : null}
         </div>
       )}

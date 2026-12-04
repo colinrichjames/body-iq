@@ -28,7 +28,7 @@ const toItem = (i: Ingredient): MealItem => {
 };
 
 /** Build a recipe from ingredients (picked in the search bar above), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { onDone: () => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
+export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming, onNamed }: { onDone: () => void; /** Tells the screen whether the name has been saved yet (the search bar shows after). */ onNamed?: (named: boolean) => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
   const thing = isMeal ? "food" : "ingredient";
@@ -41,6 +41,9 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { 
   const [list, setList] = useState<Ingredient[]>(() => (editing ? editing.items.map(ingredientFromItem) : []));
   const [note, setNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A new meal or recipe is named first; after that the name is shown as the heading and foods are added with the search bar.
+  const [named, setNamedState] = useState(Boolean(editing));
+  const setNamed = (v: boolean) => (setNamedState(v), onNamed?.(v));
 
   // Foods picked in the search bar at the top of the screen arrive here.
   useEffect(() => {
@@ -69,10 +72,41 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { 
     onDone();
   }
 
+  if (!named) {
+    return (
+      <div className="mt-3 rounded-xl border border-zinc-800 p-3">
+        <p className="text-sm font-medium">{isMeal ? "Create a meal" : "Build a recipe"}</p>
+        <input
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setNote(null);
+          }}
+          aria-label={isMeal ? "Meal name" : "Recipe name"}
+          placeholder={isMeal ? "Meal name, e.g. Usual breakfast" : "Recipe name"}
+          className={`${field} mt-2`}
+        />
+        {note && <p className="mt-2 text-sm text-amber-300">{note}</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onDone} className={btnGhost}>
+            Cancel
+          </button>
+          <button type="button" onClick={() => (name.trim() ? setNamed(true) : setNote(`Give the ${noun} a name.`))} className={btnPrimary}>
+            Save name
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-3 rounded-xl border border-zinc-800 p-3">
-      <p className="text-sm font-medium">{editing ? `Edit ${noun}` : isMeal ? "Create a meal" : "Build a recipe"}</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} aria-label={isMeal ? "Meal name" : "Recipe name"} placeholder={isMeal ? "Meal name, e.g. Usual breakfast" : "Recipe name"} className={`${field} mt-2`} />
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-base font-semibold">{editing ? `Edit ${name.trim() || noun}` : name.trim()}</p>
+        <button type="button" onClick={() => setNamed(false)} className="shrink-0 px-1 text-xs text-zinc-500 active:text-zinc-300">
+          Rename
+        </button>
+      </div>
       {!isMeal && (
         <label className="mt-2 block text-sm text-zinc-400">
           Makes this many portions

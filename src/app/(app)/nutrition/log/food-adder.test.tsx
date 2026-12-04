@@ -28,6 +28,11 @@ const recipe: SavedFood = { id: "r1", kind: "recipe", name: "Chili", portions: 4
 
 const mount = () => render(<FoodAdder day="2026-11-25" recents={[item("Eggs", 150), item("Oats", 200)]} frequent={[{ item: item("Oats", 200), count: 5 }]} favourites={[{ id: "f1", kind: "favorite", name: "Protein shake", portions: 1, items: [item("Shake", 160)] }]} meals={[meal1, recipe]} />);
 
+const nameIt = (n = "Rice dinner") => {
+  fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: n } });
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+};
+
 describe("FoodAdder tabs", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
@@ -78,7 +83,7 @@ describe("FoodAdder tabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Usual breakfast" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect((screen.getByLabelText("Meal name") as HTMLInputElement).value).toBe("Usual breakfast");
+    expect(screen.getByText("Edit Usual breakfast")).toBeTruthy();
     const eggs = screen.getByLabelText("Servings of Eggs") as HTMLInputElement;
     expect(eggs.value).toBe("1");
     fireEvent.change(eggs, { target: { value: "2" } });
@@ -105,6 +110,12 @@ describe("FoodAdder tabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
     expect(screen.getByLabelText("Meal name")).toBeTruthy();
+    expect(screen.queryByLabelText("Search a food or type a barcode")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Barcode scan" })).toBeNull();
+    nameIt("Rice dinner");
+    expect(screen.getByText("Rice dinner")).toBeTruthy();
+    expect(screen.getByLabelText("Search a food or type a barcode")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Barcode scan" })).toBeTruthy();
     expect(screen.queryByText(/Makes this many portions/)).toBeNull();
   });
 
@@ -284,11 +295,12 @@ describe("FoodAdder with one search bar while building a meal", () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    nameIt();
   };
 
   it("shows only the top search bar, not a second one inside the meal", () => {
     startMeal();
-    expect(screen.getByLabelText("Meal name")).toBeTruthy();
+    expect(screen.getByText("Rice dinner")).toBeTruthy();
     expect(screen.getAllByRole("textbox", { name: /Search/ })).toHaveLength(1);
     expect(screen.getByLabelText("Search a food or type a barcode")).toBeTruthy();
   });
@@ -301,7 +313,7 @@ describe("FoodAdder with one search bar while building a meal", () => {
     expect(actions.addFoodEntries).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Servings of Eggs")).toBeTruthy();
     expect(box.value).toBe("");
-    expect(screen.getByLabelText("Meal name")).toBeTruthy();
+    expect(screen.getByText("Rice dinner")).toBeTruthy();
   });
 
   it("the meal stays on screen while you search, so you can keep adding foods", () => {
@@ -317,14 +329,13 @@ describe("FoodAdder with one search bar while building a meal", () => {
 
   it("opening a food's details offers 'Add to meal' with the servings you set, and keeps the meal you were building", () => {
     startMeal();
-    fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Snack box" } });
     fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
     fireEvent.click(screen.getByRole("button", { name: "Details for Oats" }));
     expect(document.getElementById("meal")).toBeNull();
     fireEvent.change(screen.getByLabelText(/Number of Servings|Servings/i, { selector: "input" }), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to meal" }));
     expect(actions.addFoodEntry).not.toHaveBeenCalled();
-    expect((screen.getByLabelText("Meal name") as HTMLInputElement).value).toBe("Snack box");
+    expect(screen.getByText("Rice dinner")).toBeTruthy();
     expect((screen.getByLabelText("Servings of Oats") as HTMLInputElement).value).toBe("2");
   });
 
@@ -429,6 +440,7 @@ describe("FoodAdder barcode scan and add by hand at the top", () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    nameIt();
     fireEvent.click(screen.getByRole("button", { name: "Barcode scan" }));
     fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
     fireEvent.click(await screen.findByRole("button", { name: "Add to meal" }));
@@ -440,6 +452,7 @@ describe("FoodAdder barcode scan and add by hand at the top", () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    nameIt();
     fireEvent.click(screen.getByRole("button", { name: "Add by hand" }));
     fireEvent.change(screen.getByLabelText("Food name"), { target: { value: "Homemade granola" } });
     fireEvent.change(screen.getByLabelText(/^Calories/), { target: { value: "300" } });
@@ -502,6 +515,7 @@ describe("FoodAdder Meat and Grains chips", () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
     fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    nameIt();
     fireEvent.click(screen.getByRole("button", { name: "Grains" }));
     fireEvent.click(screen.getByRole("button", { name: /^Add White rice, cooked to the meal/ }));
     expect(screen.getByLabelText("Servings of White rice, cooked")).toBeTruthy();

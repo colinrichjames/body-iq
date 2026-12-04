@@ -205,16 +205,6 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
           </section>
         )}
       </div>
-
-      <Link
-        href={logHref()}
-        aria-label="Add food"
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-lg shadow-black/50 active:bg-emerald-400"
-      >
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </Link>
     </>
   );
 }

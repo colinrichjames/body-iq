@@ -18,16 +18,18 @@ export function SwipeRow({ children, action, open = false }: { children: ReactNo
 
   const isOpen = open || latched;
   const base = isOpen ? -REVEAL : 0;
-  const x = dragging ? Math.max(-REVEAL - 16, Math.min(0, dx)) : base;
+  // At rest and open, the row shrinks to make room for the button (so the food's name stays readable) instead of sliding away.
+  const x = dragging ? Math.max(-REVEAL - 16, Math.min(0, dx)) : 0;
+  const shown = dragging ? x < 0 : isOpen;
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex items-stretch py-1" style={{ width: REVEAL, opacity: x < 0 ? 1 : 0 }} aria-hidden={!isOpen && x > -8}>
+      <div className="absolute inset-y-0 right-0 flex items-stretch py-1" style={{ width: REVEAL, opacity: shown ? 1 : 0 }} aria-hidden={!isOpen && x > -8}>
         {action}
       </div>
       <div
         className="relative touch-pan-y"
-        style={{ transform: `translateX(${x}px)`, transition: dragging ? "none" : "transform 160ms ease-out" }}
+        style={{ transform: `translateX(${x}px)`, paddingRight: !dragging && isOpen ? REVEAL + 8 : 0, transition: dragging ? "none" : "transform 160ms ease-out, padding 160ms ease-out" }}
         onPointerDown={(e) => {
           start.current = { x: e.clientX, y: e.clientY, base };
           moved.current = false;
