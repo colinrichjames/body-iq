@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood } from "./actions";
-import { RecipeBuilder } from "./recipe-builder";
+import { RecipeBuilder, ingredientFromItem, type Ingredient } from "./recipe-builder";
 import { sumItems } from "@/lib/meals";
 import { FoodOverview } from "./food-overview";
 import { matchItems, perPortion, type MealItem, type SavedFood } from "@/lib/meals";
@@ -61,6 +61,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [builder, setBuilder] = useState<null | "meal" | "recipe">(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editingSaved, setEditingSaved] = useState(false);
+  const [incoming, setIncoming] = useState<{ ingredient: Ingredient; n: number } | null>(null);
   const [portions, setPortions] = useState<Record<string, string>>({});
   const [copyFrom, setCopyFrom] = useState(() => addDays(day, -1));
   const [copyWhat, setCopyWhat] = useState<string>("day");
@@ -176,10 +177,26 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
+  /** Sends a food to the meal being built. */
+  function toBuilder(ingredient: Ingredient) {
+    setIncoming((cur) => ({ ingredient, n: (cur?.n ?? 0) + 1 }));
+    setQ("");
+    setResults([]);
+    setEmptyFor(null);
+    setNote(null);
+  }
+  const addFood = (f: Food) => (building ? toBuilder({ food: f, servings: "1" }) : void reAdd(foodToItem(f)));
+  const addItem = (m: MealItem) => (building ? toBuilder(ingredientFromItem(m)) : void reAdd(m));
+
   async function submitPicked() {
     if (!picked) return;
     const s = Number(servings);
     if (!Number.isFinite(s) || s <= 0 || s > 50) return setNote("Enter how many servings.");
+    if (building) {
+      toBuilder({ food: picked, servings: String(s) });
+      setPicked(null);
+      return;
+    }
     setSaving(true);
     const t = scaleFood(picked, s);
     const res = await addFoodEntry({
@@ -238,7 +255,6 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   }
 
 
-  const history = [...recents, ...frequent.map((f) => f.item)];
   const rankedAll = rankFoods(results, q);
   const localProduce = produceOnly && searching ? findProduce(q).map(produceFood) : [];
   const ranked = produceOnly
@@ -247,8 +263,10 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const recipes = meals.filter((m) => m.kind === "recipe");
   const savedMeals = meals.filter((m) => m.kind === "meal");
   const home = !picked && !manual;
+  /** True while a meal or recipe is being made or edited: the search bar at the top then adds to it instead of logging. */
+  const building = builder !== null || editingSaved;
   const open = meals.find((m) => m.id === openId) ?? null;
-  const showTabs = home && !searching && !open && !produceOnly;
+  const showTabs = home && !searching && !open && !produceOnly && !building;
 
   return (
     <section id="add" className="scroll-mt-4">
@@ -296,12 +314,12 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && produceOnly && !searching && !open && (
+      {home && produceOnly && !searching && (!open || editingSaved) && (
         <div aria-label="Produce">
           {PRODUCE_GROUPS.map((g) => (
             <div key={g}>
               <h2 className="mt-4 text-sm font-semibold text-zinc-400">{g}</h2>
-              <FoodResultList foods={PRODUCE.filter((x) => x.group === g).map(produceFood)} q="" meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+              <FoodResultList foods={PRODUCE.filter((x) => x.group === g).map(produceFood)} q="" meal={building ? "the meal" : meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => addFood(f)} />
             </div>
           ))}
         </div>
@@ -330,7 +348,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
                     <button type="button" onClick={() => (setPicked(itemToFood(m)), setServings("1"))} className="min-w-0 flex-1 py-3 text-left" aria-label={`Details for ${m.name}`}>
                       <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} query={q} checked={isChecked(m)} />
                     </button>
-                    <PlusButton label={`Add ${m.name} to ${meal}`} onClick={() => void reAdd(m)} />
+                    <PlusButton label={`Add ${m.name} to ${building ? "the meal" : meal}`} onClick={() => addItem(m)} />
                   </li>
                 ))}
               </ul>
@@ -367,16 +385,27 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
                 Best matches <CheckedBadge />
                 <span className="text-xs font-normal text-zinc-500">= calories match the macros</span>
               </h2>
-              <FoodResultList foods={ranked.slice(0, 6)} q={q} meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+              <FoodResultList foods={ranked.slice(0, 6)} q={q} meal={building ? "the meal" : meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => addFood(f)} />
               {ranked.length > 6 && (
                 <>
                   <h2 className="mt-5 text-sm font-semibold text-zinc-400">More results</h2>
-                  <FoodResultList foods={ranked.slice(6)} q={q} meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+                  <FoodResultList foods={ranked.slice(6)} q={q} meal={building ? "the meal" : meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => addFood(f)} />
                 </>
               )}
             </>
           )}
         </>
+      )}
+
+      {/* One builder, kept mounted (hidden) behind the food details screen so nothing is lost. */}
+      {building && (
+        <div hidden={!home}>
+          {editingSaved && open ? (
+            <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} editing={open} incoming={incoming} onDone={() => setEditingSaved(false)} />
+          ) : builder ? (
+            <RecipeBuilder key={builder} kind={builder} incoming={incoming} onDone={() => setBuilder(null)} />
+          ) : null}
+        </div>
       )}
 
       {showTabs && tab === "history" && (
@@ -411,7 +440,6 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               Copy previous meal
             </button>
           </div>
-          {builder === "meal" && <RecipeBuilder kind="meal" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Meals</h2>
           <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} onOpen={(m) => (setOpenId(m.id), setEditingSaved(false))} />
           <details className="mt-6 rounded-2xl border border-zinc-800 p-3">
@@ -445,7 +473,6 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               Build a recipe
             </button>
           </div>
-          {builder === "recipe" && <RecipeBuilder kind="recipe" history={history} onDone={() => setBuilder(null)} />}
           <h2 className="mt-6 text-xl font-semibold">My Recipes</h2>
           <SavedList items={recipes} empty="No recipes yet. Build one from ingredients and split it into portions." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onRemove={(m) => void removeSaved(m)} onOpen={(m) => (setOpenId(m.id), setEditingSaved(false))} />
         </div>
@@ -467,18 +494,12 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
-      {home && !searching && open && (
-        <div>
-          {editingSaved ? (
-            <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} history={history} editing={open} onDone={() => setEditingSaved(false)} />
-          ) : (
-            <SavedDetail saved={open} meal={meal} saving={saving} onBack={() => setOpenId(null)} onEdit={() => setEditingSaved(true)} onLog={(portionsEaten) => void logSaved(open, portionsEaten)} onDelete={() => void removeSaved(open).then((gone) => gone && setOpenId(null))} />
-          )}
-        </div>
+      {home && !searching && open && !editingSaved && (
+        <SavedDetail saved={open} meal={meal} saving={saving} onBack={() => setOpenId(null)} onEdit={() => setEditingSaved(true)} onLog={(portionsEaten) => void logSaved(open, portionsEaten)} onDelete={() => void removeSaved(open).then((gone) => gone && setOpenId(null))} />
       )}
 
       {picked && (
-        <FoodOverview food={picked} servings={servings} onServings={setServings} meal={meal} meals={MEALS} onMeal={(m) => pickMeal(m as (typeof MEALS)[number])} saving={saving} note={note} onLog={() => void submitPicked()} onBack={() => (setPicked(null), setNote(null))} />
+        <FoodOverview addLabel={building ? "Add to meal" : undefined} food={picked} servings={servings} onServings={setServings} meal={meal} meals={MEALS} onMeal={(m) => pickMeal(m as (typeof MEALS)[number])} saving={saving} note={note} onLog={() => void submitPicked()} onBack={() => (setPicked(null), setNote(null))} />
       )}
 
       {manual && (

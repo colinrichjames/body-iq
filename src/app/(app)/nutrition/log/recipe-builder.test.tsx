@@ -6,40 +6,42 @@ const actions = vi.hoisted(() => ({ saveFoodSet: vi.fn(async () => ({ error: nul
 vi.mock("./actions", () => actions);
 vi.mock("./scanner", () => ({ Scanner: ({ onCode }: { onCode: (c: string) => void }) => <button onClick={() => onCode("0123456789012")}>fake scan</button> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-import { RecipeBuilder, ingredientFromItem } from "./recipe-builder";
+import { RecipeBuilder, ingredientFromItem, type Ingredient } from "./recipe-builder";
 import type { MealItem } from "@/lib/meals";
 
 const item = (name: string, calories: number, amount = "1 cup"): MealItem => ({ name, brand: null, amount_label: amount, calories, protein_g: 2, carbs_g: 30, fat_g: 0, sodium_mg: null, sugar_g: null, fiber_g: null });
 const berries = item("Triple Berry Blend", 140, "1 cup (126 g)");
+/** What the search bar above hands the builder when a food is picked. */
+const incoming = (i: MealItem, n = 1): { ingredient: Ingredient; n: number } => ({ ingredient: ingredientFromItem(i), n });
 
 describe("RecipeBuilder for a meal", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it("asks for a food, not an ingredient", () => {
-    render(<RecipeBuilder kind="meal" onDone={() => {}} />);
-    expect(screen.getByLabelText("Search a food")).toBeTruthy();
+  it("says food for a meal, ingredient for a recipe, and has no search box of its own", () => {
+    const { unmount } = render(<RecipeBuilder kind="meal" onDone={() => {}} />);
     expect(screen.getByText("Add a food by hand")).toBeTruthy();
+    expect(screen.getByText(/search bar above to add a food/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Search/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
     expect(screen.queryByText(/ingredient/i)).toBeNull();
-  });
-
-  it("still says ingredient for a recipe", () => {
+    unmount();
     render(<RecipeBuilder kind="recipe" onDone={() => {}} />);
-    expect(screen.getByLabelText("Search an ingredient")).toBeTruthy();
+    expect(screen.getByText("Add an ingredient by hand")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Search/)).toBeNull();
   });
 
-  it("suggests foods from your history as you type, before any search", () => {
-    render(<RecipeBuilder kind="meal" history={[berries, item("Eggs", 150)]} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
-    expect(screen.getByLabelText("From your history")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Triple Berry Blend/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Eggs/ })).toBeNull();
+  it("adds each food handed down from the search bar once, even across re-renders", () => {
+    const { rerender } = render(<RecipeBuilder kind="meal" incoming={incoming(berries, 1)} onDone={() => {}} />);
+    expect(screen.getAllByLabelText("Servings of Triple Berry Blend")).toHaveLength(1);
+    rerender(<RecipeBuilder kind="meal" incoming={incoming(berries, 1)} onDone={() => {}} />);
+    expect(screen.getAllByLabelText("Servings of Triple Berry Blend")).toHaveLength(1);
+    rerender(<RecipeBuilder kind="meal" incoming={incoming(berries, 2)} onDone={() => {}} />);
+    expect(screen.getAllByLabelText("Servings of Triple Berry Blend")).toHaveLength(2);
   });
 
   it("lets you clear the servings box and type a new number", () => {
-    render(<RecipeBuilder kind="meal" history={[berries]} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
-    fireEvent.click(screen.getByRole("button", { name: /Triple Berry Blend/ }));
+    render(<RecipeBuilder kind="meal" incoming={incoming(berries)} onDone={() => {}} />);
     const box = screen.getByLabelText("Servings of Triple Berry Blend") as HTMLInputElement;
     expect(box.value).toBe("1");
     fireEvent.change(box, { target: { value: "" } });
@@ -50,10 +52,8 @@ describe("RecipeBuilder for a meal", () => {
   });
 
   it("won't save while a serving box is empty, then saves a meal with the typed amount", async () => {
-    render(<RecipeBuilder kind="meal" history={[berries]} onDone={() => {}} />);
+    render(<RecipeBuilder kind="meal" incoming={incoming(berries)} onDone={() => {}} />);
     fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Breakfast" } });
-    fireEvent.change(screen.getByLabelText("Search a food"), { target: { value: "tri" } });
-    fireEvent.click(screen.getByRole("button", { name: /Triple Berry Blend/ }));
     const box = screen.getByLabelText("Servings of Triple Berry Blend");
     fireEvent.change(box, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save meal" }));
@@ -122,15 +122,5 @@ describe("RecipeBuilder barcode scanning", () => {
     fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
     await waitFor(() => expect(screen.getByText(/isn't in Open Food Facts/)).toBeTruthy());
     expect(screen.getByLabelText("Food name")).toBeTruthy();
-  });
-
-  it("typing a barcode and pressing Enter looks it up", async () => {
-    const fetchMock = vi.fn(async () => ({ json: async () => ({ food }) }));
-    vi.stubGlobal("fetch", fetchMock);
-    render(<RecipeBuilder kind="meal" onDone={() => {}} />);
-    const box = screen.getByLabelText("Search a food");
-    fireEvent.change(box, { target: { value: "0123456789012" } });
-    fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/food/barcode?code=0123456789012"));
   });
 });

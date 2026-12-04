@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
-import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
-import { matchItems, perPortion, sumItems, type MealItem, type SavedFood } from "@/lib/meals";
+import { itemToFood, scaleFood, type Food } from "@/lib/food";
+import { perPortion, sumItems, type MealItem, type SavedFood } from "@/lib/meals";
 import { saveFoodSet, updateSavedFood } from "./actions";
-import { FoodInfo } from "./food-info";
 import { Scanner } from "./scanner";
 
 /** servings is kept as typed so the box can be cleared and retyped; it counts as 0 until it is a number above zero. */
-type Ingredient = { food: Food; servings: string };
+export type Ingredient = { food: Food; servings: string };
 const amount = (i: Ingredient) => (Number(i.servings) > 0 ? Number(i.servings) : 0);
 
 
@@ -30,73 +29,32 @@ const toItem = (i: Ingredient): MealItem => {
 };
 
 /** Build a recipe from ingredients (search or by hand), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }: { onDone: () => void; kind?: "meal" | "recipe"; history?: MealItem[]; editing?: SavedFood }) {
+export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming }: { onDone: () => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
   const thing = isMeal ? "food" : "ingredient";
   const aThing = isMeal ? "a food" : "an ingredient";
-  const latest = useRef(0);
+  const seen = useRef(0);
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState(editing?.name ?? "");
   const [portions, setPortions] = useState(editing ? String(editing.portions) : "4");
   const [list, setList] = useState<Ingredient[]>(() => (editing ? editing.items.map(ingredientFromItem) : []));
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<Food[]>([]);
-  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [hand, setHand] = useState(false);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
 
-  async function search() {
-    const term = q.trim();
-    if (term.length < 2) return;
-    const mine = ++latest.current;
-    setBusy(true);
-    setNote(null);
-    try {
-      const res = await fetch(`/api/food/search?q=${encodeURIComponent(term)}`);
-      const j = (await res.json()) as { foods?: Food[]; warning?: string | null };
-      if (mine !== latest.current) return;
-      setResults(j.foods ?? []);
-      if (!(j.foods ?? []).length) setNote(j.warning ?? "Nothing found. Try another word or add it by hand.");
-    } catch {
-      if (mine !== latest.current) return;
-      setNote("No connection. Try again.");
-    }
-    if (mine === latest.current) setBusy(false);
-  }
-
-  function onType(v: string) {
-    setQ(v);
-    if (v.trim().length < 2) {
-      latest.current++;
-      setBusy(false);
-      setResults([]);
-      setNote(null);
-    }
-  }
-
-  // Suggestions appear as you type: your own history right away, matching foods after a short pause.
+  // Foods picked in the search bar at the top of the screen arrive here.
   useEffect(() => {
-    const term = q.trim();
-    if (term.length < 2) return;
-    const t = setTimeout(() => void search(), 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+    if (!incoming || incoming.n === seen.current) return;
+    seen.current = incoming.n;
+    setList((l) => [...l, incoming.ingredient]);
+  }, [incoming]);
 
-  const mine = matchItems(history, q, 5);
-
-  const add = (food: Food) => {
-    setList((l) => [...l, { food, servings: "1" }]);
-    setResults([]);
-    setQ("");
-  };
+  const add = (food: Food) => setList((l) => [...l, { food, servings: "1" }]);
 
   async function lookup(code: string) {
-    setBusy(true);
     setNote(null);
     try {
       const res = await fetch(`/api/food/barcode?code=${encodeURIComponent(code)}`);
@@ -109,7 +67,6 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
     } catch {
       setNote("No connection. Try again.");
     }
-    setBusy(false);
   }
 
   function onScan(code: string) {
@@ -190,24 +147,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
         </ul>
       )}
 
-      <div className="mt-3 flex gap-2">
-        <input
-          value={q}
-          onChange={(e) => onType(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
-            e.preventDefault();
-            const t = q.trim();
-            void (isBarcode(t) ? lookup(t) : search());
-          }}
-          aria-label={`Search ${aThing}`}
-          placeholder={`Search ${aThing} to add`}
-          className={field}
-        />
-        <button type="button" onClick={() => void search()} disabled={busy} className={`${btnGhost} shrink-0`}>
-          {busy ? "..." : "Search"}
-        </button>
-      </div>
+      {list.length === 0 && <p className="mt-3 text-sm text-zinc-500">Use the search bar above to add {aThing}.</p>}
       <div className="mt-2 flex gap-4 text-sm">
         <button type="button" onClick={() => setScanning((v) => !v)} className="text-emerald-400">
           {scanning ? "Stop scanning" : "Scan barcode"}
@@ -218,33 +158,6 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
       </div>
       {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} />}
       {note && <p className="mt-2 text-sm text-amber-300">{note}</p>}
-
-      {mine.length > 0 && (
-        <div className="mt-2">
-          <p className="text-xs text-zinc-500">From your history</p>
-          <ul className="mt-1 divide-y divide-zinc-800" aria-label="From your history">
-            {mine.map((m, i) => (
-              <li key={`${m.name}-${i}`}>
-                <button type="button" onClick={() => add(itemToFood(m))} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
-                  <FoodInfo brand={m.brand} name={m.name} detail={m.amount_label} calories={m.calories} protein_g={m.protein_g} carbs_g={m.carbs_g} fat_g={m.fat_g} query={q} checked={isChecked(m)} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {results.length > 0 && (
-        <ul className="mt-2 divide-y divide-zinc-800">
-          {rankFoods(results, q).map((f, i) => (
-            <li key={`${f.barcode ?? f.name}-${i}`}>
-              <button type="button" onClick={() => add(f)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
-                <FoodInfo brand={f.brand} name={f.name} detail={f.servingLabel} calories={f.calories} protein_g={f.protein_g} carbs_g={f.carbs_g} fat_g={f.fat_g} query={q} checked={isChecked(f)} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
 
       {hand && (
         <form action={addByHand} className="mt-2 grid grid-cols-2 gap-2">
