@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     fiber_g: null,
   }));
 
-  const FIELDS = "code,product_name,product_name_en,brands,serving_size,serving_quantity,nutriments";
+  const FIELDS = "code,product_name,product_name_en,brands,serving_size,serving_quantity,nutriments,categories_tags";
   type Product = Parameters<typeof foodFromOff>[0];
   const get = async (url: string, ms: number) => {
     const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ms), cache: "no-store" });
