@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CoachAvatar } from "@/components/coach-avatar";
 import { btnPrimary, field } from "@/components/ui";
+import { DEFAULT_COACH_AVATAR, DEFAULT_COACH_NAME, type CoachPersona } from "@/lib/coach-persona";
 import { STARTERS, type ActionCard, type ActionStatus, type Reply } from "@/lib/coach-chat";
 import { askCoach } from "./actions";
 import { confirmAction, dismissAction, undoAction } from "./confirm";
@@ -65,11 +67,11 @@ function ActionCardView({ card, onChange, onFollowUp }: { card: ActionCard; onCh
 }
 
 /** The coach's one message for today. It comes from the server (saved per day), so it isn't kept in this device's chat. */
-function ProactiveNote({ reply }: { reply: Reply }) {
+function ProactiveNote({ reply, persona }: { reply: Reply; persona: CoachPersona }) {
   const [card, setCard] = useState<ActionCard[]>(reply.actions ?? []);
   return (
     <div className="mb-4 rounded-2xl border border-emerald-700/50 bg-emerald-950/20 px-4 py-3 text-sm text-zinc-200" data-testid="proactive">
-      <p className="text-xs font-medium uppercase tracking-widest text-emerald-400">From your coach today</p>
+      <p className="text-xs font-medium uppercase tracking-widest text-emerald-400">From {persona.name} today</p>
       <p className="mt-1">{reply.text}</p>
       {reply.lines && (
         <ul className="mt-2 space-y-1 text-zinc-300">
@@ -86,7 +88,7 @@ function ProactiveNote({ reply }: { reply: Reply }) {
 }
 
 /** The coach conversation. Kept on this device only; every answer comes from the server, built from your logged data. */
-export function CoachChat({ initialQuestion, workoutId, proactive }: { initialQuestion?: string; workoutId?: string; proactive?: Reply | null }) {
+export function CoachChat({ initialQuestion, workoutId, proactive, persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT_COACH_AVATAR }, firstName = null }: { initialQuestion?: string; workoutId?: string; proactive?: Reply | null; persona?: CoachPersona; firstName?: string | null }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -138,15 +140,16 @@ export function CoachChat({ initialQuestion, workoutId, proactive }: { initialQu
 
   return (
     <div className="mt-4">
-      {proactive && <ProactiveNote reply={proactive} />}
+      {proactive && <ProactiveNote reply={proactive} persona={persona} />}
       <ul className="space-y-3" aria-live="polite">
         {msgs.length === 0 && (
           <li className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300">
-            Ask me about your sessions, fuel, lifts, weight, score or readiness. I answer from what you&apos;ve logged, and I tell you when I don&apos;t have the data.
+            {firstName ? `Hey ${firstName}, ` : ""}{persona.name} here. Ask me about your sessions, fuel, lifts, weight, score or readiness. I answer from what you&apos;ve logged, and I tell you when I don&apos;t have the data.
           </li>
         )}
         {msgs.map((m) => (
-          <li key={m.id} className={m.from === "you" ? "flex justify-end" : ""}>
+          <li key={m.id} className={m.from === "you" ? "flex justify-end" : "flex items-start gap-2"}>
+            {m.from === "coach" && <CoachAvatar name={persona.name} avatar={persona.avatar} size={30} />}
             <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm ${m.from === "you" ? "bg-emerald-500/20 text-emerald-100" : "border border-zinc-800 bg-zinc-900/60 text-zinc-200"}`}>
               <p>{m.text}</p>
               {m.reply?.actions?.map((c) => (
@@ -185,7 +188,7 @@ export function CoachChat({ initialQuestion, workoutId, proactive }: { initialQu
             </div>
           </li>
         ))}
-        {busy && <li className="text-sm text-zinc-500">Checking your data...</li>}
+        {busy && <li className="text-sm text-zinc-500">{persona.name} is checking your data...</li>}
       </ul>
       <div ref={bottom} />
 
@@ -206,7 +209,7 @@ export function CoachChat({ initialQuestion, workoutId, proactive }: { initialQu
         }}
         className="mt-4 flex gap-2"
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask your coach" aria-label="Ask your coach" maxLength={300} className={`${field} flex-1`} />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Ask ${persona.name}`} aria-label={`Ask ${persona.name}`} maxLength={300} className={`${field} flex-1`} />
         <button type="submit" disabled={busy || !text.trim()} className={`${btnPrimary} px-5 disabled:opacity-50`}>
           Ask
         </button>
