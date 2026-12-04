@@ -3,7 +3,7 @@ import { loadNutritionDays } from "@/lib/nutrition-data";
 import { QuickAddSubmit } from "@/components/quick-add-submit";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { addDays, formatDay, isIsoDate } from "@/lib/dates";
+import { addDays, isIsoDate } from "@/lib/dates";
 import { getToday } from "@/lib/today";
 import { macroMismatch, targetsFor } from "@/lib/targets";
 import type { Profile, Workout } from "@/lib/types";
@@ -83,32 +83,22 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         </Link>
       )}
 
-      <section className={`${card} mt-5`}>
-        <h2 className="text-sm text-zinc-400">Average vs target</h2>
-        {week.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">No food logged in the last 7 days. Log food, import a MyFitnessPal export or quick add a day below.</p>
-        ) : (
-          <>
-            <div className="mt-3 grid grid-cols-2 gap-4">
-              {stats.map((s) => (
-                <div key={s.label}>
-                  <p className="text-xs text-zinc-500">{s.label}</p>
-                  <p className="text-xl font-semibold tabular-nums">
-                    {s.value === null ? "--" : Math.round(s.value)}
-                    <span className="text-sm font-normal text-zinc-500">{s.unit}</span>
-                  </p>
-                  <p className="text-xs text-zinc-500">{s.target ? `target ${Math.round(s.target)}${s.unit}` : "no target"}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-zinc-500">Average over {week.length} logged day{week.length === 1 ? "" : "s"} in the last 7 days.</p>
-          </>
-        )}
-      </section>
+      {week.length > 0 && (
+        <p className="mt-4 text-sm text-zinc-400">
+          7-day average ({week.length} logged day{week.length === 1 ? "" : "s"}):{" "}
+          {stats.map((s, i) => (
+            <span key={s.label}>
+              {i > 0 && " · "}
+              <span className="font-medium text-zinc-100 tabular-nums">{s.value === null ? "--" : Math.round(s.value)}{s.unit}</span> {s.label.toLowerCase()}
+              {s.target ? ` (of ${Math.round(s.target)})` : ""}
+            </span>
+          ))}
+        </p>
+      )}
 
-
-      <DraftForm action={quickAdd} draftKey="nutrition-quick-add" className={`${card} mt-6 space-y-3`}>
-        <h2 className="font-medium">Quick add a day</h2>
+      <details className={`${card} mt-4`}>
+        <summary className="cursor-pointer font-medium">Quick add a day</summary>
+      <DraftForm action={quickAdd} draftKey="nutrition-quick-add" className="mt-3 space-y-3">
         <p className="text-sm text-zinc-500">Type in a day&apos;s totals. They go into your food log as one &quot;Quick add&quot; line for that date (replacing an earlier quick add). Foods you logged that day stay.</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date" className="col-span-2"><input name="day" type="date" defaultValue={today} required className={field} /></Field>
@@ -119,9 +109,11 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         </div>
         <QuickAddSubmit existing={quickAdds} className={`${btnGhost} w-full`} />
       </DraftForm>
+      </details>
 
-      <form action={saveTargets} className={`${card} mt-6 space-y-4`}>
-        <h2 className="font-medium">Daily targets</h2>
+      <details className={`${card} mt-4`}>
+        <summary className="cursor-pointer font-medium">Daily targets</summary>
+      <form action={saveTargets} className="mt-3 space-y-4">
         <p className="text-sm text-zinc-500">Training days use the first set. Rest days use the second; leave it blank to use the training-day numbers.</p>
         <fieldset className="space-y-2">
           <legend className="text-sm text-zinc-300">Training day</legend>
@@ -154,34 +146,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         })}
         <SubmitButton className={`${btnGhost} w-full`}>Save targets</SubmitButton>
       </form>
-
-      <h2 className="mt-8 text-sm text-zinc-400">Last 14 days</h2>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-500">Nothing yet.</p>
-      ) : (
-        <table className="mt-2 w-full text-sm tabular-nums">
-          <thead className="text-left text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 font-normal">Day</th>
-              <th className="py-1 text-right font-normal">Cal</th>
-              <th className="py-1 text-right font-normal">P</th>
-              <th className="py-1 text-right font-normal">C</th>
-              <th className="py-1 text-right font-normal">F</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-900">
-            {rows.map((d) => (
-              <tr key={d.day}>
-                <td className="py-2"><Link href={`/nutrition/log?d=${d.day}`} className="text-zinc-400 underline-offset-2 active:underline">{formatDay(d.day)}</Link></td>
-                <td className="py-2 text-right">{Math.round(d.calories ?? 0)}</td>
-                <td className="py-2 text-right">{Math.round(d.protein_g ?? 0)}</td>
-                <td className="py-2 text-right">{Math.round(d.carbs_g ?? 0)}</td>
-                <td className="py-2 text-right">{Math.round(d.fat_g ?? 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      </details>
     </main>
   );
 }
