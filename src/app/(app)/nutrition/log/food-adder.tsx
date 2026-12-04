@@ -652,10 +652,39 @@ function FoodResultList({ foods, q, meal, onOpen, onAdd }: { foods: Food[]; q: s
   );
 }
 
+const STARS = [
+  [0, -26], [23, -13], [23, 13], [0, 26], [-23, 13], [-23, -13],
+] as const;
+
+/** The + button. Tapping it confirms with a check that pops, a burst of sparkles and a little bounce of the whole card. */
 function PlusButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const [burst, setBurst] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-300 active:bg-emerald-500/30">
-      +
+    <button
+      type="button"
+      onClick={(e) => {
+        const card = e.currentTarget.closest("li");
+        // A short bounce and green flash on the card (skipped where animations are reduced or unsupported).
+        if (card && typeof card.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          card.animate([{ transform: "scale(1)" }, { transform: "scale(0.97)", backgroundColor: "rgba(16,185,129,0.22)" }, { transform: "scale(1.015)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
+        }
+        setBurst((n) => n + 1);
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setBurst(0), 800);
+        onClick();
+      }}
+      aria-label={label}
+      className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-300 active:bg-emerald-500/30"
+    >
+      <span key={burst} className={burst ? "added-pop" : undefined} aria-hidden="true">
+        {burst ? "\u2713" : "+"}
+      </span>
+      {burst > 0 &&
+        STARS.map(([dx, dy], i) => (
+          <span key={`${burst}-${i}`} data-testid="added-star" aria-hidden="true" className="added-star pointer-events-none absolute left-1/2 top-1/2 -ml-1 -mt-1 h-2 w-2 rounded-full bg-amber-300" style={{ ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px` }} />
+        ))}
     </button>
   );
 }

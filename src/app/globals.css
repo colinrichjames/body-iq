@@ -22,3 +22,21 @@ body {
 html {
   scroll-padding-bottom: 8rem;
 }
+
+/* "Added" confirmation on the + buttons: sparkles fly out and the check pops. */
+@keyframes added-star {
+  0% { transform: translate(0, 0) scale(0.2); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+@keyframes added-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+.added-star { animation: added-star 650ms ease-out forwards; }
+.added-pop { animation: added-pop 450ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .added-star { animation: none; opacity: 0; }
+  .added-pop { animation: none; }
+}

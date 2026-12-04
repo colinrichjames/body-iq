@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({
@@ -520,5 +520,29 @@ describe("FoodAdder Meat and Grains chips", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Add White rice, cooked to the meal/ }));
     expect(screen.getByLabelText("Servings of White rice, cooked")).toBeTruthy();
     expect(actions.addFoodEntries).not.toHaveBeenCalled();
+  });
+});
+
+describe("FoodAdder add confirmation", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  it("tapping + shows a check and sparkles, then settles back to +", async () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
+      const plus = screen.getByRole("button", { name: /^Add Oats to / });
+      expect(plus.textContent).toBe("+");
+      expect(screen.queryAllByTestId("added-star")).toHaveLength(0);
+      fireEvent.click(plus);
+      expect(plus.textContent).toBe("\u2713");
+      expect(screen.getAllByTestId("added-star").length).toBeGreaterThan(3);
+      await act(async () => void vi.advanceTimersByTime(900));
+      expect(plus.textContent).toBe("+");
+      expect(screen.queryAllByTestId("added-star")).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
