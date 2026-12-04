@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 
-const REVEAL = 88;
+const REVEAL = 96;
 
 /**
  * A row that slides left to uncover an action (a red trash button) behind it.
@@ -22,11 +22,11 @@ export function SwipeRow({ children, action, open = false }: { children: ReactNo
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex items-stretch" style={{ width: REVEAL }} aria-hidden={!isOpen && x > -8}>
+      <div className="absolute inset-y-0 right-0 flex items-stretch py-1" style={{ width: REVEAL, opacity: x < 0 ? 1 : 0 }} aria-hidden={!isOpen && x > -8}>
         {action}
       </div>
       <div
-        className="relative bg-zinc-900 touch-pan-y"
+        className="relative touch-pan-y"
         style={{ transform: `translateX(${x}px)`, transition: dragging ? "none" : "transform 160ms ease-out" }}
         onPointerDown={(e) => {
           start.current = { x: e.clientX, y: e.clientY, base };

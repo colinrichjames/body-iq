@@ -52,7 +52,7 @@ describe("MealCard", () => {
     const rows = () => [...container.querySelectorAll<HTMLElement>("li > div > div:last-child")].map((r) => r.style.transform);
     expect(rows()).toEqual(["translateX(0px)", "translateX(0px)"]);
     fireEvent.click(screen.getByRole("button", { name: /Breakfast, remove foods/ }));
-    expect(rows()).toEqual(["translateX(-88px)", "translateX(-88px)"]);
+    expect(rows()).toEqual(["translateX(-96px)", "translateX(-96px)"]);
     expect(screen.getByText(/Done/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Breakfast, done removing foods/ }));
     expect(rows()).toEqual(["translateX(0px)", "translateX(0px)"]);
@@ -65,7 +65,7 @@ describe("MealCard", () => {
     fireEvent.pointerMove(row, { clientX: 200, clientY: 12, pointerId: 1 });
     expect(row.style.transform).toBe("translateX(-100px)");
     fireEvent.pointerUp(row, { clientX: 200, clientY: 12, pointerId: 1 });
-    expect(row.style.transform).toBe("translateX(-88px)");
+    expect(row.style.transform).toBe("translateX(-96px)");
   });
 
   it("a short drag springs back, and a mostly vertical move does not swipe", () => {

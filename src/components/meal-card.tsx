@@ -60,8 +60,8 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
               <SwipeRow
                 open={editing}
                 action={
-                  <button type="button" onClick={() => remove(it)} disabled={removing === it.id} aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center bg-red-600 text-white active:bg-red-700 disabled:opacity-60">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <button type="button" onClick={() => remove(it)} disabled={removing === it.id} aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center rounded-2xl bg-[#c0392b] text-white shadow-md shadow-black/30 active:bg-[#a93226] disabled:opacity-60">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
                     </svg>
                   </button>
