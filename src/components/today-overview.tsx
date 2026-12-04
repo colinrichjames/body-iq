@@ -10,7 +10,8 @@ export type FoodSummary = {
   calories: number;
   protein: number;
   carbs: number;
-  targets: { calories: number | null; protein: number | null; carbs: number | null };
+  fat: number;
+  targets: { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
   label: string;
   note: string | null;
   lines: string[];
@@ -114,7 +115,7 @@ function FoodCard({ food }: { food: FoodSummary }) {
           <span className="text-2xl font-semibold">{food.calories}</span>
           <span className="text-zinc-500"> / {t.calories ?? "--"} cal</span>
           <span className="ml-3 text-sm text-zinc-400">
-            {food.protein}/{t.protein ?? "--"}g protein &middot; {food.carbs}/{t.carbs ?? "--"}g carbs
+            {food.protein}/{t.protein ?? "--"}g protein &middot; {food.carbs}/{t.carbs ?? "--"}g carbs &middot; {food.fat}/{t.fat ?? "--"}g fat
           </span>
         </p>
       ) : (

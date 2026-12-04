@@ -92,6 +92,7 @@ export default async function DashboardPage() {
           calories: Math.round(todayFuel?.calories ?? 0),
           protein: Math.round(todayFuel?.protein_g ?? 0),
           carbs: Math.round(todayFuel?.carbs_g ?? 0),
+          fat: Math.round(todayFuel?.fat_g ?? 0),
           targets: fuelTargets,
           label: dayFuel.label,
           note: dayFuel.note ?? null,
