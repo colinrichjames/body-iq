@@ -14,7 +14,7 @@ export function TrendChart({ label, unit, points, good }: { label: string; unit:
   const toneFor = (n: number | null) => (n === null || n === 0 || good === "either" ? "text-zinc-400" : (n < 0) === (good === "down") ? "text-emerald-400" : "text-amber-400");
   const fmtVal = (v: number) => (unit === "%" ? `${v}%` : `${v} ${unit}`);
   return (
-    <figure className="rounded-2xl border border-zinc-800 p-4">
+    <figure className="rounded-2xl bg-zinc-900 p-4">
       <figcaption className="flex items-baseline justify-between gap-2">
         <span className="text-sm text-zinc-400">{label}</span>
         {last && <span className="font-medium tabular-nums">{fmtVal(last.value)}</span>}

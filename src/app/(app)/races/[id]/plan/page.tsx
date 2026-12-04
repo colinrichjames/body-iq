@@ -13,8 +13,8 @@ import { btnPrimary, card, field } from "@/components/ui";
 import type { Race } from "@/lib/types";
 import { regeneratePlan, savePlanPrefs } from "../../actions";
 
-const PHASE_BG: Record<Phase, string> = { base: "bg-zinc-600", build: "bg-emerald-500", peak: "bg-signal", taper: "bg-zinc-400" };
-const PHASE_TEXT: Record<Phase, string> = { base: "text-zinc-400", build: "text-emerald-400", peak: "text-signal", taper: "text-zinc-300" };
+const PHASE_BG: Record<Phase, string> = { base: "bg-zinc-600", build: "bg-emerald-500", peak: "bg-zinc-100", taper: "bg-zinc-400" };
+const PHASE_TEXT: Record<Phase, string> = { base: "text-zinc-400", build: "text-emerald-400", peak: "text-zinc-100", taper: "text-zinc-300" };
 
 type Row = { id: string; workout_date: string; title: string; sport: string; planned_duration_min: number | null; status: string; created_at: string };
 
@@ -141,7 +141,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           <ul className="mt-2 space-y-2">
             {table.map((w) => (
               <li key={w.weekStart}>
-                <details open={w.index - 1 === currentIdx || w.index - 1 === currentIdx + 1} className="rounded-2xl border border-zinc-800">
+                <details open={w.index - 1 === currentIdx || w.index - 1 === currentIdx + 1} className="rounded-2xl bg-zinc-900">
                   <summary className="cursor-pointer list-none px-4 py-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-medium">

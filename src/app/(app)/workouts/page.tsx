@@ -176,7 +176,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         </section>
       )}
 
-      <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
+      <section className="mt-4 rounded-2xl bg-zinc-900 p-4">
         <h2 className="text-sm text-zinc-400">Consistency</h2>
         {adh28.due === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">Finish or pass the date of a few planned sessions to see how consistent you are.</p>
@@ -209,7 +209,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
+      <section className="mt-4 rounded-2xl bg-zinc-900 p-4">
         <h2 className="text-sm text-zinc-400">Training load</h2>
         {load.status === "insufficient" ? (
           <p className="mt-2 text-sm text-zinc-500">Log a few more completed sessions (with RPE) to see fitness and fatigue. It needs about two weeks of history.</p>
@@ -262,7 +262,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
       ))}
 
       {summary.plannedMin > 0 && (
-        <section className="mt-4 rounded-2xl border border-zinc-800 p-4">
+        <section className="mt-4 rounded-2xl bg-zinc-900 p-4">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm text-zinc-400">Week volume</h2>
             <p className="text-sm tabular-nums">

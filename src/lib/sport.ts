@@ -1,10 +1,10 @@
 import type { Sport } from "./types";
 
 export const SPORT_DOT: Record<string, string> = {
-  run: "bg-signal",
-  bike: "bg-orange-400",
-  swim: "bg-orange-300",
-  strength: "bg-emerald-500",
+  run: "bg-train",
+  bike: "bg-orange-300",
+  swim: "bg-orange-200",
+  strength: "bg-train",
   hyrox: "bg-zinc-300",
   mobility: "bg-zinc-400",
   other: "bg-zinc-500",

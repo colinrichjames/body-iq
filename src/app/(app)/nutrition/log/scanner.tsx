@@ -58,7 +58,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
   }, [onCode]);
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-zinc-800 bg-black">
+    <div className="mt-3 overflow-hidden rounded-2xl bg-zinc-900 bg-black">
       <video ref={video} playsInline muted className="aspect-[4/3] w-full object-cover" />
       <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
         <span className="text-zinc-400">{error ?? "Point at the barcode"}</span>

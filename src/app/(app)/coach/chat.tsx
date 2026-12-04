@@ -143,7 +143,7 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
       {proactive && <ProactiveNote reply={proactive} persona={persona} />}
       <ul className="space-y-3" aria-live="polite">
         {msgs.length === 0 && (
-          <li className="rounded-2xl border border-zinc-800 px-4 py-3 text-sm text-zinc-300">
+          <li className="rounded-2xl bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
             {firstName ? `Hey ${firstName}, ` : ""}{persona.name} here. Ask me about your sessions, fuel, lifts, weight, score or readiness. I answer from what you&apos;ve logged, and I tell you when I don&apos;t have the data.
           </li>
         )}
