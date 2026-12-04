@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-vi.mock("./scanner", () => ({ Scanner: () => null }));
+vi.mock("./scanner", () => ({ Scanner: ({ onCode }: { onCode: (c: string) => void }) => <button onClick={() => onCode("0123456789012")}>fake scan</button> }));
 import { FoodAdder } from "./food-adder";
 import type { MealItem, SavedFood } from "@/lib/meals";
 
@@ -397,5 +397,54 @@ describe("FoodAdder saved meals: delete only inside the meal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Just eggs" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Eggs from Just eggs", hidden: true }));
     expect(actions.updateSavedFood).not.toHaveBeenCalled();
+  });
+});
+
+describe("FoodAdder barcode scan and add by hand at the top", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const oikos = { source: "off", barcode: "0123456789012", name: "Oikos Triple Zero", brand: "Oikos", servingLabel: "1 portion (150 g)", calories: 90, protein_g: 15, carbs_g: 7, fat_g: 0, sodium_mg: null, sugar_g: null, fiber_g: null };
+
+  it("shows Barcode scan and Add by hand under the search bar, on every tab", () => {
+    mount();
+    expect(screen.getByRole("button", { name: "Barcode scan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add by hand" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    expect(screen.getByRole("button", { name: "Barcode scan" })).toBeTruthy();
+  });
+
+  it("a scan outside the builder opens the food's details", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ food: oikos }) })));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Barcode scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Add to / })).toBeTruthy());
+  });
+
+  it("while building a meal, a scan and Add to meal put the food in the meal", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ food: oikos }) })));
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Barcode scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to meal" }));
+    expect(screen.getByLabelText("Servings of Oikos Triple Zero")).toBeTruthy();
+    expect(actions.addFoodEntry).not.toHaveBeenCalled();
+  });
+
+  it("while building a meal, Add by hand adds the typed food to the meal, not the diary", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add by hand" }));
+    fireEvent.change(screen.getByLabelText("Food name"), { target: { value: "Homemade granola" } });
+    fireEvent.change(screen.getByLabelText(/^Calories/), { target: { value: "300" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add/ }));
+    await waitFor(() => expect(screen.getByLabelText("Servings of Homemade granola")).toBeTruthy());
+    expect(actions.addFoodEntry).not.toHaveBeenCalled();
   });
 });
