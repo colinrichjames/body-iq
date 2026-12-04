@@ -114,7 +114,7 @@ function FoodCard({ food }: { food: FoodSummary }) {
           <span className="text-2xl font-semibold">{food.calories}</span>
           <span className="text-zinc-500"> / {t.calories ?? "--"} cal</span>
           <span className="ml-3 text-sm text-zinc-400">
-            P {food.protein}/{t.protein ?? "--"} &middot; C {food.carbs}/{t.carbs ?? "--"}
+            {food.protein}/{t.protein ?? "--"}g protein &middot; {food.carbs}/{t.carbs ?? "--"}g carbs
           </span>
         </p>
       ) : (

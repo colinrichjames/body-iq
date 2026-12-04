@@ -262,12 +262,12 @@ export function RecipeBuilder({ onDone, kind = "recipe", history = [], editing }
 
       {per && isMeal && (
         <p className="mt-3 text-sm tabular-nums text-zinc-300">
-          Meal total: {Math.round(total.calories)} cal · P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}
+          Meal total: {Math.round(total.calories)} cal · {Math.round(total.protein_g)}g protein · {Math.round(total.carbs_g)}g carbs · {Math.round(total.fat_g)}g fat
         </p>
       )}
       {per && !isMeal && (
         <p className="mt-3 text-sm tabular-nums text-zinc-300">
-          Per portion: {Math.round(per.calories)} cal · P {Math.round(per.protein_g)} · C {Math.round(per.carbs_g)} · F {Math.round(per.fat_g)}
+          Per portion: {Math.round(per.calories)} cal · {Math.round(per.protein_g)}g protein · {Math.round(per.carbs_g)}g carbs · {Math.round(per.fat_g)}g fat
           <span className="block text-xs text-zinc-500">Whole recipe {Math.round(total.calories)} cal</span>
         </p>
       )}
