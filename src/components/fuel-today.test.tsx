@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/(app)/nutrition/log/actions", () => ({ logYesterdayMeal: vi.fn() }));
+vi.mock("@/app/(app)/nutrition/log/actions", () => ({ logYesterdayMeal: vi.fn(), deleteFoodEntry: vi.fn() }));
 import { FuelToday, type FuelTodayProps } from "./fuel-today";
 
 afterEach(cleanup);
@@ -39,7 +39,7 @@ describe("FuelToday", () => {
   });
 
   it("offers yesterday's meal again only where there was one and nothing is logged yet", () => {
-    const { container } = render(<FuelToday {...base} meals={{ breakfast: [{ name: "Oats", calories: 300 }] }} />);
+    const { container } = render(<FuelToday {...base} meals={{ breakfast: [{ id: "e1", name: "Oats", calories: 300 }] }} />);
     const t = container.textContent ?? "";
     expect(t).not.toContain("Log yesterday's breakfast again");
     expect(t).toContain("Log yesterday's dinner again");
@@ -48,7 +48,7 @@ describe("FuelToday", () => {
   });
 
   it("shows logged foods and calories, and Log links carry the meal", () => {
-    const { container } = render(<FuelToday {...base} totals={{ calories: 300, protein: 10, carbs: 50, fat: 5 }} meals={{ breakfast: [{ name: "Oats", calories: 300 }] }} />);
+    const { container } = render(<FuelToday {...base} totals={{ calories: 300, protein: 10, carbs: 50, fat: 5 }} meals={{ breakfast: [{ id: "e1", name: "Oats", calories: 300 }] }} />);
     expect(container.textContent).toContain("Oats");
     expect(container.textContent).toContain("2,450");
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));

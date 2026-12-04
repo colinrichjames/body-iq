@@ -32,15 +32,15 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   ]);
   const coach = await loadCoach(supabase, today, profile ?? null);
 
-  type Food = { day: string; meal: string; name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number };
+  type Food = { id: string; day: string; meal: string; name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number };
   const [{ data: foodRows }, { data: dayWorkouts }, { data: finishedRows }] = await Promise.all([
-    supabase.from("food_entries").select("day,meal,name,calories,protein_g,carbs_g,fat_g").in("day", [day, addDays(day, -1)]).order("created_at").returns<Food[]>(),
+    supabase.from("food_entries").select("id,day,meal,name,calories,protein_g,carbs_g,fat_g").in("day", [day, addDays(day, -1)]).order("created_at").returns<Food[]>(),
     supabase.from("workouts").select("*").eq("workout_date", day).returns<Workout[]>(),
     supabase.from("day_finishes").select("day").gte("day", addDays(today, -400)).returns<{ day: string }[]>(),
   ]);
   const todays = (foodRows ?? []).filter((f) => f.day === day);
   const meals: Record<string, DiaryItem[]> = {};
-  for (const f of todays) (meals[f.meal] ??= []).push({ name: f.name, calories: Number(f.calories) });
+  for (const f of todays) (meals[f.meal] ??= []).push({ id: f.id, name: f.name, calories: Number(f.calories) });
   const yesterday: Record<string, string[]> = {};
   for (const f of (foodRows ?? []).filter((x) => x.day === addDays(day, -1))) (yesterday[f.meal] ??= []).push(f.name);
   const sum = (k: "calories" | "protein_g" | "carbs_g" | "fat_g") => todays.reduce((a, f) => a + Number(f[k]), 0);
