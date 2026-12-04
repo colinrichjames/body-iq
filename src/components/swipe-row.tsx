@@ -24,7 +24,7 @@ export function SwipeRow({ children, action, open = false }: { children: ReactNo
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex items-stretch py-1" style={{ width: REVEAL, opacity: shown ? 1 : 0 }} aria-hidden={!isOpen && x > -8}>
+      <div className="absolute inset-y-0 right-0 z-10 flex items-stretch py-1" style={{ width: REVEAL, opacity: shown ? 1 : 0, pointerEvents: shown ? "auto" : "none" }} aria-hidden={!isOpen && x > -8}>
         {action}
       </div>
       <div
