@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { btnPrimary, field } from "@/components/ui";
 import { macroSplit, ringSegments } from "@/lib/food-stats";
 import { isChecked, scaleFood, type Food } from "@/lib/food";
@@ -15,6 +15,13 @@ const COLOR = { carbs: "#2dd4bf", fat: "#c084fc", protein: "#fbbf24" } as const;
  * calories in a ring with the carbs / fat / protein split, and fibre, sugar and sodium when the product lists them.
  */
 export function FoodOverview({ addLabel, food, servings, onServings, meal, meals, onMeal, saving, note, onLog, onBack }: { addLabel?: string; food: Food; servings: string; onServings: (v: string) => void; meal: string; meals: readonly string[]; onMeal: (m: string) => void; saving: boolean; note: string | null; onLog: () => void; onBack: () => void }) {
+  // With a known weight per serving the size can be switched to grams or ounces. `servings` (what the parent keeps) always counts the food's own serving.
+  const g = food.grams && food.grams > 0 ? food.grams : null;
+  const UNITS = g ? [{ id: "serving", label: food.servingLabel, per: g, step: "0.25", noun: "Number of Servings" }, { id: "g", label: "grams (g)", per: 1, step: "1", noun: "Amount (g)" }, { id: "oz", label: "ounces (oz)", per: 28.3495, step: "0.25", noun: "Amount (oz)" }] : [];
+  const [unitId, setUnitId] = useState("serving");
+  const unit = UNITS.find((u) => u.id === unitId) ?? UNITS[0];
+  const shown = !unit || unit.id === "serving" || servings.trim() === "" || !(Number(servings) >= 0) ? servings : String(Math.round(Number(servings) * (g as number) / unit.per * 100) / 100);
+  const onAmount = (v: string) => (!unit || unit.id === "serving" || v.trim() === "" || !(Number(v) >= 0) ? onServings(v) : onServings(String(Number(v) * unit.per / (g as number))));
   const n = Number(servings);
   const t = scaleFood(food, n > 0 ? n : 0);
   const split = macroSplit(t.protein_g, t.carbs_g, t.fat_g);
@@ -62,14 +69,26 @@ export function FoodOverview({ addLabel, food, servings, onServings, meal, meals
         <dl className="space-y-3 px-5 py-5">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-zinc-300">Serving Size</dt>
-            <dd className="max-w-[60%] rounded-xl border border-zinc-700 px-4 py-2.5 text-right text-emerald-400">{food.servingLabel}</dd>
+            <dd className="max-w-[60%]">
+              {unit ? (
+                <select aria-label="Serving size" value={unit.id} onChange={(e) => setUnitId(e.target.value)} className="w-full max-w-full rounded-xl border border-zinc-700 bg-transparent px-4 py-2.5 text-right text-emerald-400 outline-none focus:border-emerald-500">
+                  {UNITS.map((u) => (
+                    <option key={u.id} value={u.id} className="bg-zinc-900 text-zinc-100">
+                      {u.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="block rounded-xl border border-zinc-700 px-4 py-2.5 text-right text-emerald-400">{food.servingLabel}</span>
+              )}
+            </dd>
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-zinc-300">
-              <label htmlFor="servings">Number of Servings</label>
+              <label htmlFor="servings">{unit?.noun ?? "Number of Servings"}</label>
             </dt>
             <dd>
-              <input id="servings" value={servings} onChange={(e) => onServings(e.target.value)} type="number" inputMode="decimal" step="0.25" min="0.25" className="w-28 rounded-xl border border-zinc-700 bg-transparent px-4 py-2.5 text-right text-emerald-400 outline-none focus:border-emerald-500" />
+              <input id="servings" value={shown} onChange={(e) => onAmount(e.target.value)} type="number" inputMode="decimal" step={unit?.step ?? "0.25"} min="0" className="w-28 rounded-xl border border-zinc-700 bg-transparent px-4 py-2.5 text-right text-emerald-400 outline-none focus:border-emerald-500" />
             </dd>
           </div>
           {!addLabel && (

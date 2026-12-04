@@ -66,3 +66,38 @@ describe("FoodOverview", () => {
     expect(bad.container.querySelector('[aria-label="Numbers check out"]')).toBeNull();
   });
 });
+
+describe("FoodOverview serving size", () => {
+  const chicken: Food = { ...shake, source: "builtin", name: "Chicken breast, cooked", brand: null, servingLabel: "4 oz (113 g)", grams: 113 };
+
+  it("has no unit choice when the weight per serving is unknown", () => {
+    mount();
+    expect(screen.queryByRole("combobox", { name: "Serving size" })).toBeNull();
+  });
+
+  it("lets you switch to grams and shows the same amount in grams", () => {
+    const { props } = mount({ food: chicken, servings: "1" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Serving size" }), { target: { value: "g" } });
+    expect((screen.getByLabelText("Amount (g)") as HTMLInputElement).value).toBe("113");
+    fireEvent.change(screen.getByLabelText("Amount (g)"), { target: { value: "226" } });
+    expect(props.onServings).toHaveBeenLastCalledWith("2");
+  });
+
+  it("converts ounces to servings", () => {
+    const { props } = mount({ food: chicken, servings: "1" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Serving size" }), { target: { value: "oz" } });
+    expect((screen.getByLabelText("Amount (oz)") as HTMLInputElement).value).toBe("3.99");
+    fireEvent.change(screen.getByLabelText("Amount (oz)"), { target: { value: "8" } });
+    const last = Number(vi.mocked(props.onServings).mock.calls.at(-1)?.[0]);
+    expect(last).toBeCloseTo((8 * 28.3495) / 113, 5);
+  });
+
+  it("switching back to the serving keeps the quantity", () => {
+    mount({ food: chicken, servings: "1.5" });
+    const sel = screen.getByRole("combobox", { name: "Serving size" });
+    fireEvent.change(sel, { target: { value: "g" } });
+    expect((screen.getByLabelText("Amount (g)") as HTMLInputElement).value).toBe("169.5");
+    fireEvent.change(sel, { target: { value: "serving" } });
+    expect((screen.getByLabelText("Number of Servings") as HTMLInputElement).value).toBe("1.5");
+  });
+});
