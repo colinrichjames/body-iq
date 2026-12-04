@@ -49,7 +49,7 @@ function ActionCardView({ card, onChange, onFollowUp }: { card: ActionCard; onCh
       <p className="mt-2 text-xs text-zinc-500">{STATUS_TEXT[card.status]}{card.result && card.status !== "proposed" ? `: ${card.result}` : card.result ? ` - ${card.result}` : ""}</p>
       {card.status === "proposed" && (
         <p className="mt-2 flex gap-2">
-          <button type="button" disabled={busy} onClick={() => void run(confirmAction)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-zinc-950 disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void run(confirmAction)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-50">
             Confirm
           </button>
           <button type="button" disabled={busy} onClick={() => void run(dismissAction)} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 disabled:opacity-50">
@@ -143,14 +143,14 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
       {proactive && <ProactiveNote reply={proactive} persona={persona} />}
       <ul className="space-y-3" aria-live="polite">
         {msgs.length === 0 && (
-          <li className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300">
+          <li className="rounded-2xl border border-zinc-800 px-4 py-3 text-sm text-zinc-300">
             {firstName ? `Hey ${firstName}, ` : ""}{persona.name} here. Ask me about your sessions, fuel, lifts, weight, score or readiness. I answer from what you&apos;ve logged, and I tell you when I don&apos;t have the data.
           </li>
         )}
         {msgs.map((m) => (
           <li key={m.id} className={m.from === "you" ? "flex justify-end" : "flex items-start gap-2"}>
             {m.from === "coach" && <CoachAvatar name={persona.name} avatar={persona.avatar} size={30} />}
-            <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm ${m.from === "you" ? "bg-emerald-500/20 text-emerald-100" : "border border-zinc-800 bg-zinc-900/60 text-zinc-200"}`}>
+            <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm ${m.from === "you" ? "bg-emerald-500/20 text-emerald-100" : "border border-zinc-800 text-zinc-200"}`}>
               <p>{m.text}</p>
               {m.reply?.actions?.map((c) => (
                 <ActionCardView

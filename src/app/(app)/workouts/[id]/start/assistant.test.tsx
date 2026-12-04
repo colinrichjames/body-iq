@@ -60,7 +60,7 @@ describe("strength player", () => {
     click(/done set/i);
     click(/skip rest/i);
     expect(screen.getByText(/set 3 of 3/i)).toBeTruthy();
-    click(/‹ back/i);
+    click(/^back$/i);
     expect(screen.getByText(/set 2 of 3/i)).toBeTruthy();
     expect((screen.getByLabelText(/reps/i) as HTMLInputElement).value).toBe("6");
     expect(lastSave().sets).toHaveLength(1);
@@ -243,7 +243,7 @@ describe("HYROX block player", () => {
     click(/skip block/i); // SkiErg skipped
     expect(screen.getByRole("heading", { name: "Run 2" })).toBeTruthy();
     expect(lastSave().blocks.map((b) => `${b.name}:${b.skipped}`)).toEqual(["Run 1:false", "SkiErg:true"]);
-    click(/‹ back/i);
+    click(/^back$/i);
     expect(screen.getByRole("heading", { name: "SkiErg" })).toBeTruthy();
     expect(lastSave().blocks).toHaveLength(1);
   });

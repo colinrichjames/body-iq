@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronLeft, ChevronUp, Annoyed, Frown, Laugh, Meh, Smile } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
 import { FEELS } from "@/lib/feel";
@@ -17,6 +18,12 @@ import { fmtTime } from "@/lib/hyrox";
 import { countSets, recap, totalVolume, volumeByExercise, skipExerciseLogs, skippedLog } from "@/lib/player";
 import { prepareOffline } from "@/lib/offline";
 import { addPlayerExercise, finishWorkout, saveProgress } from "../../actions";
+
+const FEEL_ICONS = { Laugh, Smile, Meh, Frown, Annoyed } as const;
+function FeelIcon({ name }: { name: keyof typeof FEEL_ICONS }) {
+  const I = FEEL_ICONS[name];
+  return <I size={28} strokeWidth={1.75} aria-hidden="true" />;
+}
 import { STAPLES } from "@/lib/quick-start";
 
 type Resume = { logs: SetLog[]; blocks: BlockLog[]; stepIndex: number; blockIndex: number; elapsedMs: number; order?: string[]; totals?: Record<string, number> };
@@ -548,7 +555,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   if (finished) {
     return (
       <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Nice work</h1>
+        <h1 className="display text-[32px] font-bold">Nice work</h1>
         <p className="mt-1 text-zinc-400">
           {workout.title} &middot;{" "}
           {mode === "sets" && (!endurance || countSets(logs).done > 0)
@@ -645,7 +652,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
             <p className="text-sm text-zinc-400">How hard was it? (1 easy, 10 max)</p>
             <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="Difficulty 1 to 10">
               {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
-                <button key={n} type="button" aria-pressed={rpe === n} onClick={() => setRpe(rpe === n ? "" : n)} className={`rounded-lg border py-2.5 text-base font-semibold tabular-nums ${rpe === n ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-800 text-zinc-300"}`}>
+                <button key={n} type="button" aria-pressed={rpe === n} onClick={() => setRpe(rpe === n ? "" : n)} className={`rounded-lg border py-2.5 text-base font-semibold tabular-nums ${rpe === n ? "border-emerald-500 bg-emerald-500 text-ink" : "border-zinc-800 text-zinc-300"}`}>
                   {n}
                 </button>
               ))}
@@ -655,11 +662,9 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
             <p className="text-sm text-zinc-400">How did it feel?</p>
             <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="How it felt">
               {FEELS.map((f) => (
-                <button key={f.n} type="button" aria-pressed={feel === String(f.n)} aria-label={f.label} onClick={() => setFeel(feel === String(f.n) ? "" : String(f.n))} className={`flex flex-col items-center gap-1 rounded-xl border py-2 ${feel === String(f.n) ? "border-emerald-500 bg-emerald-500/20" : "border-zinc-800"}`}>
-                  <span className="text-3xl leading-none" aria-hidden>
-                    {f.face}
-                  </span>
-                  <span className={`text-xs ${feel === String(f.n) ? "text-emerald-300" : "text-zinc-500"}`}>{f.label}</span>
+                <button key={f.n} type="button" aria-pressed={feel === String(f.n)} aria-label={f.label} onClick={() => setFeel(feel === String(f.n) ? "" : String(f.n))} className={`flex flex-col items-center gap-1 rounded-xl border py-2 ${feel === String(f.n) ? "border-emerald-500 bg-emerald-500 text-ink" : "border-zinc-800 text-zinc-300"}`}>
+                  <FeelIcon name={f.icon} />
+                  <span className={`text-xs ${feel === String(f.n) ? "text-ink" : "text-zinc-500"}`}>{f.label}</span>
                 </button>
               ))}
             </div>
@@ -704,8 +709,8 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
           <span className="w-12" />
         </header>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <p className="text-sm uppercase tracking-widest text-amber-400">Paused</p>
-          <p className="mt-2 text-7xl font-semibold tabular-nums text-zinc-300">{fmt(elapsedSec)}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Paused</p>
+          <p className="mt-2 font-mono text-[72px] font-bold leading-none tabular-nums text-zinc-300">{fmt(elapsedSec)}</p>
           <p className="mt-4 text-sm text-zinc-500">The workout and rest timers are stopped.</p>
         </div>
         <button onClick={resume} className={`${btnPrimary} py-4 text-lg`}>
@@ -722,8 +727,8 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
       <main className="mx-auto flex h-[calc(100dvh-6.75rem-env(safe-area-inset-bottom))] min-h-[28rem] w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 pb-3 pt-6">
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-          <p className="text-sm uppercase tracking-widest text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
-          <p className={`mt-2 text-7xl font-semibold tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
+          <p className={`mt-2 font-mono text-[72px] font-bold leading-none tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
             {restLeft === 0 && !autoAdvance ? `+${fmt(overtimeSec)}` : fmt(restLeft)}
           </p>
           <p className="mt-4 text-zinc-400">
@@ -769,7 +774,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
         )}
         <div className="grid grid-cols-3 gap-3">
           <button onClick={goBack} className={btnGhost}>
-            ‹ Back
+            <span className="inline-flex items-center justify-center gap-1"><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />Back</span>
           </button>
           <button onClick={() => setRestEnd((e) => (e ?? Date.now()) + 15000)} className={btnGhost}>
             +15 s
@@ -797,12 +802,12 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto pt-3">
           <button type="button" onClick={() => setShowOverview((v) => !v)} aria-expanded={showOverview} className="text-left text-sm text-emerald-400">
-            Exercise {position} of {queue.length} · {step.exercise} {showOverview ? "▴" : "▾"}
+            Exercise {position} of {queue.length} · {step.exercise} {showOverview ? <ChevronUp size={16} strokeWidth={1.75} className="inline" aria-hidden="true" /> : <ChevronDown size={16} strokeWidth={1.75} className="inline" aria-hidden="true" />}
           </button>
           {showOverview && (
             <ul className="mt-2 divide-y divide-zinc-800 rounded-xl border border-zinc-800 text-sm">
               {queue.map((o) => (
-                <li key={o.name} className={`flex items-center justify-between gap-2 px-3 py-2 ${o.current ? "text-emerald-300" : o.finished ? "text-zinc-600" : "text-zinc-300"}`}>
+                <li key={o.name} className={`flex items-center justify-between gap-2 px-3 py-2 ${o.current ? "text-emerald-400" : o.finished ? "text-zinc-600" : "text-zinc-300"}`}>
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>
                   <span className="tabular-nums">
                     {o.done}/{o.total} sets
@@ -822,8 +827,8 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
               ))}
             </ul>
           )}
-          <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">{step.exercise}</h1>
-          <p className="mt-1 text-zinc-400">
+          <h1 className="display mt-2 text-[32px] font-bold leading-tight">{step.exercise}</h1>
+          <p className="num mt-1 text-lg text-zinc-300">
             Set {step.setNumber} of {step.totalSets} &middot; Target: {step.seconds ? `${step.seconds} s` : metres ? `${step.reps ?? "-"} m` : `${step.reps ?? "-"} reps`}
             {step.weight ? ` @ ${step.weight} lb${isDumbbell(step.exercise) ? " each" : ""}` : ""}
           </p>
@@ -841,18 +846,18 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
               +
             </button>
           </div>
-          {lastTime[step.exercise] && <p className="mt-1 text-sm text-emerald-400/80">Last time: {lastTime[step.exercise]}</p>}
+          {lastTime[step.exercise] && <p className="mt-1 text-sm text-zinc-300">Last time: {lastTime[step.exercise]}</p>}
           {adaptation && adaptation.mode !== "as_planned" && logs.length === 0 && <p className="mt-1 text-sm text-amber-400">{adaptation.headline}. {adaptation.reasons.join(" ")}</p>}
-          {suggested[step.exercise] && <p className="mt-1 text-sm text-sky-400/90">{deload ? "Deload: " : "Suggested: "}{suggested[step.exercise].text}</p>}
+          {suggested[step.exercise] && <p className="mt-1 text-sm text-zinc-400">{deload ? "Deload: " : "Suggested: "}{suggested[step.exercise].text}</p>}
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-sm text-zinc-400">
               {step.seconds ? "Seconds" : metres ? "Metres" : "Reps"}
-              <input value={reps} onChange={(e) => setReps(e.target.value)} type="number" inputMode="numeric" className={`${field} mt-1 !py-2 text-xl`} />
+              <input value={reps} onChange={(e) => setReps(e.target.value)} type="number" inputMode="numeric" className={`${field} num mt-1 !py-2 text-[32px] font-bold leading-tight`} />
             </label>
             <label className="text-sm text-zinc-400">
               {isDumbbell(step.exercise) ? "Weight per dumbbell (lb)" : "Weight (lb)"}
-              <input value={weight} onChange={(e) => setWeight(e.target.value)} type="number" inputMode="decimal" step="2.5" className={`${field} mt-1 !py-2 text-xl`} />
+              <input value={weight} onChange={(e) => setWeight(e.target.value)} type="number" inputMode="decimal" step="2.5" className={`${field} num mt-1 !py-2 text-[32px] font-bold leading-tight`} />
             </label>
             <input value={setNote} onChange={(e) => setSetNote(e.target.value)} type="text" maxLength={200} aria-label="Note (optional)" placeholder="Note (optional), e.g. seated, tempo" className={`${field} col-span-2 !py-2`} />
             {plates && (
@@ -873,7 +878,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
         </button>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <button onClick={goBack} disabled={stepIndex === 0} className={`${btnGhost} !px-1 !py-2.5 text-sm`}>
-            ‹ Back
+            <span className="inline-flex items-center justify-center gap-1"><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />Back</span>
           </button>
           <button onClick={() => reorder(step.exercise, "later")} disabled={stillToDo < 2} className={`${btnGhost} !px-1 !py-2.5 text-sm`}>
             Do later
@@ -907,7 +912,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
           Block {blockIndex + 1} of {blocks.length}
         </p>
         <div className="flex-1 pt-4">
-          <h1 className="text-3xl font-semibold tracking-tight">{b.name}</h1>
+          <h1 className="display text-[32px] font-bold">{b.name}</h1>
           {b.minutes ? <p className="mt-1 text-zinc-500">Target {b.minutes} min</p> : null}
           {targets[b.name] ? (
             <p className="mt-1 text-emerald-400/90">
@@ -919,7 +924,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
           <p className="mt-3 text-lg text-zinc-300">{b.detail}</p>
           <div className="mt-2"><BlockHelp name={b.name} detail={b.detail} /></div>
           <p
-            className={`mt-8 text-center text-7xl font-semibold tabular-nums ${b.minutes && blockSec > b.minutes * 60 ? "text-amber-400" : ""}`}
+            className={`mt-8 text-center font-mono text-[72px] font-bold leading-none tabular-nums ${b.minutes && blockSec > b.minutes * 60 ? "text-amber-400" : ""}`}
           >
             {fmt(blockSec)}
           </p>
@@ -930,7 +935,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
         </button>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button onClick={goBack} disabled={blockIndex === 0} className={btnGhost}>
-            ‹ Back
+            <span className="inline-flex items-center justify-center gap-1"><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />Back</span>
           </button>
           <button onClick={() => finishBlock(true)} className={btnGhost}>
             Skip block
@@ -946,7 +951,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
       <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} />
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {workout.description && <p className="mb-8 whitespace-pre-line text-zinc-400">{workout.description}</p>}
-        <p className="text-8xl font-semibold tabular-nums">{fmt(elapsedSec)}</p>
+        <p className="font-mono text-[72px] font-bold leading-none tabular-nums">{fmt(elapsedSec)}</p>
         {workout.sport === "strength" && (
           <button onClick={() => setAdding(true)} className={`${btnGhost} mt-8 px-6`}>
             Add exercise

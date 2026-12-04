@@ -1,27 +1,149 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. See DESIGN.md.
+ * Components use the Tailwind names (zinc-*, emerald-*); these variables decide what they mean in each scheme.
+ */
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  color-scheme: dark;
+  --ink: #101214;
+  --volt: #c6f135;
+  --orange: #ff5a1f;
+
+  /* Neutral scale, dark */
+  --n-50: #f5f6f7;
+  --n-100: #eceef0;
+  --n-200: #dfe2e5;
+  --n-300: #c3c8cd;
+  --n-400: #9aa1a9;
+  --n-500: #7a828b;
+  --n-600: #4b525a;
+  --n-700: #343a40;
+  --n-800: #23272b;
+  --n-900: #16191c;
+  --n-950: #101214;
+
+  /* Volt scale, dark: text accents are volt itself */
+  --v-100: #eefbb8;
+  --v-200: #e2f78a;
+  --v-300: #d4f35c;
+  --v-400: #c6f135;
+  --v-500: #c6f135;
+  --v-600: #b4dc2e;
+  --v-700: #8fb024;
+  --v-800: #4b5f12;
+  --v-900: #2f3c0b;
+  --v-950: #1b2406;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --n-50: #101214;
+    --n-100: #1a1a17;
+    --n-200: #2a2a26;
+    --n-300: #3f3f39;
+    --n-400: #5a5a53;
+    --n-500: #77776f;
+    --n-600: #a9a9a0;
+    --n-700: #cfcfc6;
+    --n-800: #e2e2da;
+    --n-900: #f1f1ec;
+    --n-950: #fafaf7;
+
+    /* Volt as text must be dark enough to read on off-white; fills stay volt */
+    --v-100: #26330a;
+    --v-200: #34440b;
+    --v-300: #435a0a;
+    --v-400: #566f00;
+    --v-500: #c6f135;
+    --v-600: #b4dc2e;
+    --v-700: #8fb024;
+    --v-800: #cfe58a;
+    --v-900: #e3f1b0;
+    --v-950: #f0f8d2;
+  }
+}
+
+@theme {
+  --color-zinc-50: var(--n-50);
+  --color-zinc-100: var(--n-100);
+  --color-zinc-200: var(--n-200);
+  --color-zinc-300: var(--n-300);
+  --color-zinc-400: var(--n-400);
+  --color-zinc-500: var(--n-500);
+  --color-zinc-600: var(--n-600);
+  --color-zinc-700: var(--n-700);
+  --color-zinc-800: var(--n-800);
+  --color-zinc-900: var(--n-900);
+  --color-zinc-950: var(--n-950);
+
+  --color-emerald-100: var(--v-100);
+  --color-emerald-200: var(--v-200);
+  --color-emerald-300: var(--v-300);
+  --color-emerald-400: var(--v-400);
+  --color-emerald-500: var(--v-500);
+  --color-emerald-600: var(--v-600);
+  --color-emerald-700: var(--v-700);
+  --color-emerald-800: var(--v-800);
+  --color-emerald-900: var(--v-900);
+  --color-emerald-950: var(--v-950);
+
+  --color-ink: #101214;
+  --color-volt: #c6f135;
+  --color-signal: #ff5a1f;
+
+  /* Shape: 10px cards, 8px controls */
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+
+  /* No shadows: elevation is a hairline */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+
+  /* Type scale: 12, 14, 16, 20, 24, 32, 40 (display). Anything else snaps to it. */
+  --text-lg: 1rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 2.5rem;
+  --text-6xl: 2.5rem;
+
+  --font-display: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--n-950);
+  color: var(--n-100);
+  font-family: var(--font-sans);
+  font-size: 16px;
 }
+
+/* Headings and numerals: Archivo, tabular, tight. */
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+.display, .num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum" 1;
+}
+input, select, textarea { font-variant-numeric: tabular-nums; color: var(--n-100); }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--volt); }
 
 /* Keep the floating bottom nav from covering what the page scrolls or focuses to. */
 html {
   scroll-padding-bottom: 8rem;
 }
+
 
 /* "Added" confirmation on the + buttons: sparkles fly out and the check pops. */
 @keyframes added-star {

@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { syncAndImport } from "@/app/(app)/garmin-actions";
@@ -10,14 +11,14 @@ export function GarminSyncCard({ connected, last, tz, from }: { connected: boole
     return (
       <Link href="/connect" className="mt-4 flex items-center justify-between rounded-2xl border border-zinc-800 px-4 py-3 text-sm active:bg-zinc-900">
         <span className="text-zinc-300">Connect Garmin to sync workouts and recovery</span>
-        <span aria-hidden="true" className="text-zinc-500">&rsaquo;</span>
+        <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0 text-zinc-500" />
       </Link>
     );
   }
   const ok = last?.status === "success";
   const when = last ? formatSynced(last.finished_at ?? last.started_at, tz) : null;
   return (
-    <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
+    <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 px-4 py-3">
       <div className="min-w-0">
         <p className="text-sm font-medium">Garmin</p>
         <p className={`truncate text-xs ${last && !ok ? "text-amber-400" : "text-zinc-500"}`}>

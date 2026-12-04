@@ -30,7 +30,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
-            className={`pointer-events-auto rounded-xl border px-4 py-2.5 text-sm shadow-lg ${t.kind === "error" ? "border-red-900 bg-red-950 text-red-200" : "border-emerald-800 bg-emerald-950 text-emerald-200"}`}
+            className={`pointer-events-auto rounded-xl border px-4 py-2.5 text-sm ${t.kind === "error" ? "border-red-900 bg-red-950 text-red-200" : "border-zinc-700 bg-zinc-900 text-zinc-100"}`}
           >
             {t.message}
           </div>

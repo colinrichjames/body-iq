@@ -6,7 +6,7 @@ export function CheckedBadge({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Numbers check out" className={`inline-block shrink-0 align-[-3px] text-emerald-400 ${className}`}>
       <title>Calories match the protein, carbs and fat</title>
       <path d="M12 2.5 4.5 5.5v5.7c0 4.6 3 8.4 7.5 10.3 4.5-1.9 7.5-5.7 7.5-10.3V5.5L12 2.5Z" fill="currentColor" />
-      <path d="m8.6 12.2 2.4 2.4 4.5-4.7" fill="none" stroke="#09090b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m8.6 12.2 2.4 2.4 4.5-4.7" fill="none" stroke="#101214" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

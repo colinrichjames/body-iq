@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { betaCoachOn } from "@/lib/beta";
 import { newestScanFirst } from "@/lib/scan-order";
 import Link from "next/link";
@@ -30,7 +31,7 @@ function Row({ href, title, detail }: { href: string; title: string; detail?: st
         <span className="block font-medium">{title}</span>
         {detail && <span className="block truncate text-xs text-zinc-500">{detail}</span>}
       </span>
-      <span aria-hidden="true" className="text-zinc-500">&rsaquo;</span>
+      <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0 text-zinc-500" />
     </Link>
   );
 }
@@ -99,7 +100,7 @@ export default async function ProfilePage() {
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
 
-      <section className="mt-5 flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="mt-5 flex items-center gap-4 rounded-2xl border border-zinc-800 p-4">
         <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xl font-semibold text-emerald-300">
           {name.slice(0, 1).toUpperCase()}
         </span>
@@ -116,12 +117,12 @@ export default async function ProfilePage() {
       {scanNudge && (
         <Link href={scanNudge.href} className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-sm">
           <span className="text-amber-200">{scanNudge.text}</span>
-          <span className="shrink-0 font-medium text-amber-400">{scanNudge.action} &rsaquo;</span>
+          <span className="shrink-0 font-medium text-amber-400">{scanNudge.action} <ChevronRight aria-hidden="true" size={16} strokeWidth={1.75} className="inline" /></span>
         </Link>
       )}
       <div className="mt-4"><LatestScanCard latest={scan} previous={prevScan} /></div>
 
-      <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40">
+      <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800">
         <li><Row href="/guide" title="Exercise guide" detail="How to do each movement, with demos" /></li>
         <li><Row href="/races" title="Races" detail={raceDetail} /></li>
         <li><Row href="/scans" title="Body" detail={scanSummary} /></li>

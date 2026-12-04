@@ -349,7 +349,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           <p className="mt-1 text-zinc-400">
             {w.actual_duration_min ? `${w.actual_duration_min} min` : ""}
             {w.rpe ? ` · Difficulty ${w.rpe}/10` : ""}
-            {feelOf(w.feel) ? ` · Felt ${feelOf(w.feel)!.label.toLowerCase()} ${feelOf(w.feel)!.face}` : ""}
+            {feelOf(w.feel) ? ` · Felt ${feelOf(w.feel)!.label.toLowerCase()}` : ""}
           </p>
           {(w.actual_distance_km || w.avg_hr || w.avg_power) && (
             <p className="mt-1 text-zinc-400">

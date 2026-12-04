@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Settings } from "lucide-react";
 
 /** The Body IQ barbell mark, the same shape as the app icon. */
 function Mark() {
@@ -16,21 +17,18 @@ function Mark() {
 /** Branded top bar for Home: mark, wordmark and tagline on the left, settings on the right. */
 export function AppHeader() {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-zinc-900 pb-4">
+    <header className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-4">
       <Link href="/dashboard" aria-label="Body IQ home" className="flex min-w-0 items-center gap-3">
         <Mark />
         <span className="min-w-0">
-          <span className="block text-2xl font-extrabold italic leading-none tracking-tight">
+          <span className="block display text-2xl font-extrabold leading-none">
             BODY <span className="text-emerald-400">IQ</span>
           </span>
-          <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.3em] text-zinc-500">Train · Fuel · Recover</span>
+          <span className="mt-1 block text-xs font-medium text-zinc-500">Train · Fuel · Recover</span>
         </span>
       </Link>
-      <Link href="/settings" aria-label="Settings" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 active:bg-zinc-800">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
-        </svg>
+      <Link href="/settings" aria-label="Settings" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-800 text-zinc-300 active:bg-zinc-900">
+        <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
       </Link>
     </header>
   );

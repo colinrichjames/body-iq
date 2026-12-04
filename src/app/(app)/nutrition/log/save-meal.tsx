@@ -37,7 +37,7 @@ export function SaveMeal({ day, meal }: { day: string; meal: string }) {
     <div className="mt-2 w-full normal-case tracking-normal">
       <div className="flex gap-2">
         <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Meal name" placeholder="Name this meal" className={field} />
-        <button type="button" onClick={() => void save()} disabled={busy} className="shrink-0 rounded-xl bg-emerald-500 px-4 text-sm font-medium text-zinc-950">
+        <button type="button" onClick={() => void save()} disabled={busy} className="shrink-0 rounded-xl bg-emerald-500 px-4 text-sm font-medium text-ink">
           {busy ? "..." : "Save"}
         </button>
       </div>

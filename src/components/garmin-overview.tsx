@@ -1,9 +1,17 @@
+import { Bike, Check, Dumbbell, Footprints, Mountain, PersonStanding, Waves, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { formatDistance, formatDuration, KIND_ICON, kindOf, paceOrSpeed, plural, stepWeek, STEP_GOAL, todaysActivities, weekTotals, type Act, type Units } from "@/lib/garmin-summary";
+import { formatDistance, formatDuration, kindOf, paceOrSpeed, plural, stepWeek, STEP_GOAL, todaysActivities, weekTotals, type Act, type Units } from "@/lib/garmin-summary";
 import type { DailyHealth } from "@/lib/types";
 
-const tile = "rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4";
+const KIND_ICONS: Record<string, LucideIcon> = { Walk: Footprints, Run: PersonStanding, Ride: Bike, Swim: Waves, Hike: Mountain, Workout: Dumbbell };
+/** Lucide icon for an activity kind. */
+function KindIcon({ kind }: { kind: string }) {
+  const I = KIND_ICONS[kind] ?? Dumbbell;
+  return <I size={16} strokeWidth={1.75} aria-hidden="true" />;
+}
+
+const tile = "rounded-2xl border border-zinc-800 p-4";
 
 function Ring({ value, goal }: { value: number; goal: number }) {
   const r = 44;
@@ -12,8 +20,8 @@ function Ring({ value, goal }: { value: number; goal: number }) {
   return (
     <svg viewBox="0 0 100 100" className="mx-auto h-28 w-28" role="img" aria-label={`${value.toLocaleString("en-US")} of ${goal.toLocaleString("en-US")} steps`}>
       <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" className="text-zinc-800" />
-      <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 50 50)" className="text-sky-400" />
-      <text x="50" y="55" textAnchor="middle" className="fill-zinc-100 text-[18px] font-semibold">
+      <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 50 50)" className="text-signal" />
+      <text x="50" y="55" textAnchor="middle" className="fill-zinc-100 text-xl font-semibold">
         {value.toLocaleString("en-US")}
       </text>
     </svg>
@@ -54,7 +62,7 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
                     <li key={d.day} className={`flex flex-col items-center gap-0.5 ${d.isToday ? "font-bold text-zinc-100" : "text-zinc-500"}`}>
                       <span>{d.letter}</span>
                       <span aria-label={d.met ? "goal met" : "goal not met"} className={d.met ? "text-emerald-400" : "text-transparent"}>
-                        ✓
+                        <Check size={14} strokeWidth={2.5} aria-hidden="true" />
                       </span>
                     </li>
                   ))}
@@ -105,11 +113,11 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
       {week.length > 0 && (
         <section className="mt-6" aria-label="Last 7 days">
           <h2 className="text-lg font-semibold">Last 7 Days</h2>
-          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40">
+          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800">
             {week.map((w) => (
               <li key={w.kind} className="flex items-center gap-4 px-4 py-4">
                 <span aria-hidden="true" className="w-8 text-center text-2xl">
-                  {KIND_ICON[w.kind]}
+                  <KindIcon kind={w.kind} />
                 </span>
                 <span className="flex-1 font-medium">
                   {w.count} {plural(w.kind, w.count)}
@@ -136,7 +144,7 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
                   <p className="text-sm text-zinc-400">{a.title?.trim() || kind}</p>
                   <div className="mt-2 flex items-center gap-4">
                     <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-2xl">
-                      {KIND_ICON[kind]}
+                      <KindIcon kind={kind} />
                     </span>
                     <div>
                       <p className="text-2xl font-semibold tabular-nums">{dist ?? formatDuration(a.duration_sec)}</p>

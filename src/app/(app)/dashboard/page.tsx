@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { betaCoachOn } from "@/lib/beta";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -105,12 +106,12 @@ export default async function DashboardPage() {
       />
 
       {betaCoach && proactive && (
-        <Link href="/coach" className="mt-4 flex items-center justify-between rounded-2xl border border-emerald-900 bg-zinc-900/60 px-4 py-3 active:bg-zinc-800">
+        <Link href="/coach" className="mt-4 flex items-center justify-between rounded-2xl border border-emerald-900 px-4 py-3 active:bg-zinc-800">
           <span>
             <span className="block font-medium">Coach has a note for you</span>
             <span className="block text-xs text-zinc-400">{proactive.reply.text}</span>
           </span>
-          <span aria-hidden className="text-zinc-500">&rsaquo;</span>
+          <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0 text-zinc-500" />
         </Link>
       )}
 
@@ -131,7 +132,7 @@ export default async function DashboardPage() {
               placeholder="you@example.com"
               className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-base outline-none placeholder:text-zinc-600 focus:border-emerald-500"
             />
-            <button type="submit" className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 font-medium text-zinc-950 active:bg-emerald-400">
+            <button type="submit" className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 font-medium text-ink active:bg-emerald-400">
               Save
             </button>
           </form>
@@ -149,7 +150,7 @@ export default async function DashboardPage() {
           <p className="mt-1 text-zinc-300">&quot;{swapNeeded.title}&quot; can move to the next day without a hard session.</p>
           <form action={swapHardSession} className="mt-3">
             <input type="hidden" name="id" value={swapNeeded.id} />
-            <button type="submit" className="rounded-xl bg-amber-400 px-4 py-2 font-medium text-zinc-950 active:bg-amber-300">
+            <button type="submit" className="rounded-xl bg-amber-400 px-4 py-2 font-medium text-ink active:bg-amber-300">
               Move it
             </button>
           </form>
@@ -161,7 +162,7 @@ export default async function DashboardPage() {
           {reminders.map((r) => (
             <Link key={r.key} href={r.href} className="flex items-center justify-between gap-3 rounded-2xl border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-sm">
               <span className="text-amber-200">{r.text}</span>
-              <span className="shrink-0 font-medium text-amber-400">{r.action} &rsaquo;</span>
+              <span className="shrink-0 font-medium text-amber-400">{r.action} <ChevronRight aria-hidden="true" size={16} strokeWidth={1.75} className="inline" /></span>
             </Link>
           ))}
         </section>

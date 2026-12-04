@@ -633,7 +633,7 @@ function SavedDetail({ saved, meal, saving, onBack, onEdit, onLog, onDelete, onR
           <li key={`${it.name}-${i}`} className="overflow-hidden rounded-2xl bg-zinc-900/70">
             <SwipeRow
               action={
-                <button type="button" onClick={() => onRemoveFood(i)} aria-label={`Remove ${it.name} from ${saved.name}`} className="flex w-full items-center justify-center rounded-2xl bg-[#c0392b] text-white shadow-md shadow-black/30 active:bg-[#a93226]">
+                <button type="button" onClick={() => onRemoveFood(i)} aria-label={`Remove ${it.name} from ${saved.name}`} className="flex w-full items-center justify-center rounded-lg bg-red-700 text-white active:bg-red-800">
                   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
                   </svg>

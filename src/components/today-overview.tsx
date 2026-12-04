@@ -1,10 +1,11 @@
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { formatDay } from "@/lib/dates";
 import { sessionOverview, splitTitle } from "@/lib/session-overview";
 import type { Workout } from "@/lib/types";
 import { btnGhost, btnPrimary } from "./ui";
 
-const LEVEL_STYLE = { Easy: "text-emerald-400 border-emerald-800", Moderate: "text-amber-300 border-amber-800", Hard: "text-red-300 border-red-900" } as const;
+const LEVEL_STYLE = { Easy: "text-zinc-300 border-zinc-700", Moderate: "text-zinc-100 border-zinc-500", Hard: "text-zinc-950 border-zinc-100 bg-zinc-100" } as const;
 
 export type FoodSummary = {
   calories: number;
@@ -23,13 +24,13 @@ export type FoodSummary = {
 export function TodayOverview({ today, todays, tomorrow, food }: { today: string; todays: Workout[]; tomorrow: Workout[]; food?: FoodSummary }) {
   const sessions = [...todays].sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed"));
   return (
-    <section aria-label="Today's overview" className="mt-6">
+    <section aria-label="Today's overview" className="mt-8">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Today&apos;s Overview</h2>
+        <h2 className="text-lg font-semibold">Today</h2>
         <span className="text-sm text-zinc-500">{formatDay(today)}</span>
       </div>
-      <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Training" data-testid="today-training">
-        <h3 className="text-sm text-zinc-400">Training</h3>
+      <article className="mt-3 border-t border-zinc-800 pt-4" aria-label="Training" data-testid="today-training">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Train</h3>
         {sessions.length === 0 ? (
           <div className="mt-2">
             <p className="text-zinc-200">Nothing planned today. Rest day, or add a workout.</p>
@@ -60,19 +61,19 @@ function SessionItem({ w }: { w: Workout }) {
     <div className="py-4 first:pt-0 last:pb-0" data-testid="today-session">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-emerald-400">{type}</p>
-          <Link href={`/workouts/${w.id}`} className={`mt-0.5 block text-lg font-semibold tracking-tight ${done || skipped ? "text-zinc-400" : ""}`}>
-            {done && <span aria-label="Done" className="mr-1 text-emerald-400">✓</span>}
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{type}</p>
+          <Link href={`/workouts/${w.id}`} className={`display mt-1 block text-2xl font-bold ${done || skipped ? "text-zinc-400" : ""}`}>
+            {done && <Check aria-label="Done" size={14} strokeWidth={2.5} className="mr-1 inline text-emerald-400" />}
             {name}
           </Link>
         </div>
         {!done && !skipped && <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${LEVEL_STYLE[o.level]}`}>{o.level}</span>}
-        {done && <span className="shrink-0 text-sm text-emerald-400">Done</span>}
+        {done && <span className="shrink-0 text-sm text-zinc-300">Done</span>}
         {skipped && <span className="shrink-0 text-sm text-zinc-500">Skipped</span>}
-        {w.status === "in_progress" && <span className="shrink-0 text-sm text-amber-400">In progress</span>}
+        {w.status === "in_progress" && <span className="shrink-0 text-sm text-zinc-100">In progress</span>}
       </div>
 
-      {o.facts.length > 0 && <p className="mt-2 text-sm text-zinc-300">{o.facts.join(" · ")}</p>}
+      {o.facts.length > 0 && <p className="num mt-2 text-sm text-zinc-300">{o.facts.join(" · ")}</p>}
       {o.pace && <p className="mt-0.5 text-sm text-zinc-400">{o.pace}</p>}
       {!done && !skipped && o.blurb && <p className="mt-2 text-sm text-zinc-400">{o.blurb}</p>}
       {!done && !skipped && o.lines.length > 0 && (
@@ -104,20 +105,35 @@ function SessionItem({ w }: { w: Workout }) {
 
 function FoodCard({ food }: { food: FoodSummary }) {
   const t = food.targets;
+  const macros = [
+    { label: "Protein", v: food.protein, t: t.protein },
+    { label: "Carbs", v: food.carbs, t: t.carbs },
+    { label: "Fat", v: food.fat, t: t.fat },
+  ];
   return (
-    <article className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5" aria-label="Fuel" data-testid="today-food">
+    <article className="mt-6 border-t border-zinc-800 pt-4" aria-label="Fuel" data-testid="today-food">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm text-zinc-400">Fuel</h3>
-        <span className="text-xs text-emerald-400">{food.label}</span>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Fuel</h3>
+        <span className="text-xs text-zinc-500">{food.label}</span>
       </div>
       {food.calories > 0 ? (
-        <p className="mt-2 tabular-nums">
-          <span className="text-2xl font-semibold">{food.calories}</span>
-          <span className="text-zinc-500"> / {t.calories ?? "--"} cal</span>
-          <span className="ml-3 text-sm text-zinc-400">
-            {food.protein}/{t.protein ?? "--"}g protein &middot; {food.carbs}/{t.carbs ?? "--"}g carbs &middot; {food.fat}/{t.fat ?? "--"}g fat
-          </span>
-        </p>
+        <div className="mt-2">
+          <p className="num flex items-baseline gap-2">
+            <span className="display text-[40px] font-bold leading-none">{food.calories}</span>
+            <span className="text-sm text-zinc-500">/ {t.calories ?? "--"} cal</span>
+          </p>
+          <dl className="mt-4 grid grid-cols-3 divide-x divide-zinc-800 border-y border-zinc-800">
+            {macros.map((m) => (
+              <div key={m.label} className="px-3 py-3 first:pl-0">
+                <dt className="text-xs text-zinc-500">{m.label}</dt>
+                <dd className="num mt-1 text-xl font-bold">
+                  {m.v}
+                  <span className="text-sm font-normal text-zinc-500"> / {m.t ?? "--"} g</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       ) : (
         <p className="mt-2 text-sm text-zinc-500">Nothing logged yet. Target {t.calories ? `${t.calories} cal` : "not set"}.</p>
       )}

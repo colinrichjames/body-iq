@@ -51,7 +51,7 @@ export function useDragMove(onDrop: (id: string, day: string) => void) {
 
   const ghost = drag ? (
     <div
-      className="pointer-events-none fixed z-50 max-w-48 truncate rounded-lg border border-emerald-500 bg-zinc-900 px-3 py-2 text-sm shadow-lg"
+      className="pointer-events-none fixed z-50 max-w-48 truncate rounded-lg border border-emerald-500 bg-zinc-900 px-3 py-2 text-sm"
       style={{ left: drag.x + 12, top: drag.y - 20 }}
     >
       {drag.label}

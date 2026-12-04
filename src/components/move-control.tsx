@@ -39,7 +39,7 @@ export function MoveControl({ title, current, onMove }: { title: string; current
           setOpen(false);
           onMove(day);
         }}
-        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-zinc-950 disabled:opacity-40"
+        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-ink disabled:opacity-40"
       >
         Move
       </button>

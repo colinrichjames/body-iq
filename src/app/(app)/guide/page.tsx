@@ -30,7 +30,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
             <h2 className="text-sm font-medium uppercase tracking-widest text-emerald-400">{cat}</h2>
             <ul className="mt-2 space-y-2">
               {list.map((g) => (
-                <li key={g.id} className="rounded-xl border border-zinc-800 bg-zinc-900/40">
+                <li key={g.id} className="rounded-xl border border-zinc-800">
                   <details open={shown.length === 1}>
                     <summary className="cursor-pointer select-none px-3 py-3">
                       <span className="font-medium">{g.name}</span>

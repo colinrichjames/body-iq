@@ -1,3 +1,4 @@
+import { Check, Flag } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -12,8 +13,8 @@ import { btnPrimary, card, field } from "@/components/ui";
 import type { Race } from "@/lib/types";
 import { regeneratePlan, savePlanPrefs } from "../../actions";
 
-const PHASE_BG: Record<Phase, string> = { base: "bg-sky-500", build: "bg-emerald-500", peak: "bg-amber-400", taper: "bg-violet-400" };
-const PHASE_TEXT: Record<Phase, string> = { base: "text-sky-300", build: "text-emerald-300", peak: "text-amber-300", taper: "text-violet-300" };
+const PHASE_BG: Record<Phase, string> = { base: "bg-zinc-600", build: "bg-emerald-500", peak: "bg-signal", taper: "bg-zinc-400" };
+const PHASE_TEXT: Record<Phase, string> = { base: "text-zinc-400", build: "text-emerald-400", peak: "text-signal", taper: "text-zinc-300" };
 
 type Row = { id: string; workout_date: string; title: string; sport: string; planned_duration_min: number | null; status: string; created_at: string };
 
@@ -61,8 +62,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             <div className="flex gap-0.5" role="img" aria-label={`Timeline: ${counts.map(([p, n]) => `${n} weeks ${p}`).join(", ")}`}>
               {table.map((w) => (
                 <div key={w.weekStart} className="relative flex-1">
-                  <div className={`h-8 rounded-sm ${PHASE_BG[w.phase]} ${w.index - 1 === currentIdx ? "ring-2 ring-white" : ""} ${w.note?.startsWith("Recovery") || w.note?.startsWith("Race this") ? "opacity-60" : ""}`} />
-                  {w.others.length > 0 && <span aria-hidden="true" className="absolute -top-2 left-1/2 -translate-x-1/2 text-[10px]">🏁</span>}
+                  <div className={`h-8 rounded-sm ${PHASE_BG[w.phase]} ${w.index - 1 === currentIdx ? "ring-2 ring-zinc-100" : ""} ${w.note?.startsWith("Recovery") || w.note?.startsWith("Race this") ? "opacity-60" : ""}`} />
+                  {w.others.length > 0 && <Flag aria-hidden="true" size={12} strokeWidth={1.75} className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-zinc-300" />}
                 </div>
               ))}
             </div>
@@ -73,7 +74,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                   {PHASE_INFO[p].label}
                 </li>
               ))}
-              {table.some((w) => w.others.length) && <li>🏁 Another race</li>}
+              {table.some((w) => w.others.length) && <li className="flex items-center gap-1"><Flag size={12} strokeWidth={1.75} aria-hidden="true" /> Another race</li>}
             </ul>
             {currentIdx >= 0 && <p className="mt-2 text-xs text-zinc-500">You are in week {currentIdx + 1} (outlined).</p>}
           </section>
@@ -140,7 +141,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           <ul className="mt-2 space-y-2">
             {table.map((w) => (
               <li key={w.weekStart}>
-                <details open={w.index - 1 === currentIdx || w.index - 1 === currentIdx + 1} className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
+                <details open={w.index - 1 === currentIdx || w.index - 1 === currentIdx + 1} className="rounded-2xl border border-zinc-800">
                   <summary className="cursor-pointer list-none px-4 py-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-medium">
@@ -163,7 +164,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                         <Link href={`/workouts/${s.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                           <span className="min-w-0">
                             <span className="block text-xs text-zinc-500">{formatDay(s.date, { weekday: true })}</span>
-                            <span className={`block truncate ${s.status === "completed" ? "text-zinc-400" : ""}`}>{s.status === "completed" && <span aria-label="Done" className="mr-1 text-emerald-400">✓</span>}{s.title}</span>
+                            <span className={`block truncate ${s.status === "completed" ? "text-zinc-400" : ""}`}>{s.status === "completed" && <Check aria-label="Done" size={14} strokeWidth={2.5} className="mr-1 inline text-emerald-400" />}{s.title}</span>
                           </span>
                           <span className="shrink-0 text-xs tabular-nums text-zinc-500">{s.status === "completed" ? "Done" : s.minutes ? `${s.minutes} min` : ""}</span>
                         </Link>

@@ -22,7 +22,7 @@ export function CoachFab({ persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT
         <Link
           href={id ? `/coach?w=${id}` : "/coach"}
           aria-label={`Ask ${persona.name}`}
-          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 ring-2 ring-emerald-500 text-zinc-950 shadow-lg shadow-black/60 active:bg-zinc-800"
+          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 ring-2 ring-emerald-500 text-ink active:bg-zinc-800"
         >
           <CoachAvatar name={persona.name} avatar={persona.avatar} size={34} />
         </Link>

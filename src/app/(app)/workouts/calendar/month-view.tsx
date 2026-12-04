@@ -91,8 +91,8 @@ export function MonthView({
                   />
                 ))}
               </span>
-              {raceDays[c] && <span className="mt-0.5 text-[10px] leading-none text-amber-400">race</span>}
-              {doubled.has(c) && <span className="mt-0.5 text-[10px] leading-none text-amber-300" title="More than one session">x2</span>}
+              {raceDays[c] && <span className="mt-0.5 text-xs leading-none text-amber-400">race</span>}
+              {doubled.has(c) && <span className="mt-0.5 text-xs leading-none text-amber-300" title="More than one session">x2</span>}
             </Link>
           );
         })}
@@ -121,7 +121,7 @@ export function MonthView({
                       <span className="flex min-w-0 items-center gap-2">
                         <span className={`h-2 w-2 shrink-0 rounded-full ${SPORT_DOT[w.sport] ?? "bg-zinc-500"}`} />
                         <span className="truncate">{w.title}</span>
-                        <span title={w.plan ?? "Added by you"} className="shrink-0 rounded-full border border-zinc-700 px-1.5 text-[10px] text-zinc-400">{w.plan ? "Plan" : "Yours"}</span>
+                        <span title={w.plan ?? "Added by you"} className="shrink-0 rounded-full border border-zinc-700 px-1.5 text-xs text-zinc-400">{w.plan ? "Plan" : "Yours"}</span>
                       </span>
                       <StatusBadge status={w.status} overdue={sel < today} />
                     </Link>

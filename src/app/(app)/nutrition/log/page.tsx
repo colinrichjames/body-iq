@@ -123,9 +123,9 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
         <section className={`${card} mt-4`}>
           <h2 className="text-sm text-zinc-400">Where your calories come from</h2>
           <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-zinc-800" role="img" aria-label={`Protein ${split.p} percent, carbs ${split.c} percent, fat ${split.f} percent`}>
-            <div className="bg-emerald-400" style={{ width: `${split.p}%` }} />
-            <div className="bg-sky-400" style={{ width: `${split.c}%` }} />
-            <div className="bg-amber-400" style={{ width: `${split.f}%` }} />
+            <div className="bg-emerald-500" style={{ width: `${split.p}%` }} />
+            <div className="bg-zinc-300" style={{ width: `${split.c}%` }} />
+            <div className="bg-zinc-500" style={{ width: `${split.f}%` }} />
           </div>
           <div className="mt-3 grid grid-cols-3 text-center text-sm">
             {[
@@ -172,7 +172,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-label="Water today" aria-valuemin={0} aria-valuemax={waterTarget} aria-valuenow={waterMl}>
-          <div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, Math.round((waterMl / waterTarget) * 100))}%` }} />
+          <div className="h-full rounded-full bg-zinc-300" style={{ width: `${Math.min(100, Math.round((waterMl / waterTarget) * 100))}%` }} />
         </div>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {[-250, 250, 500, 750].map((ml) => (
@@ -191,7 +191,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
         </p>
       </section>
 
-      <Link href={`/nutrition/add${day === today ? "" : `?d=${day}`}`} className="mt-5 block rounded-xl bg-emerald-500 px-4 py-3 text-center font-medium text-zinc-950 active:bg-emerald-400">
+      <Link href={`/nutrition/add${day === today ? "" : `?d=${day}`}`} className="mt-5 block rounded-xl bg-emerald-500 px-4 py-3 text-center font-medium text-ink active:bg-emerald-400">
         Add food
       </Link>
 
@@ -264,7 +264,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
         ) : (
           <form action={finishDay} className="mt-3">
             <input type="hidden" name="day" value={day} />
-            <SubmitButton pendingText="Finishing..." disabled={list.length === 0} className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-medium text-zinc-950 active:bg-emerald-400 disabled:opacity-40">
+            <SubmitButton pendingText="Finishing..." disabled={list.length === 0} className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-medium text-ink active:bg-emerald-400 disabled:opacity-40">
               Finish day
             </SubmitButton>
             {list.length === 0 && <p className="mt-2 text-xs text-zinc-500">Log a food first.</p>}
