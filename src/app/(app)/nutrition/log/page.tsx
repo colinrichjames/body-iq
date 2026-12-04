@@ -1,4 +1,5 @@
 import { newestScanFirst } from "@/lib/scan-order";
+import { SubmitButton } from "@/components/submit-button";
 import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -177,9 +178,9 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
             <form key={ml} action={addWater}>
               <input type="hidden" name="day" value={day} />
               <input type="hidden" name="ml" value={ml} />
-              <button type="submit" disabled={ml < 0 && waterMl === 0} className="w-full rounded-lg border border-zinc-700 py-2 text-sm text-zinc-200 active:bg-zinc-800 disabled:opacity-30" aria-label={ml < 0 ? "Remove 250 millilitres" : `Add ${ml} millilitres`}>
+              <SubmitButton pendingText="" disabled={ml < 0 && waterMl === 0} className="w-full rounded-lg border border-zinc-700 py-2 text-sm text-zinc-200 active:bg-zinc-800 disabled:opacity-30" ariaLabel={ml < 0 ? "Remove 250 millilitres" : `Add ${ml} millilitres`}>
                 {ml < 0 ? "-250" : `+${ml}`}
-              </button>
+              </SubmitButton>
             </form>
           ))}
         </div>
@@ -254,16 +255,16 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
           <form action={reopenDay} className="mt-3">
             <input type="hidden" name="day" value={day} />
             <p className="text-sm text-emerald-400">This day is finished.</p>
-            <button type="submit" className="mt-2 text-xs text-zinc-500 underline">
+            <SubmitButton pendingText="Reopening..." className="mt-2 text-xs text-zinc-500 underline">
               Reopen it
-            </button>
+            </SubmitButton>
           </form>
         ) : (
           <form action={finishDay} className="mt-3">
             <input type="hidden" name="day" value={day} />
-            <button type="submit" disabled={list.length === 0} className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-medium text-zinc-950 active:bg-emerald-400 disabled:opacity-40">
+            <SubmitButton pendingText="Finishing..." disabled={list.length === 0} className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-medium text-zinc-950 active:bg-emerald-400 disabled:opacity-40">
               Finish day
-            </button>
+            </SubmitButton>
             {list.length === 0 && <p className="mt-2 text-xs text-zinc-500">Log a food first.</p>}
           </form>
         )}

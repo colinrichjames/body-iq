@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import type { ReactNode } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { DIARY_MEALS, fillPct, mealSummary, sundayWeek, type DiaryMeal } from "@/lib/diary";
@@ -184,10 +185,10 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
                 <form action={logYesterdayMeal} className="mt-2 border-t border-zinc-800 pt-2">
                   <input type="hidden" name="day" value={day} />
                   <input type="hidden" name="meal" value={m.key} />
-                  <button type="submit" className="block w-full text-left active:opacity-70">
+                  <SubmitButton pendingText="Adding..." className="block w-full text-left active:opacity-70">
                     <span className="block text-sm font-semibold">Log yesterday&apos;s {m.label.toLowerCase()} again</span>
                     <span className="block truncate text-sm text-zinc-500">{mealSummary(prev)}</span>
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
             </MealCard>

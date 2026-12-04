@@ -3,14 +3,14 @@
 import { useFormStatus } from "react-dom";
 
 /** Submit button that disables itself and shows a spinner while its form action runs. */
-export function SubmitButton({ children, className, pendingText }: { children: React.ReactNode; className?: string; pendingText?: string }) {
+export function SubmitButton({ children, className, pendingText, disabled, ariaLabel }: { children: React.ReactNode; className?: string; pendingText?: string; disabled?: boolean; ariaLabel?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={`${className ?? ""} disabled:opacity-60`}>
+    <button type="submit" disabled={pending || disabled} aria-busy={pending} aria-label={ariaLabel} className={`${className ?? ""} disabled:opacity-60`}>
       {pending ? (
         <span className="inline-flex items-center justify-center gap-2">
           <Spinner />
-          {pendingText ?? "Saving..."}
+          {pendingText === "" ? null : (pendingText ?? "Saving...")}
         </span>
       ) : (
         children
