@@ -144,6 +144,8 @@ export type NutritionDay = {
 export type Profile = {
   id: string;
   display_name: string | null;
+  coach_name: string | null;
+  coach_avatar: string | null;
   unit_system: "imperial" | "metric";
   calorie_target: number | null;
   protein_target_g: number | null;

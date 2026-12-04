@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DEFAULT_COACH_AVATAR, DEFAULT_COACH_NAME, type CoachPersona } from "@/lib/coach-persona";
+import { CoachAvatar } from "./coach-avatar";
 
 const WORKOUT_PAGE = /^\/workouts\/([0-9a-f-]{36})\/?$/i;
 
@@ -9,7 +11,7 @@ const WORKOUT_PAGE = /^\/workouts\/([0-9a-f-]{36})\/?$/i;
  * A floating "Ask coach" button at the bottom right of every screen. On a workout page it opens the coach with that
  * session as context. Hidden on the coach screen itself and in the workout player, where it would cover the buttons.
  */
-export function CoachFab() {
+export function CoachFab({ persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT_COACH_AVATAR } }: { persona?: CoachPersona }) {
   const pathname = usePathname();
   if (pathname === "/coach" || pathname.startsWith("/coach/") || /^\/workouts\/[^/]+\/start/.test(pathname) || pathname === "/nutrition/add") return null;
   const id = WORKOUT_PAGE.exec(pathname)?.[1];
@@ -19,13 +21,10 @@ export function CoachFab() {
       <div className="mx-auto flex max-w-md justify-end px-4 md:max-w-none md:px-6">
         <Link
           href={id ? `/coach?w=${id}` : "/coach"}
-          aria-label="Ask coach"
-          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-lg shadow-black/60 active:bg-emerald-400"
+          aria-label={`Ask ${persona.name}`}
+          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 ring-2 ring-emerald-500 text-zinc-950 shadow-lg shadow-black/60 active:bg-zinc-800"
         >
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z" />
-            <path d="M8.5 8.5h7M8.5 11.5h4" />
-          </svg>
+          <CoachAvatar name={persona.name} avatar={persona.avatar} size={34} />
         </Link>
       </div>
     </div>

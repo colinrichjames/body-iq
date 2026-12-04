@@ -27,11 +27,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("CoachChat persona", () => {
+  it("greets you by name and speaks as the coach you named", () => {
+    render(<CoachChat persona={{ name: "Atlas", avatar: "🦁" }} firstName="Colin" />);
+    expect(screen.getByText(/Hey Colin, Atlas here/)).toBeTruthy();
+    expect(screen.getByLabelText("Ask Atlas")).toBeTruthy();
+  });
+});
+
 describe("CoachChat", () => {
   it("sends a typed question and shows the answer", async () => {
     render(<CoachChat />);
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText("Ask your coach"), { target: { value: "What's my workout today?" } });
+    fireEvent.change(screen.getByLabelText("Ask Coach"), { target: { value: "What's my workout today?" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     });
@@ -61,7 +69,7 @@ describe("CoachChat", () => {
     askCoach.mockResolvedValueOnce({ args: [], text: "Here's what I'd change.", actions: [{ id: "a1", title: "Move Easy run to Fri, Nov 27", lines: ["Thu to Fri."], status: "proposed" }] } as never);
     render(<CoachChat />);
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText("Ask your coach"), { target: { value: "move my run to friday" } });
+    fireEvent.change(screen.getByLabelText("Ask Coach"), { target: { value: "move my run to friday" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     });
@@ -84,7 +92,7 @@ describe("CoachChat", () => {
     askCoach.mockResolvedValueOnce({ args: [], text: "x", actions: [{ id: "a2", title: "Skip Easy run", lines: [], status: "proposed" }] } as never);
     render(<CoachChat />);
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText("Ask your coach"), { target: { value: "skip my run" } });
+    fireEvent.change(screen.getByLabelText("Ask Coach"), { target: { value: "skip my run" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     });
@@ -101,7 +109,7 @@ describe("CoachChat", () => {
     askCoach.mockResolvedValueOnce({ args: [], text: "x", actions: [{ id: "c1", title: "Log today's check-in", lines: [], status: "proposed" }] } as never);
     render(<CoachChat />);
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText("Ask your coach"), { target: { value: "slept badly" } });
+    fireEvent.change(screen.getByLabelText("Ask Coach"), { target: { value: "slept badly" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     });

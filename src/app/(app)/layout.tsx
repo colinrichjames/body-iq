@@ -5,8 +5,12 @@ import { TzSync } from "@/components/tz-sync";
 import { FlashToast, ToastProvider } from "@/components/toast";
 import { ActiveWorkoutBar } from "@/components/active-workout-bar";
 import { UndoBanner } from "@/components/undo-banner";
+import { requireUser } from "@/lib/auth";
+import { coachPersona } from "@/lib/coach-persona";
 
-export default function AppLayout({ children }: LayoutProps<"/">) {
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  const { supabase, userId } = await requireUser();
+  const { data: prof } = await supabase.from("profiles").select("coach_name,coach_avatar").eq("id", userId).maybeSingle<{ coach_name: string | null; coach_avatar: string | null }>();
   return (
     <ToastProvider>
       <TzSync />
@@ -16,7 +20,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <UndoBanner />
       </Suspense>
       <div className="pb-40">{children}</div>
-      <CoachFab />
+      <CoachFab persona={coachPersona(prof)} />
       <BottomNav />
     </ToastProvider>
   );
