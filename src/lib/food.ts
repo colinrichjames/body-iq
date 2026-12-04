@@ -1,8 +1,8 @@
-import { looksLikeProduce } from "@/lib/produce";
+import { categoryFromTags, type CategoryKey } from "@/lib/food-categories";
 // Food lookup helpers. Open Food Facts reports nutrients per 100 g; we convert to per-serving here.
 
 export type Food = {
-  source: "off" | "custom" | "produce";
+  source: "off" | "custom" | "builtin";
   id?: string;
   barcode: string | null;
   name: string;
@@ -19,8 +19,8 @@ export type Food = {
   fiber_g: number | null;
   /** Grams in one serving, when known (Open Food Facts items). Lets the macro checks work per 100 g. */
   grams?: number;
-  /** Open Food Facts says this is fresh fruit or vegetables (best effort). */
-  produce?: boolean;
+  /** Open Food Facts says this is fresh produce, meat or fish, or grains (best effort). */
+  category?: CategoryKey;
 };
 
 type Nutriments = Record<string, unknown>;
@@ -82,7 +82,7 @@ export function foodFromOff(p: OffProduct): Food | null {
   const sodiumG = per("sodium");
   return {
     source: "off",
-    produce: looksLikeProduce(p.categories_tags) || undefined,
+    category: categoryFromTags(p.categories_tags),
     barcode: p.code ? String(p.code) : null,
     name: name.slice(0, 160),
     brand: firstBrand(p.brands),
@@ -139,7 +139,8 @@ export function foodProblem(f: Pick<Food, "name" | "calories" | "protein_g" | "c
   if (f.grams && f.grams > 0) {
     if (f.calories / f.grams > 9.2) return "More than 900 kcal per 100 g.";
     if (f.protein_g + f.carbs_g + f.fat_g > f.grams * 1.05) return "More macros than the serving weighs.";
-    const group = PROTEIN_PER_100G.find((g) => g.match.test(f.name));
+    // The ranges are for dry, raw or as-sold foods, so a cooked one (more water, less protein per 100 g) is not judged by them.
+    const group = /\b(cooked|roasted|baked|grilled|boiled|steamed)\b/i.test(f.name) ? undefined : PROTEIN_PER_100G.find((g) => g.match.test(f.name));
     if (group) {
       const p100 = (f.protein_g / f.grams) * 100;
       if (p100 < group.min * 0.7 || p100 > group.max * 1.15) return "Protein is outside the normal range for this food.";

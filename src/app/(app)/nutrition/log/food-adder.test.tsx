@@ -222,13 +222,13 @@ describe("FoodAdder tabs", () => {
   });
 });
 
-describe("FoodAdder produce chip", () => {
+describe("FoodAdder category chips", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
-  const off = (name: string, produce?: boolean) => ({ source: "off", barcode: "1", name, brand: "Acme", servingLabel: "100 g", calories: 100, protein_g: 5, carbs_g: 15, fat_g: 2, sodium_mg: null, sugar_g: null, fiber_g: null, produce });
+  const off = (name: string, category?: string) => ({ source: "off", barcode: "1", name, brand: "Acme", servingLabel: "100 g", calories: 100, protein_g: 5, carbs_g: 15, fat_g: 2, sodium_mg: null, sugar_g: null, fiber_g: null, category });
 
   it("with Produce on and nothing typed, lists fruit and vegetables instead of the tabs", () => {
     mount();
@@ -255,7 +255,7 @@ describe("FoodAdder produce chip", () => {
   });
 
   it("while searching, shows the plain produce first and drops packaged results that are not produce", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ foods: [off("Banana chips"), off("Banana, organic", true)], warning: null }) })));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ foods: [off("Banana chips"), off("Banana, organic", "produce")], warning: null }) })));
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Produce" }));
     fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "banana" } });
@@ -446,5 +446,65 @@ describe("FoodAdder barcode scan and add by hand at the top", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Add/ }));
     await waitFor(() => expect(screen.getByLabelText("Servings of Homemade granola")).toBeTruthy());
     expect(actions.addFoodEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("FoodAdder Meat and Grains chips", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("has Produce, Meat and Grains chips, and only one is on at a time", () => {
+    mount();
+    const [produce, meat, grains] = ["Produce", "Meat", "Grains"].map((n) => screen.getByRole("button", { name: n }));
+    fireEvent.click(meat);
+    expect(meat.getAttribute("aria-pressed")).toBe("true");
+    expect(produce.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(grains);
+    expect(grains.getAttribute("aria-pressed")).toBe("true");
+    expect(meat.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(grains);
+    expect(grains.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("tablist")).toBeTruthy();
+  });
+
+  it("Meat lists chicken, beef and fish groups, and a + adds a serving", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Meat" }));
+    for (const g of ["Chicken & turkey", "Beef & pork", "Fish & seafood"]) expect(screen.getByRole("heading", { name: g })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Add Chicken breast, cooked to / }));
+    await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
+    const [, , items] = actions.addFoodEntries.mock.calls[0] as unknown as [string, string, MealItem[]];
+    expect(items[0]).toMatchObject({ name: "Chicken breast, cooked", calories: 186 });
+  });
+
+  it("Grains lists rice, oats, bread and other grains", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Grains" }));
+    for (const g of ["Rice & pasta", "Oats & cereal", "Bread & wraps", "Other grains"]) expect(screen.getByRole("heading", { name: g })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Add White rice, cooked to / })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Add Banana to / })).toBeNull();
+  });
+
+  it("searching with Meat on shows matching meat first and drops other online results", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ foods: [{ source: "off", barcode: "1", name: "Chicken nuggets", brand: "Acme", servingLabel: "100 g", calories: 100, protein_g: 5, carbs_g: 15, fat_g: 2, sodium_mg: null, sugar_g: null, fiber_g: null }, { source: "off", barcode: "2", name: "Chicken, whole", brand: "Farm", servingLabel: "100 g", calories: 100, protein_g: 5, carbs_g: 15, fat_g: 2, sodium_mg: null, sugar_g: null, fiber_g: null, category: "meat" }], warning: null }) })));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Meat" }));
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "chicken" } });
+    expect(screen.getByRole("button", { name: "Details for Chicken breast, cooked" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Details for Chicken, whole" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Details for Chicken nuggets" })).toBeNull();
+  });
+
+  it("the chips work while building a meal too", () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Grains" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add White rice, cooked to the meal/ }));
+    expect(screen.getByLabelText("Servings of White rice, cooked")).toBeTruthy();
+    expect(actions.addFoodEntries).not.toHaveBeenCalled();
   });
 });
