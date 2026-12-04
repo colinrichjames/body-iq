@@ -32,8 +32,8 @@ function Icon({ children }: { children: ReactNode }) {
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-800 bg-zinc-950 pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex max-w-md md:max-w-xl">
+    <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <ul className="pointer-events-auto mx-auto flex max-w-md gap-1 rounded-full border border-zinc-700 bg-zinc-900 p-1.5 md:max-w-xl">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item, pathname);
           return (
@@ -41,9 +41,8 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 px-1 pb-2 pt-3 ${active ? "text-emerald-400" : "text-zinc-400 active:text-zinc-100"}`}
+                className={`flex flex-col items-center gap-1 rounded-full px-1 py-2 ${active ? "bg-zinc-800 text-emerald-400" : "text-zinc-400 active:bg-zinc-800"}`}
               >
-                {active && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-emerald-500" />}
                 <Icon>{item.icon}</Icon>
                 <span className={`text-xs leading-none ${active ? "font-semibold" : "font-medium"}`}>{item.label}</span>
               </Link>

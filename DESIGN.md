@@ -41,7 +41,7 @@ Everything sits on 4, 8, 12, 16, 24, 32, 48. Related things are closer than unre
 ## Shape
 
 - Radius: **10px** cards and sheets, **8px** controls (buttons, inputs), **full** chips and round buttons. `rounded-2xl` and `rounded-3xl` map to 10px, `rounded-xl` and `rounded-lg` to 8px.
-- Shadows: none. Elevation is a hairline border. Floating things (bottom nav, coach button, toasts) get a hairline and an opaque fill.
+- Shadows: none. Elevation is a hairline border. Floating things (bottom nav, coach button, toasts) get a hairline and an opaque fill. The floating nav is a full-round pill.
 - Progress bars and rings: flat fills, no gradients.
 
 ## Icons and symbols
@@ -52,7 +52,7 @@ Lucide only, stroke width 1.75, 20px in nav and buttons, 16px inline. No emoji i
 
 - Primary button: volt fill, ink text, flat, 8px radius. Secondary: hairline outline, no fill.
 - Inputs: raised fill, hairline border, volt border on focus.
-- Bottom nav: flat opaque bar, hairline top border, no shadow. Active tab is marked by volt text and a short volt bar, not a blob.
+- Bottom nav: a floating pill, inset 16px from the screen edges and clear of the home indicator (`max(16px, safe-area)`), opaque fill, hairline border, no shadow. The active tab is a raised pill with volt text.
 - Dashboard, Train, Fuel, Recover read as a logbook: hairline rows, label left, numeral right.
 - Empty states: one plain sentence and one action. Error and loading states use the same type and colours.
 
