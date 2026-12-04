@@ -240,9 +240,26 @@ describe("FoodAdder tabs", () => {
       mount();
       type("zzzzqq");
       await vi.advanceTimersByTimeAsync(400);
-      expect(await screen.findByText(/No foods found for/)).toBeTruthy();
+      expect(await screen.findByText(/No exact match for/)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Add .zzzzqq. by hand/ }));
       expect((screen.getByLabelText("Food name") as HTMLInputElement).value).toBe("zzzzqq");
+    });
+
+    it("never ends empty: a misspelled food lists similar foods you can add", async () => {
+      fetchMock.mockResolvedValue({ json: async () => ({ foods: [], warning: null }) });
+      mount();
+      type("bananna");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(await screen.findByText("Similar foods")).toBeTruthy();
+      expect(screen.getAllByText(/Banana/i).length).toBeGreaterThan(0);
+    });
+
+    it("says what the results are similar to when the server loosened the search", async () => {
+      fetchMock.mockResolvedValue({ json: async () => ({ foods: [{ source: "off", barcode: "1", name: "Chicken wrap", brand: null, servingLabel: "1 wrap", calories: 300, protein_g: 20, carbs_g: 30, fat_g: 10, sodium_mg: null, sugar_g: null, fiber_g: null }], warning: null, similarTo: "chicken" }) });
+      mount();
+      type("chiken wrapp");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(await screen.findByText(/Similar to .chicken./)).toBeTruthy();
     });
   });
 });

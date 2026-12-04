@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { cleanResults, foodFromOff, type Food } from "@/lib/food";
+import { relaxedQueries } from "@/lib/similar-foods";
 
 export const dynamic = "force-dynamic";
 
@@ -36,35 +37,57 @@ export async function GET(request: Request) {
     return (await res.json()) as Record<string, unknown>;
   };
   // The newer search service is much faster and steadier; the classic CGI search is the fallback.
-  const sources: (() => Promise<Product[]>)[] = [
+  const sourcesFor = (term: string): (() => Promise<Product[]>)[] => [
     async () => {
-      const j = await get("https://search.openfoodfacts.org/search?" + new URLSearchParams({ q, page_size: "20", fields: FIELDS }), 5000);
+      const j = await get("https://search.openfoodfacts.org/search?" + new URLSearchParams({ q: term, page_size: "20", fields: FIELDS }), 5000);
       if (!Array.isArray(j.hits)) throw new Error("shape");
       return j.hits as Product[];
     },
     async () => {
       const j = await get(
-        "https://world.openfoodfacts.org/cgi/search.pl?" + new URLSearchParams({ search_terms: q, search_simple: "1", action: "process", json: "1", page_size: "15", fields: FIELDS }),
+        "https://world.openfoodfacts.org/cgi/search.pl?" + new URLSearchParams({ search_terms: term, search_simple: "1", action: "process", json: "1", page_size: "15", fields: FIELDS }),
         6000,
       );
       if (!Array.isArray(j.products)) throw new Error("shape");
       return j.products as Product[];
     },
   ];
+  /** Runs one term through the sources in order. Null when none of them answered. */
+  const lookup = async (term: string, only?: number): Promise<Food[] | null> => {
+    const list = sourcesFor(term).slice(0, only);
+    for (const run of list) {
+      try {
+        const out: Food[] = [];
+        for (const p of await run()) {
+          const f = foodFromOff(p);
+          if (f) out.push(f);
+        }
+        return out;
+      } catch {
+        // try the next source
+      }
+    }
+    return null;
+  };
 
   let warning: string | null = "Open Food Facts search is busy. Your saved foods are shown; try again in a moment.";
-  for (const run of sources) {
-    try {
-      const products = await run();
-      for (const p of products) {
-        const f = foodFromOff(p);
-        if (f) foods.push(f);
+  const found = await lookup(q);
+  if (found) {
+    foods.push(...found);
+    warning = null;
+  }
+
+  // Nothing matched word for word: try the spelling fixed, then single words, and say what the results are similar to.
+  let similarTo: string | null = null;
+  if (found && cleanResults(foods).length === 0) {
+    for (const term of relaxedQueries(q)) {
+      const more = await lookup(term, 1);
+      if (more && more.length) {
+        foods.push(...more);
+        similarTo = term;
+        break;
       }
-      warning = null;
-      break;
-    } catch {
-      // try the next source
     }
   }
-  return Response.json({ foods: cleanResults(foods).slice(0, 20), warning });
+  return Response.json({ foods: cleanResults(foods).slice(0, 20), warning, similarTo });
 }

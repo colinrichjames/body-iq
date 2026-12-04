@@ -1,6 +1,7 @@
 "use client";
 
-import { findCommon, type CommonFood } from "@/lib/common-foods";
+import { type CommonFood } from "@/lib/common-foods";
+import { similarFoods } from "@/lib/similar-foods";
 import { builtinFood, CATEGORIES, CATEGORY_KEYS, findInCategory, type CategoryKey } from "@/lib/food-categories";
 import { useToast } from "@/components/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -56,6 +57,8 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [servings, setServings] = useState("1");
   const [manual, setManual] = useState<{ barcode: string | null; name?: string; prefill?: CommonFood } | null>(null);
   const [emptyFor, setEmptyFor] = useState<string | null>(null);
+  /** What the shown results are similar to, when the exact words found nothing. */
+  const [similarTo, setSimilarTo] = useState<string | null>(null);
   /** The last term a search finished for; while it differs from what is typed, a search is waiting or running. */
   const [searchedFor, setSearchedFor] = useState("");
   const latest = useRef(0);
@@ -174,11 +177,12 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     setNote(null);
     try {
       const res = await fetch(`/api/food/search?q=${encodeURIComponent(term)}`);
-      const j = (await res.json()) as { foods?: Food[]; warning?: string | null };
+      const j = (await res.json()) as { foods?: Food[]; warning?: string | null; similarTo?: string | null };
       if (mine !== latest.current) return;
       setResults(j.foods ?? []);
       setNote(j.warning ?? null);
       setEmptyFor(!(j.foods ?? []).length && !j.warning ? term : null);
+      setSimilarTo(j.similarTo ?? null);
     } catch {
       if (mine !== latest.current) return;
       setNote("No connection. Try again.");
@@ -197,6 +201,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
       setSearchedFor("");
       setResults([]);
       setEmptyFor(null);
+      setSimilarTo(null);
       setNote(null);
     }
   }
@@ -434,23 +439,10 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           )}
           {emptyFor && !busy && !loading && !(category && ranked.length > 0) && (
             <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
-              <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
-              <p className="mt-1 text-zinc-500">{category ? `Turn off ${CATEGORIES[category].label} to search every food, or try another word.` : "Try another word or scan the barcode."}</p>
-              {findCommon(emptyFor).length > 0 && (
-                <div className="mt-2">
-                  <p className="text-xs text-zinc-500">Common foods (typical values, edit before saving):</p>
-                  <ul className="mt-1 space-y-1">
-                    {findCommon(emptyFor).map((f) => (
-                      <li key={f.name}>
-                        <button type="button" onClick={() => setManual({ barcode: null, name: f.name, prefill: f })} className="flex w-full justify-between rounded-lg border border-zinc-800 px-3 py-2 text-left hover:border-emerald-700">
-                          <span>{f.name} <span className="text-xs text-zinc-500">· {f.serving}</span></span>
-                          <span className="text-xs tabular-nums text-zinc-400">{f.calories} cal</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <p className="text-zinc-300">No exact match for &ldquo;{emptyFor}&rdquo;.</p>
+              <p className="mt-1 text-zinc-500">{category ? `Turn off ${CATEGORIES[category].label} to search every food, or try another word.` : "These are the closest foods. Values are typical; check them before adding."}</p>
+              <h2 className="mt-3 text-sm font-semibold text-zinc-400">Similar foods</h2>
+              <FoodResultList foods={similarFoods(emptyFor, 8)} q="" meal={building ? "the meal" : meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => addFood(f)} />
               <button type="button" onClick={() => setManual({ barcode: null, name: emptyFor })} className="mt-2 text-emerald-400 underline">
                 Add &ldquo;{emptyFor}&rdquo; by hand
               </button>
@@ -459,7 +451,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           {ranked.length > 0 && (
             <>
               <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-zinc-400">
-                Best matches <CheckedBadge />
+                {similarTo ? `Similar to \u201c${similarTo}\u201d` : "Best matches"} <CheckedBadge />
                 <span className="text-xs font-normal text-zinc-500">= calories match the macros</span>
               </h2>
               <FoodResultList foods={ranked.slice(0, 6)} q={q} meal={building ? "the meal" : meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => addFood(f)} />
