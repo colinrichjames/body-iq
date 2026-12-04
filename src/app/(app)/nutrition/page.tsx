@@ -1,4 +1,5 @@
 import { loadNutritionDays } from "@/lib/nutrition-data";
+import { QuickAddSubmit } from "@/components/quick-add-submit";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { addDays, formatDay, isIsoDate } from "@/lib/dates";
@@ -38,6 +39,9 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     supabase.from("workouts").select("*").eq("workout_date", day).returns<Workout[]>(),
     supabase.from("day_finishes").select("day").gte("day", addDays(today, -400)).returns<{ day: string }[]>(),
   ]);
+  const { data: manualRows } = await supabase.from("food_entries").select("day,calories").eq("source", "manual").gte("day", addDays(today, -90)).returns<{ day: string; calories: number }[]>();
+  const quickAdds: Record<string, number> = {};
+  for (const r of manualRows ?? []) quickAdds[r.day] = (quickAdds[r.day] ?? 0) + Number(r.calories);
   const todays = (foodRows ?? []).filter((f) => f.day === day);
   const meals: Record<string, DiaryItem[]> = {};
   for (const f of todays) (meals[f.meal] ??= []).push({ id: f.id, name: f.name, calories: Number(f.calories) });
@@ -117,7 +121,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
           <Field label="Carbs (g)"><input name="carbs_g" type="number" inputMode="decimal" className={field} /></Field>
           <Field label="Fat (g)"><input name="fat_g" type="number" inputMode="decimal" className={field} /></Field>
         </div>
-        <SubmitButton className={`${btnGhost} w-full`}>Add to food log</SubmitButton>
+        <QuickAddSubmit existing={quickAdds} className={`${btnGhost} w-full`} />
       </DraftForm>
 
       <form action={saveTargets} className={`${card} mt-6 space-y-4`}>
