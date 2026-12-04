@@ -95,6 +95,8 @@ export async function quickAdd(formData: FormData) {
   if (!isIsoDate(day) || calories === null || calories <= 0) {
     redirect(`/nutrition?error=${encodeURIComponent("Enter a date and calories.")}`);
   }
+  const { data: old } = await supabase.from("food_entries").select("calories").eq("day", day).eq("source", "manual");
+  const oldCal = (old ?? []).reduce((a, r) => a + Number(r.calories), 0);
   await supabase.from("food_entries").delete().eq("day", day).eq("source", "manual");
   const { error } = await supabase.from("food_entries").insert({
     user_id: userId,
@@ -111,5 +113,5 @@ export async function quickAdd(formData: FormData) {
   if (error) redirect(`/nutrition?error=${encodeURIComponent(dbError(error, true))}`);
   await syncFoodDay(supabase, userId, day);
   revalidatePath("/", "layout");
-  redirect(flash(`/nutrition/log?d=${day}`, "Added to your food log."));
+  redirect(flash(`/nutrition/log?d=${day}`, (old ?? []).length > 0 ? `Quick add replaced: ${Math.round(oldCal)} → ${Math.round(calories)} cal.` : "Added to your food log."));
 }
