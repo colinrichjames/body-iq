@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const updateFoodEntry = vi.fn(async (...args: unknown[]) => ({ error: null as string | null, args }));
+const updateFoodEntry = vi.fn(async (...args: unknown[]): Promise<{ error: string | null }> => (void args, { error: null }));
 const refresh = vi.fn();
 const toast = vi.fn();
 vi.mock("@/app/(app)/nutrition/log/actions", () => ({ updateFoodEntry: (...a: unknown[]) => updateFoodEntry(...a) }));
