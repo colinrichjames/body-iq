@@ -509,7 +509,7 @@ function SavedDetail({ saved, meal, saving, onBack, onEdit, onLog, onDelete }: {
       <h2 className="mt-2 text-2xl font-semibold">{saved.name}</h2>
       <p className="mt-1 text-sm tabular-nums text-zinc-400">
         {isRecipe ? `Per portion (makes ${saved.portions}): ` : "Total: "}
-        {Math.round(shown.calories)} cal · P {Math.round(shown.protein_g)} · C {Math.round(shown.carbs_g)} · F {Math.round(shown.fat_g)}
+        {Math.round(shown.calories)} cal · {Math.round(shown.protein_g)}g protein · {Math.round(shown.carbs_g)}g carbs · {Math.round(shown.fat_g)}g fat
       </p>
       <h3 className="mt-5 text-sm font-semibold text-zinc-400">{isRecipe ? "Ingredients" : "Foods"} ({saved.items.length})</h3>
       <ul className="mt-2 space-y-2">

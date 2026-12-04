@@ -34,7 +34,7 @@ export function FoodInfo({ brand, name, detail, calories, protein_g, carbs_g, fa
       </span>
       {detail ? <span className="block truncate text-xs text-zinc-500" data-field="serving">{detail}</span> : null}
       <span className="mt-0.5 block text-sm tabular-nums text-zinc-400" data-field="macros">
-        {r(calories)} cal <span className="text-zinc-600">&middot;</span> P {r(protein_g)} <span className="text-zinc-600">&middot;</span> C {r(carbs_g)} <span className="text-zinc-600">&middot;</span> F {r(fat_g)}
+        {r(calories)} cal <span className="text-zinc-600">&middot;</span> {r(protein_g)}g protein <span className="text-zinc-600">&middot;</span> {r(carbs_g)}g carbs <span className="text-zinc-600">&middot;</span> {r(fat_g)}g fat
       </span>
     </span>
   );

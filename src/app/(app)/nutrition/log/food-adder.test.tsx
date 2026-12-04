@@ -152,7 +152,7 @@ describe("FoodAdder tabs", () => {
     expect(screen.getByRole("button", { name: /^Add Oats to / })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Add Eggs to / })).toBeNull();
     // each row carries calories, protein, carbs and fat
-    expect(screen.getByLabelText("From your history").textContent).toContain("200 cal · P 10 · C 20 · F 5");
+    expect(screen.getByLabelText("From your history").textContent).toContain("200 cal · 10g protein · 20g carbs · 5g fat");
   });
 
   describe("live search", () => {
