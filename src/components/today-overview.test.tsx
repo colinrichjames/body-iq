@@ -36,7 +36,7 @@ describe("TodayOverview", () => {
     expect(screen.getByRole("link", { name: "Add a workout" })).toBeTruthy();
   });
 
-  const food = (o: Partial<FoodSummary> = {}): FoodSummary => ({ calories: 0, protein: 0, carbs: 0, targets: { calories: 2400, protein: 160, carbs: 250 }, label: "Training day", note: null, lines: [], streak: 0, streakDone: false, ...o });
+  const food = (o: Partial<FoodSummary> = {}): FoodSummary => ({ calories: 0, protein: 0, carbs: 0, fat: 0, targets: { calories: 2400, protein: 160, carbs: 250, fat: 70 }, label: "Training day", note: null, lines: [], streak: 0, streakDone: false, ...o });
 
   it("is titled like the other home sections", () => {
     render(<TodayOverview today="2026-12-03" todays={[]} tomorrow={[]} />);

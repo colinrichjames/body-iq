@@ -7,11 +7,11 @@ const UA = "BodyIQ/0.1 (personal training app)";
 
 /** Text search: your saved foods first, then Open Food Facts. */
 export async function GET(request: Request) {
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
   const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 80);
   if (q.length < 2) return Response.json({ foods: [] });
 
-  const { data: mine } = await supabase.from("custom_foods").select("*").ilike("name", `%${q.replace(/[%_]/g, "")}%`).limit(8);
+  const { data: mine } = await supabase.from("custom_foods").select("*").eq("user_id", userId).ilike("name", `%${q.replace(/[%_]/g, "")}%`).limit(8);
   const foods: Food[] = (mine ?? []).map((m) => ({
     source: "custom",
     id: m.id,

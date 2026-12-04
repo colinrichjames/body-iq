@@ -33,13 +33,10 @@ describe("CoachFab", () => {
     }
   });
 
-  it("sits above the Fuel tab's own + button", () => {
+  it("sits at the same height on the Fuel tab and moves into the page margin on wide screens", () => {
     path = "/nutrition";
     const { container } = render(<CoachFab />);
-    expect((container.firstChild as HTMLElement).className).toContain("10.5rem");
-    cleanup();
-    path = "/dashboard";
-    const home = render(<CoachFab />);
-    expect((home.container.firstChild as HTMLElement).className).toContain("6.5rem");
+    expect((container.firstChild as HTMLElement).className).toContain("6.5rem");
+    expect(container.querySelector("a")?.parentElement?.className).toContain("md:max-w-none");
   });
 });
