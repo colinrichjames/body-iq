@@ -99,3 +99,15 @@ describe("MealCard", () => {
     expect(screen.queryByRole("button", { name: /remove foods/ })).toBeNull();
   });
 });
+
+describe("MealCard remove buttons can be tapped", () => {
+  it("the trash button sits above the row (z-index) and takes taps only while it is shown", () => {
+    const { container } = mount();
+    const holder = () => container.querySelector<HTMLElement>("li > div > div:first-child")!;
+    expect(holder().className).toContain("z-10");
+    expect(holder().style.pointerEvents).toBe("none");
+    fireEvent.click(screen.getByRole("button", { name: /Breakfast, remove foods/ }));
+    expect(holder().style.pointerEvents).toBe("auto");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Remove / })[0]);
+  });
+});
