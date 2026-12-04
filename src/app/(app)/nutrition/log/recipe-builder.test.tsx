@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({ saveFoodSet: vi.fn(async () => ({ error: null })), updateSavedFood: vi.fn(async () => ({ error: null })) }));
 vi.mock("./actions", () => actions);
-vi.mock("./scanner", () => ({ Scanner: ({ onCode }: { onCode: (c: string) => void }) => <button onClick={() => onCode("0123456789012")}>fake scan</button> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { RecipeBuilder, ingredientFromItem, type Ingredient } from "./recipe-builder";
 import type { MealItem } from "@/lib/meals";
@@ -20,14 +19,15 @@ describe("RecipeBuilder for a meal", () => {
 
   it("says food for a meal, ingredient for a recipe, and has no search box of its own", () => {
     const { unmount } = render(<RecipeBuilder kind="meal" onDone={() => {}} />);
-    expect(screen.getByText("Add a food by hand")).toBeTruthy();
     expect(screen.getByText(/search bar above to add a food/i)).toBeTruthy();
+    expect(screen.queryByText(/by hand/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /scan/i })).toBeNull();
     expect(screen.queryByLabelText(/^Search/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
     expect(screen.queryByText(/ingredient/i)).toBeNull();
     unmount();
     render(<RecipeBuilder kind="recipe" onDone={() => {}} />);
-    expect(screen.getByText("Add an ingredient by hand")).toBeTruthy();
+    expect(screen.getByText(/search bar above to add an ingredient/i)).toBeTruthy();
     expect(screen.queryByLabelText(/^Search/)).toBeNull();
   });
 
@@ -94,33 +94,5 @@ describe("RecipeBuilder editing a saved meal", () => {
     await waitFor(() => expect(actions.updateSavedFood).toHaveBeenCalledTimes(1));
     expect(actions.updateSavedFood.mock.calls[0]).toMatchObject(["m9", { name: "Usual v2" }]);
     expect(actions.saveFoodSet).not.toHaveBeenCalled();
-  });
-});
-
-describe("RecipeBuilder barcode scanning", () => {
-  beforeEach(() => vi.clearAllMocks());
-  afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
-  });
-  const food = { source: "off", barcode: "0123456789012", name: "Oikos Triple Zero", brand: "Oikos", servingLabel: "1 portion (150 g)", calories: 90, protein_g: 15, carbs_g: 7, fat_g: 0, sodium_mg: null, sugar_g: null, fiber_g: null };
-
-  it("scanning a barcode adds that food to the meal", async () => {
-    const fetchMock = vi.fn(async () => ({ json: async () => ({ food }) }));
-    vi.stubGlobal("fetch", fetchMock);
-    render(<RecipeBuilder kind="meal" onDone={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
-    fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
-    await waitFor(() => expect(screen.getByLabelText("Servings of Oikos Triple Zero")).toBeTruthy());
-    expect(fetchMock).toHaveBeenCalledWith("/api/food/barcode?code=0123456789012");
-  });
-
-  it("an unknown barcode says so and opens the by-hand form", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ food: null, notFound: true }) })));
-    render(<RecipeBuilder kind="meal" onDone={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
-    fireEvent.click(screen.getByRole("button", { name: "fake scan" }));
-    await waitFor(() => expect(screen.getByText(/isn't in Open Food Facts/)).toBeTruthy());
-    expect(screen.getByLabelText("Food name")).toBeTruthy();
   });
 });
