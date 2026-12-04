@@ -100,7 +100,7 @@ export default async function ProfilePage() {
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
 
-      <section className="mt-5 flex items-center gap-4 rounded-2xl border border-zinc-800 p-4">
+      <section className="mt-5 flex items-center gap-4 rounded-2xl bg-zinc-900 p-4">
         <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xl font-semibold text-emerald-300">
           {name.slice(0, 1).toUpperCase()}
         </span>
@@ -122,7 +122,7 @@ export default async function ProfilePage() {
       )}
       <div className="mt-4"><LatestScanCard latest={scan} previous={prevScan} /></div>
 
-      <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800">
+      <ul className="mt-4 divide-y divide-zinc-800 overflow-hidden rounded-2xl bg-zinc-900">
         <li><Row href="/guide" title="Exercise guide" detail="How to do each movement, with demos" /></li>
         <li><Row href="/races" title="Races" detail={raceDetail} /></li>
         <li><Row href="/scans" title="Body" detail={scanSummary} /></li>

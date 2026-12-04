@@ -9,7 +9,7 @@ import type { SyncRun } from "@/lib/types";
 export function GarminSyncCard({ connected, last, tz, from }: { connected: boolean; last: SyncRun | null; tz: string; from: "/dashboard" | "/workouts" }) {
   if (!connected) {
     return (
-      <Link href="/connect" className="mt-4 flex items-center justify-between rounded-2xl border border-zinc-800 px-4 py-3 text-sm active:bg-zinc-900">
+      <Link href="/connect" className="mt-4 flex items-center justify-between rounded-2xl bg-zinc-900 px-4 py-3 text-sm active:bg-zinc-900">
         <span className="text-zinc-300">Connect Garmin to sync workouts and recovery</span>
         <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0 text-zinc-500" />
       </Link>
@@ -18,7 +18,7 @@ export function GarminSyncCard({ connected, last, tz, from }: { connected: boole
   const ok = last?.status === "success";
   const when = last ? formatSynced(last.finished_at ?? last.started_at, tz) : null;
   return (
-    <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 px-4 py-3">
+    <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3">
       <div className="min-w-0">
         <p className="text-sm font-medium">Garmin</p>
         <p className={`truncate text-xs ${last && !ok ? "text-amber-400" : "text-zinc-500"}`}>

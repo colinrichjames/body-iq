@@ -29,7 +29,7 @@ export default async function ScansPage({
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Body scans</h1>
 
-      <form action={addScan} className="mt-6 space-y-3 rounded-2xl border border-zinc-800 p-4">
+      <form action={addScan} className="mt-6 space-y-3 rounded-2xl bg-zinc-900 p-4">
         <h2 className="font-medium">Log a scan</h2>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm text-zinc-400">
@@ -99,7 +99,7 @@ export default async function ScansPage({
         )}
         {scans.map((s, idx) => (
           // History is newest first, so the older neighbour is the previous scan.
-          <article key={s.id} className="rounded-2xl border border-zinc-800 p-4">
+          <article key={s.id} className="rounded-2xl bg-zinc-900 p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-medium">

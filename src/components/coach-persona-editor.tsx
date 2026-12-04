@@ -26,7 +26,7 @@ export function CoachPersonaEditor({ persona }: { persona: CoachPersona }) {
   }
 
   return (
-    <details className="mt-4 rounded-2xl border border-zinc-800 p-3">
+    <details className="mt-4 rounded-2xl bg-zinc-900 p-3">
       <summary className="cursor-pointer text-sm font-medium text-zinc-300">Customize your coach</summary>
       <div className="mt-3 flex items-center gap-3">
         <CoachAvatar name={shown} avatar={avatar} size={48} />

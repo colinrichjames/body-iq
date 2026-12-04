@@ -11,7 +11,7 @@ function KindIcon({ kind }: { kind: string }) {
   return <I size={16} strokeWidth={1.75} aria-hidden="true" />;
 }
 
-const tile = "rounded-2xl border border-zinc-800 p-4";
+const tile = "rounded-2xl bg-zinc-900 p-4";
 
 function Ring({ value, goal }: { value: number; goal: number }) {
   const r = 44;
@@ -20,7 +20,7 @@ function Ring({ value, goal }: { value: number; goal: number }) {
   return (
     <svg viewBox="0 0 100 100" className="mx-auto h-28 w-28" role="img" aria-label={`${value.toLocaleString("en-US")} of ${goal.toLocaleString("en-US")} steps`}>
       <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" className="text-zinc-800" />
-      <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 50 50)" className="text-signal" />
+      <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 50 50)" className="text-train" />
       <text x="50" y="55" textAnchor="middle" className="fill-zinc-100 text-xl font-semibold">
         {value.toLocaleString("en-US")}
       </text>
@@ -113,7 +113,7 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
       {week.length > 0 && (
         <section className="mt-6" aria-label="Last 7 days">
           <h2 className="text-lg font-semibold">Last 7 Days</h2>
-          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800">
+          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-2xl bg-zinc-900">
             {week.map((w) => (
               <li key={w.kind} className="flex items-center gap-4 px-4 py-4">
                 <span aria-hidden="true" className="w-8 text-center text-2xl">
@@ -132,7 +132,7 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
       <section className="mt-6" aria-label="Today's activity">
         <h2 className="text-lg font-semibold">Today&apos;s Activity</h2>
         {todays.length === 0 ? (
-          <p className="mt-2 rounded-2xl border border-zinc-800 p-4 text-sm text-zinc-500">No activity yet today. Tap Sync now after a workout.</p>
+          <p className="mt-2 rounded-2xl bg-zinc-900 p-4 text-sm text-zinc-500">No activity yet today. Tap Sync now after a workout.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {todays.map((a) => {

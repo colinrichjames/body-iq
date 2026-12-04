@@ -9,7 +9,7 @@ function delta(latest: number | null, previous: number | null, digits = 1) {
 /** The newest body scan with the change since the one before it. Lives on the profile tab. */
 export function LatestScanCard({ latest, previous }: { latest: BodyScan | null; previous: BodyScan | null }) {
   return (
-    <section className="rounded-2xl border border-zinc-800 p-5">
+    <section className="rounded-2xl bg-zinc-900 p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm text-zinc-400">Latest body scan</h2>
           <Link href="/scans" className="text-sm text-emerald-400">

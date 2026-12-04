@@ -52,7 +52,7 @@ export function ConfirmButton({
             role="alertdialog"
             aria-modal="true"
             aria-label="Please confirm"
-            className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5"
+            className="w-full max-w-sm rounded-2xl bg-zinc-900 bg-zinc-900 p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-zinc-100">{message}</p>

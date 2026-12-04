@@ -1,68 +1,75 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. See DESIGN.md.
- * Components use the Tailwind names (zinc-*, emerald-*); these variables decide what they mean in each scheme.
+ * Design tokens, modelled on Apple Health. See DESIGN.md.
+ * Components keep the Tailwind names (zinc-*, emerald-*, amber-*); these variables decide what they mean.
+ *   zinc-950 page, zinc-900 card, zinc-800 hairline, zinc-700 raised (inputs), zinc-400 secondary text, zinc-100 primary text
+ *   emerald-500 / emerald-400 are the ACTION fill and ACCENT text: white and blue by default, the pillar colour inside a pillar.
  */
 :root {
   color-scheme: dark;
-  --ink: #101214;
-  --volt: #c6f135;
-  --orange: #ff5a1f;
 
-  /* Neutral scale, dark */
-  --n-50: #f5f6f7;
-  --n-100: #eceef0;
-  --n-200: #dfe2e5;
-  --n-300: #c3c8cd;
-  --n-400: #9aa1a9;
-  --n-500: #7a828b;
-  --n-600: #4b525a;
-  --n-700: #343a40;
-  --n-800: #23272b;
-  --n-900: #16191c;
-  --n-950: #101214;
+  --train: #ff7a1a;
+  --fuel: #30d158;
+  --recover: #7d7aff;
+  --link: #0a84ff;
+  --danger: #ff453a;
 
-  /* Volt scale, dark: text accents are volt itself */
-  --v-100: #eefbb8;
-  --v-200: #e2f78a;
-  --v-300: #d4f35c;
-  --v-400: #c6f135;
-  --v-500: #c6f135;
-  --v-600: #b4dc2e;
-  --v-700: #8fb024;
-  --v-800: #4b5f12;
-  --v-900: #2f3c0b;
-  --v-950: #1b2406;
+  /* Neutrals, dark */
+  --n-50: #ffffff;
+  --n-100: #ffffff;
+  --n-200: #e5e5ea;
+  --n-300: #c7c7cc;
+  --n-400: #98989f;
+  --n-500: #7c7c82;
+  --n-600: #48484a;
+  --n-700: #2c2c2e;
+  --n-800: rgba(255, 255, 255, 0.1);
+  --n-900: #1c1c1e;
+  --n-950: #000000;
+
+  /* Action and accent, no pillar */
+  --action: #ffffff;
+  --accent: var(--link);
+  --ink: #000000;
+  --track: #48484a;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --n-50: #101214;
-    --n-100: #1a1a17;
-    --n-200: #2a2a26;
-    --n-300: #3f3f39;
-    --n-400: #5a5a53;
-    --n-500: #77776f;
-    --n-600: #a9a9a0;
-    --n-700: #cfcfc6;
-    --n-800: #e2e2da;
-    --n-900: #f1f1ec;
-    --n-950: #fafaf7;
-
-    /* Volt as text must be dark enough to read on off-white; fills stay volt */
-    --v-100: #26330a;
-    --v-200: #34440b;
-    --v-300: #435a0a;
-    --v-400: #566f00;
-    --v-500: #c6f135;
-    --v-600: #b4dc2e;
-    --v-700: #8fb024;
-    --v-800: #cfe58a;
-    --v-900: #e3f1b0;
-    --v-950: #f0f8d2;
+    --n-50: #000000;
+    --n-100: #000000;
+    --n-200: #3a3a3c;
+    --n-300: #48484a;
+    --n-400: #6c6c70;
+    --n-500: #8e8e93;
+    --n-600: #c7c7cc;
+    --n-700: #e5e5ea;
+    --n-800: rgba(0, 0, 0, 0.08);
+    --n-900: #ffffff;
+    --n-950: #f2f2f7;
+    --action: #000000;
+    --ink: #ffffff;
+    --track: #c7c7cc;
   }
+}
+
+/* Inside a pillar, its colour is the action and accent colour. */
+[data-pillar="train"] {
+  --action: var(--train);
+  --accent: var(--train);
+  --ink: #000000;
+}
+[data-pillar="fuel"] {
+  --action: var(--fuel);
+  --accent: var(--fuel);
+  --ink: #000000;
+}
+[data-pillar="recover"] {
+  --action: var(--recover);
+  --accent: var(--recover);
+  --ink: #000000;
 }
 
 @theme {
@@ -78,38 +85,56 @@
   --color-zinc-900: var(--n-900);
   --color-zinc-950: var(--n-950);
 
-  --color-emerald-100: var(--v-100);
-  --color-emerald-200: var(--v-200);
-  --color-emerald-300: var(--v-300);
-  --color-emerald-400: var(--v-400);
-  --color-emerald-500: var(--v-500);
-  --color-emerald-600: var(--v-600);
-  --color-emerald-700: var(--v-700);
-  --color-emerald-800: var(--v-800);
-  --color-emerald-900: var(--v-900);
-  --color-emerald-950: var(--v-950);
+  /* The old single accent scale now follows the action/accent variables. Tints are neutral. */
+  --color-emerald-100: var(--accent);
+  --color-emerald-200: var(--accent);
+  --color-emerald-300: var(--accent);
+  --color-emerald-400: var(--accent);
+  --color-emerald-500: var(--action);
+  --color-emerald-600: var(--action);
+  --color-emerald-700: var(--n-600);
+  --color-emerald-800: var(--n-700);
+  --color-emerald-900: var(--n-700);
+  --color-emerald-950: var(--n-700);
 
-  --color-ink: #101214;
-  --color-volt: #c6f135;
-  --color-signal: #ff5a1f;
+  /* No warning colour: warnings are secondary grey text. */
+  --color-amber-200: var(--n-400);
+  --color-amber-300: var(--n-400);
+  --color-amber-400: var(--n-400);
+  --color-amber-500: var(--n-400);
+  --color-amber-700: var(--n-600);
+  --color-amber-900: var(--n-700);
+  --color-amber-950: var(--n-700);
 
-  /* Shape: 10px cards, 8px controls */
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 10px;
+  --color-red-300: var(--danger);
+  --color-red-400: var(--danger);
 
-  /* No shadows: elevation is a hairline */
+  --color-ink: var(--ink);
+  --color-train: var(--train);
+  --color-fuel: var(--fuel);
+  --color-recover: var(--recover);
+  --color-link: var(--link);
+  --color-track: var(--track);
+
+  /* Shape: 24px cards, 14px buttons, 12px inputs */
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 24px;
+  --radius-3xl: 24px;
+
+  /* No shadows */
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
   --shadow-xl: none;
   --shadow-2xl: none;
 
-  /* Type scale: 12, 14, 16, 20, 24, 32, 40 (display). Anything else snaps to it. */
-  --text-lg: 1rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.5rem;
+  /* Type scale: 12, 14, 17 (body), 20, 22, 28, 34, 40 */
+  --text-base: 1.0625rem;
+  --text-lg: 1.0625rem;
+  --text-2xl: 1.375rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2.125rem;
   --text-5xl: 2.5rem;
   --text-6xl: 2.5rem;
 
@@ -122,43 +147,77 @@ body {
   background: var(--n-950);
   color: var(--n-100);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 17px;
 }
 
-/* Headings and numerals: Archivo, tabular, tight. */
-h1, h2, h3, .display {
+h1,
+h2,
+h3,
+.display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
-.display, .num {
+.display,
+.num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   font-feature-settings: "tnum" 1;
 }
-input, select, textarea { font-variant-numeric: tabular-nums; color: var(--n-100); }
-input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--volt); }
+input,
+select,
+textarea {
+  font-variant-numeric: tabular-nums;
+  color: var(--n-100);
+}
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--action);
+}
 
 /* Keep the floating bottom nav from covering what the page scrolls or focuses to. */
 html {
   scroll-padding-bottom: 8rem;
 }
 
-
 /* "Added" confirmation on the + buttons: sparkles fly out and the check pops. */
 @keyframes added-star {
-  0% { transform: translate(0, 0) scale(0.2); opacity: 1; }
-  70% { opacity: 1; }
-  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  0% {
+    transform: translate(0, 0) scale(0.2);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1);
+    opacity: 0;
+  }
 }
 @keyframes added-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.3); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
-.added-star { animation: added-star 650ms ease-out forwards; }
-.added-pop { animation: added-pop 450ms ease-out; }
+.added-star {
+  animation: added-star 650ms ease-out forwards;
+}
+.added-pop {
+  animation: added-pop 450ms ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
-  .added-star { animation: none; opacity: 0; }
-  .added-pop { animation: none; }
+  .added-star {
+    animation: none;
+    opacity: 0;
+  }
+  .added-pop {
+    animation: none;
+  }
 }

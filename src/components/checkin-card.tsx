@@ -31,7 +31,7 @@ export function CheckinCard({ today, existing, from }: { today: string; existing
     ? [existing.sleep_hours !== null ? `${existing.sleep_hours} h sleep` : null, existing.soreness ? `soreness ${existing.soreness}/5` : null, existing.energy ? `energy ${existing.energy}/5` : null].filter(Boolean).join(" · ")
     : null;
   return (
-    <details className="rounded-2xl border border-zinc-800 p-5" open={!existing} data-day={today}>
+    <details className="rounded-2xl bg-zinc-900 p-5" open={!existing} data-day={today}>
       <summary className="cursor-pointer text-sm">
         <span className="font-medium text-zinc-200">{existing ? "Today's check-in" : "How do you feel today?"}</span>
         {summary && <span className="ml-2 text-zinc-500">{summary}</span>}

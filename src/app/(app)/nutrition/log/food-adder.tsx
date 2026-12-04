@@ -505,7 +505,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           <button type="button" onClick={() => void copyYesterday()} disabled={saving} className={`${btnGhost} mt-6 w-full`}>
             Copy yesterday
           </button>
-          <details className="mt-3 rounded-2xl border border-zinc-800 p-3">
+          <details className="mt-3 rounded-2xl bg-zinc-900 p-3">
             <summary className="cursor-pointer text-sm font-medium text-zinc-300">Copy from another day</summary>
             <label className="mt-2 block text-sm text-zinc-400">
               Day

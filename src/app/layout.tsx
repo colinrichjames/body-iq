@@ -7,23 +7,24 @@ import { Pwa } from "@/components/pwa";
 export const metadata: Metadata = {
   title: "Body IQ",
   description: "Training, nutrition and recovery in one Body IQ score.",
-  appleWebApp: { capable: true, title: "Body IQ", statusBarStyle: "black-translucent" },
+  appleWebApp: {
+    capable: true,
+    title: "Body IQ",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#101214" },
-    { media: "(prefers-color-scheme: light)", color: "#FAFAF7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#F2F2F7" },
   ],
   colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${GeistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${GeistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <Pwa />
         {children}
