@@ -6,13 +6,16 @@ import { useState, useTransition, type ReactNode } from "react";
 import { removeFoodEntry } from "@/app/(app)/nutrition/log/actions";
 import { useToast } from "@/components/toast";
 import { SwipeRow } from "@/components/swipe-row";
+import { EditEntry } from "@/components/edit-entry";
+import type { LoggedEntry } from "@/lib/food-entry";
 
-export type MealCardItem = { id: string; name: string; calories: number };
+export type MealCardItem = { id: string; name: string; calories: number; /** Everything stored for the entry; lets a tap open it for editing. */ entry?: LoggedEntry };
 
 /** One meal in the Fuel diary. Swipe a food left to remove it, or tap the meal name to show every remove button. */
 export function MealCard({ label, icon, calories, logHref, items, day, children }: { label: string; icon: ReactNode; calories: number; logHref: string; items: MealCardItem[]; day: string; children?: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<LoggedEntry | null>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
   const { toast } = useToast();
@@ -68,7 +71,13 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
                 }
               >
                 <div className="flex justify-between gap-3 py-2">
-                  <span className="min-w-0 truncate text-zinc-200">{it.name}</span>
+                  {it.entry ? (
+                    <button type="button" onClick={() => setEditingEntry(it.entry!)} aria-label={`Edit ${it.name}`} className="min-w-0 truncate text-left text-zinc-200">
+                      {it.name}
+                    </button>
+                  ) : (
+                    <span className="min-w-0 truncate text-zinc-200">{it.name}</span>
+                  )}
                   <span className="shrink-0 tabular-nums text-zinc-500">{Math.round(it.calories)}</span>
                 </div>
               </SwipeRow>
@@ -78,6 +87,7 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
       ) : (
         children
       )}
+      {editingEntry && <EditEntry key={editingEntry.id} entry={editingEntry} onClose={() => setEditingEntry(null)} />}
     </section>
   );
 }

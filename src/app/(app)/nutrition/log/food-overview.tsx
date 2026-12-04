@@ -14,7 +14,7 @@ const COLOR = { carbs: "#2dd4bf", fat: "#c084fc", protein: "#fbbf24" } as const;
  * Full-screen "Add Food" overview for the food you picked: name, serving size, number of servings, meal, then the
  * calories in a ring with the carbs / fat / protein split, and fibre, sugar and sodium when the product lists them.
  */
-export function FoodOverview({ addLabel, food, servings, onServings, meal, meals, onMeal, saving, note, onLog, onBack }: { addLabel?: string; food: Food; servings: string; onServings: (v: string) => void; meal: string; meals: readonly string[]; onMeal: (m: string) => void; saving: boolean; note: string | null; onLog: () => void; onBack: () => void }) {
+export function FoodOverview({ addLabel, saveLabel, food, servings, onServings, meal, meals, onMeal, saving, note, onLog, onBack }: { addLabel?: string; /** Button text that keeps the meal picker (used when changing a logged food). */ saveLabel?: string; food: Food; servings: string; onServings: (v: string) => void; meal: string; meals: readonly string[]; onMeal: (m: string) => void; saving: boolean; note: string | null; onLog: () => void; onBack: () => void }) {
   // With a known weight per serving the size can be switched to grams or ounces. `servings` (what the parent keeps) always counts the food's own serving.
   const g = food.grams && food.grams > 0 ? food.grams : null;
   const UNITS = g ? [{ id: "serving", label: food.servingLabel, per: g, step: "0.25", noun: "Number of Servings" }, { id: "g", label: "grams (g)", per: 1, step: "1", noun: "Amount (g)" }, { id: "oz", label: "ounces (oz)", per: 28.3495, step: "0.25", noun: "Amount (oz)" }] : [];
@@ -153,7 +153,7 @@ export function FoodOverview({ addLabel, food, servings, onServings, meal, meals
 
         <div className="mt-6 px-5">
           <button type="button" onClick={onLog} disabled={saving || !(n > 0)} className={`${btnPrimary} w-full`}>
-            {saving ? "Adding..." : (addLabel ?? `Add to ${meal}`)}
+            {saving ? (saveLabel ? "Saving..." : "Adding...") : (saveLabel ?? addLabel ?? `Add to ${meal}`)}
           </button>
         </div>
       </div>

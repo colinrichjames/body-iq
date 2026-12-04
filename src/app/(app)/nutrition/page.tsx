@@ -33,9 +33,9 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   ]);
   const coach = await loadCoach(supabase, today, profile ?? null);
 
-  type Food = { id: string; day: string; meal: string; name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number };
+  type Food = { id: string; day: string; meal: string; name: string; brand: string | null; amount_label: string | null; calories: number; protein_g: number; carbs_g: number; fat_g: number; sodium_mg: number | null; sugar_g: number | null; fiber_g: number | null };
   const [{ data: foodRows }, { data: dayWorkouts }, { data: finishedRows }] = await Promise.all([
-    supabase.from("food_entries").select("id,day,meal,name,calories,protein_g,carbs_g,fat_g").in("day", [day, addDays(day, -1)]).order("created_at").returns<Food[]>(),
+    supabase.from("food_entries").select("id,day,meal,name,brand,amount_label,calories,protein_g,carbs_g,fat_g,sodium_mg,sugar_g,fiber_g").in("day", [day, addDays(day, -1)]).order("created_at").returns<Food[]>(),
     supabase.from("workouts").select("*").eq("workout_date", day).returns<Workout[]>(),
     supabase.from("day_finishes").select("day").gte("day", addDays(today, -400)).returns<{ day: string }[]>(),
   ]);
@@ -44,7 +44,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   for (const r of manualRows ?? []) quickAdds[r.day] = (quickAdds[r.day] ?? 0) + Number(r.calories);
   const todays = (foodRows ?? []).filter((f) => f.day === day);
   const meals: Record<string, DiaryItem[]> = {};
-  for (const f of todays) (meals[f.meal] ??= []).push({ id: f.id, name: f.name, calories: Number(f.calories) });
+  for (const f of todays) (meals[f.meal] ??= []).push({ id: f.id, name: f.name, calories: Number(f.calories), entry: { id: f.id, meal: f.meal, name: f.name, brand: f.brand, amount_label: f.amount_label, calories: Number(f.calories), protein_g: Number(f.protein_g), carbs_g: Number(f.carbs_g), fat_g: Number(f.fat_g), sodium_mg: f.sodium_mg === null ? null : Number(f.sodium_mg), sugar_g: f.sugar_g === null ? null : Number(f.sugar_g), fiber_g: f.fiber_g === null ? null : Number(f.fiber_g) } });
   const yesterday: Record<string, string[]> = {};
   for (const f of (foodRows ?? []).filter((x) => x.day === addDays(day, -1))) (yesterday[f.meal] ??= []).push(f.name);
   const sum = (k: "calories" | "protein_g" | "carbs_g" | "fat_g") => todays.reduce((a, f) => a + Number(f[k]), 0);
