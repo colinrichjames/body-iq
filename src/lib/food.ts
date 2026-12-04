@@ -139,8 +139,8 @@ export function foodProblem(f: Pick<Food, "name" | "calories" | "protein_g" | "c
   if (f.grams && f.grams > 0) {
     if (f.calories / f.grams > 9.2) return "More than 900 kcal per 100 g.";
     if (f.protein_g + f.carbs_g + f.fat_g > f.grams * 1.05) return "More macros than the serving weighs.";
-    // The ranges are for dry, raw or as-sold foods, so a cooked one (more water, less protein per 100 g) is not judged by them.
-    const group = /\b(cooked|roasted|baked|grilled|boiled|steamed)\b/i.test(f.name) ? undefined : PROTEIN_PER_100G.find((g) => g.match.test(f.name));
+    // The ranges are for dry, raw or as-sold foods, so a cooked one (more water, less protein per 100 g) is not judged by them, nor are legume or high-protein pastas.
+    const group = /\b(cooked|roasted|baked|grilled|boiled|steamed|chickpea|lentil|bean|banza|protein)\b/i.test(f.name) ? undefined : PROTEIN_PER_100G.find((g) => g.match.test(f.name));
     if (group) {
       const p100 = (f.protein_g / f.grams) * 100;
       if (p100 < group.min * 0.7 || p100 > group.max * 1.15) return "Protein is outside the normal range for this food.";

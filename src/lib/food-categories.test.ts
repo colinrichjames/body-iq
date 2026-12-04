@@ -67,3 +67,23 @@ describe("categoryFromTags", () => {
     expect(categoryFromTags(["en:cheeses"])).toBeUndefined();
   });
 });
+
+describe("uncooked (dry) grains", () => {
+  it("lists dry rice, pasta and Banza next to the cooked ones", () => {
+    const names = findInCategory("grains", "uncooked").map((x) => x.name);
+    for (const n of ["White rice, uncooked", "Brown rice, uncooked", "Pasta, uncooked", "Banza chickpea pasta, uncooked", "Quinoa, uncooked"]) expect(names).toContain(n);
+  });
+
+  it("searching rice finds both the cooked and the dry entries", () => {
+    const names = findInCategory("grains", "white rice").map((x) => x.name);
+    expect(names).toEqual(expect.arrayContaining(["White rice, cooked", "White rice, uncooked"]));
+  });
+
+  it("dry values are per dry serving: 1/4 cup white rice is about 164 cal, Banza 2 oz is 190 cal / 11 g protein", () => {
+    const rice = findInCategory("grains", "white rice, uncooked")[0];
+    expect(rice.calories).toBe(164);
+    const banza = findInCategory("grains", "banza")[0];
+    expect(banza).toMatchObject({ calories: 190, protein_g: 11, carbs_g: 35, fat_g: 3.5 });
+    expect(foodProblem(builtinFood(banza))).toBeNull();
+  });
+});
