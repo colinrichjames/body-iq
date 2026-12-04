@@ -28,7 +28,7 @@ const toItem = (i: Ingredient): MealItem => {
 };
 
 /** Build a recipe from ingredients (picked in the search bar above), split into portions, and save it for logging later. */
-export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming, onNamed }: { onDone: () => void; /** Tells the screen whether the name has been saved yet (the search bar shows after). */ onNamed?: (named: boolean) => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
+export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming, onNamed, onSaved }: { onDone: () => void; /** Called with what was just saved, so the lists can show it before the page refreshes. */ onSaved?: (s: SavedFood) => void; /** Tells the screen whether the name has been saved yet (the search bar shows after). */ onNamed?: (named: boolean) => void; kind?: "meal" | "recipe"; editing?: SavedFood; /** A food picked in the search bar above; each new `n` adds one. */ incoming?: { ingredient: Ingredient; n: number } | null }) {
   const isMeal = kind === "meal";
   const noun = isMeal ? "meal" : "recipe";
   const thing = isMeal ? "food" : "ingredient";
@@ -68,6 +68,7 @@ export function RecipeBuilder({ onDone, kind = "recipe", editing, incoming, onNa
     setSaving(false);
     if (res.error) return setNote(res.error);
     toast(`Saved ${name.trim()}.`);
+    onSaved?.({ id: editing?.id ?? `new-${kind}-${name.trim().toLowerCase()}`, kind, name: name.trim(), portions: isMeal ? 1 : Number(portions), items });
     router.refresh();
     onDone();
   }

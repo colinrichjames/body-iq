@@ -546,3 +546,21 @@ describe("FoodAdder add confirmation", () => {
     }
   });
 });
+
+describe("FoodAdder lists show a new save at once", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  it("a saved meal appears under My Meals without waiting for the page to refresh", async () => {
+    vi.mocked(actions.saveFoodSet).mockResolvedValue({ error: null });
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+    nameIt("Rice dinner");
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "eggs" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add Eggs to the meal/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save meal" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open Rice dinner" })).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Open Usual breakfast" })).toBeTruthy();
+  });
+});

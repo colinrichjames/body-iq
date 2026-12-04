@@ -41,7 +41,7 @@ function defaultMeal(): (typeof MEALS)[number] {
  * The "add food" screen for one meal, laid out like a food diary: a back arrow and the meal name, a search bar, then
  * History / My Meals / My Recipes / My Foods tabs. Every row has a + that logs it straight away.
  */
-export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, frequent, favourites, meals }: { day: string; initialMeal?: (typeof MEALS)[number]; backHref?: string; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[] }) {
+export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, frequent, favourites, meals: serverMeals }: { day: string; initialMeal?: (typeof MEALS)[number]; backHref?: string; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [meal, setMeal] = useState<(typeof MEALS)[number]>(() => initialMeal ?? defaultMeal());
@@ -62,6 +62,11 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [builder, setBuilder] = useState<null | "meal" | "recipe">(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editingSaved, setEditingSaved] = useState(false);
+  // What was just saved shows in the lists at once; the server's copy replaces it as soon as the page refreshes.
+  const [justSaved, setJustSaved] = useState<{ base: SavedFood[]; items: SavedFood[] }>({ base: serverMeals, items: [] });
+  const pending = justSaved.base === serverMeals ? justSaved.items : [];
+  const meals = [...serverMeals.map((m) => pending.find((p) => p.id === m.id) ?? m), ...pending.filter((p) => !serverMeals.some((m) => m.id === p.id || (m.kind === p.kind && m.name.toLowerCase() === p.name.toLowerCase())))];
+  const onSaved = (item: SavedFood) => setJustSaved((j) => ({ base: serverMeals, items: [...(j.base === serverMeals ? j.items.filter((x) => x.id !== item.id) : []), item] }));
   const [incoming, setIncoming] = useState<{ ingredient: Ingredient; n: number } | null>(null);
   const [portions, setPortions] = useState<Record<string, string>>({});
   const [copyFrom, setCopyFrom] = useState(() => addDays(day, -1));
@@ -448,9 +453,9 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
       {building && (
         <div hidden={!home}>
           {editingSaved && open ? (
-            <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} editing={open} incoming={incoming} onDone={() => setEditingSaved(false)} />
+            <RecipeBuilder key={open.id} kind={open.kind === "recipe" ? "recipe" : "meal"} editing={open} incoming={incoming} onSaved={onSaved} onDone={() => setEditingSaved(false)} />
           ) : builder ? (
-            <RecipeBuilder key={builder} kind={builder} incoming={incoming} onNamed={setNameSet} onDone={() => (setBuilder(null), setNameSet(false))} />
+            <RecipeBuilder key={builder} kind={builder} incoming={incoming} onSaved={onSaved} onNamed={setNameSet} onDone={() => (setBuilder(null), setNameSet(false))} />
           ) : null}
         </div>
       )}
