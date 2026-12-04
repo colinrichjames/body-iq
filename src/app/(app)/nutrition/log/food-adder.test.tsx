@@ -273,3 +273,77 @@ describe("FoodAdder produce chip", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Details for Banana chips" })).toBeTruthy());
   });
 });
+
+describe("FoodAdder with one search bar while building a meal", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const startMeal = () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create meal" }));
+  };
+
+  it("shows only the top search bar, not a second one inside the meal", () => {
+    startMeal();
+    expect(screen.getByLabelText("Meal name")).toBeTruthy();
+    expect(screen.getAllByRole("textbox", { name: /Search/ })).toHaveLength(1);
+    expect(screen.getByLabelText("Search a food or type a barcode")).toBeTruthy();
+  });
+
+  it("a + on a search result adds it to the meal, not to the diary, and clears the search", () => {
+    startMeal();
+    const box = screen.getByLabelText("Search a food or type a barcode") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "eggs" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add Eggs to the meal/ }));
+    expect(actions.addFoodEntries).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Servings of Eggs")).toBeTruthy();
+    expect(box.value).toBe("");
+    expect(screen.getByLabelText("Meal name")).toBeTruthy();
+  });
+
+  it("the meal stays on screen while you search, so you can keep adding foods", () => {
+    startMeal();
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "eggs" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add Eggs to the meal/ }));
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
+    expect(screen.getByLabelText("Servings of Eggs")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Add Oats to the meal/ }));
+    expect(screen.getByLabelText("Servings of Oats")).toBeTruthy();
+    expect(screen.getByLabelText("Servings of Eggs")).toBeTruthy();
+  });
+
+  it("opening a food's details offers 'Add to meal' with the servings you set, and keeps the meal you were building", () => {
+    startMeal();
+    fireEvent.change(screen.getByLabelText("Meal name"), { target: { value: "Snack box" } });
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
+    fireEvent.click(screen.getByRole("button", { name: "Details for Oats" }));
+    expect(document.getElementById("meal")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Number of Servings|Servings/i, { selector: "input" }), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to meal" }));
+    expect(actions.addFoodEntry).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Meal name") as HTMLInputElement).value).toBe("Snack box");
+    expect((screen.getByLabelText("Servings of Oats") as HTMLInputElement).value).toBe("2");
+  });
+
+  it("editing a saved meal uses the top bar too", () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Usual breakfast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getAllByRole("textbox", { name: /Search/ })).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add Oats to the meal/ }));
+    expect(screen.getByLabelText("Servings of Oats")).toBeTruthy();
+    expect(screen.getByLabelText("Servings of Eggs")).toBeTruthy();
+  });
+
+  it("outside the builder, + still logs to the meal as before", async () => {
+    mount();
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "oat" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add Oats to (Breakfast|Lunch|Dinner|Snacks|breakfast|lunch|dinner|snack)/ }));
+    await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
+  });
+});

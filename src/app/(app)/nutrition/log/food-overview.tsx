@@ -14,7 +14,7 @@ const COLOR = { carbs: "#2dd4bf", fat: "#c084fc", protein: "#fbbf24" } as const;
  * Full-screen "Add Food" overview for the food you picked: name, serving size, number of servings, meal, then the
  * calories in a ring with the carbs / fat / protein split, and fibre, sugar and sodium when the product lists them.
  */
-export function FoodOverview({ food, servings, onServings, meal, meals, onMeal, saving, note, onLog, onBack }: { food: Food; servings: string; onServings: (v: string) => void; meal: string; meals: readonly string[]; onMeal: (m: string) => void; saving: boolean; note: string | null; onLog: () => void; onBack: () => void }) {
+export function FoodOverview({ addLabel, food, servings, onServings, meal, meals, onMeal, saving, note, onLog, onBack }: { addLabel?: string; food: Food; servings: string; onServings: (v: string) => void; meal: string; meals: readonly string[]; onMeal: (m: string) => void; saving: boolean; note: string | null; onLog: () => void; onBack: () => void }) {
   const n = Number(servings);
   const t = scaleFood(food, n > 0 ? n : 0);
   const split = macroSplit(t.protein_g, t.carbs_g, t.fat_g);
@@ -72,20 +72,22 @@ export function FoodOverview({ food, servings, onServings, meal, meals, onMeal, 
               <input id="servings" value={servings} onChange={(e) => onServings(e.target.value)} type="number" inputMode="decimal" step="0.25" min="0.25" className="w-28 rounded-xl border border-zinc-700 bg-transparent px-4 py-2.5 text-right text-emerald-400 outline-none focus:border-emerald-500" />
             </dd>
           </div>
+          {!addLabel && (
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-zinc-300">
-              <label htmlFor="meal">Meal</label>
-            </dt>
-            <dd>
-              <select id="meal" value={meal} onChange={(e) => onMeal(e.target.value)} className={`${field} !w-auto min-w-36 !bg-transparent text-right text-emerald-400`}>
-                {meals.map((m) => (
-                  <option key={m} value={m}>
-                    {m[0].toUpperCase() + m.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </dd>
-          </div>
+              <dt className="text-zinc-300">
+                <label htmlFor="meal">Meal</label>
+              </dt>
+              <dd>
+                <select id="meal" value={meal} onChange={(e) => onMeal(e.target.value)} className={`${field} !w-auto min-w-36 !bg-transparent text-right text-emerald-400`}>
+                  {meals.map((m) => (
+                    <option key={m} value={m}>
+                      {m[0].toUpperCase() + m.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </dd>
+            </div>
+          )}
         </dl>
 
         <section className="flex items-center gap-4 border-t border-zinc-800 px-5 py-6" aria-label="Nutrition for this amount">
@@ -132,7 +134,7 @@ export function FoodOverview({ food, servings, onServings, meal, meals, onMeal, 
 
         <div className="mt-6 px-5">
           <button type="button" onClick={onLog} disabled={saving || !(n > 0)} className={`${btnPrimary} w-full`}>
-            {saving ? "Adding..." : `Add to ${meal}`}
+            {saving ? "Adding..." : (addLabel ?? `Add to ${meal}`)}
           </button>
         </div>
       </div>
