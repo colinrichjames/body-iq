@@ -2,6 +2,7 @@
 
 import { useToast } from "@/components/toast";
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
+import { readActiveWorkout, writeActiveWorkout, activeElapsedMs } from "@/lib/active-workout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BlockLog, SetLog, Workout } from "@/lib/types";
@@ -87,16 +88,24 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   const baseSteps = useMemo(() => buildSteps(workout, totals), [workout, totals]);
   const mode: "sets" | "blocks" | "timer" = baseSteps.length ? "sets" : blocks.length ? "blocks" : "timer";
   // Elapsed time only counts while this screen is open: saved time plus this visit.
-  const [baseMs, setBaseMs] = useState(saved?.elapsedMs ?? 0);
-  const [segmentStart, setSegmentStart] = useState<number | null>(() => Date.now());
-  const [pausedAt, setPausedAt] = useState<number | null>(null);
+  // Minimized earlier: the clock kept running while you were elsewhere in the app (unless it was paused).
+  const [away] = useState(() => {
+    const w = readActiveWorkout();
+    return w && w.id === workoutProp.id ? w : null;
+  });
+  useEffect(() => {
+    if (away) writeActiveWorkout(null);
+  }, [away]);
+  const [baseMs, setBaseMs] = useState(() => (away ? activeElapsedMs(away, Date.now()) : (saved?.elapsedMs ?? 0)));
+  const [segmentStart, setSegmentStart] = useState<number | null>(() => (away?.paused ? null : Date.now()));
+  const [pausedAt, setPausedAt] = useState<number | null>(() => (away?.paused ? Date.now() : null));
   const paused = pausedAt !== null;
   const effNow = pausedAt ?? now;
   const [stepIndex, setStepIndex] = useState(() => Math.min(saved?.stepIndex ?? 0, Math.max(0, baseSteps.length - 1)));
   // Order the remaining sets will be done in (null = as planned). Sets already logged never move.
   const [order, setOrder] = useState<string[] | null>(() => saved?.order ?? null);
   const steps = useMemo(() => applyOrder(baseSteps, order), [baseSteps, order]);
-  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [restEnd, setRestEnd] = useState<number | null>(() => (away?.restEnd && away.restEnd > Date.now() - 3_600_000 ? away.restEnd : null));
   // Setting kept on this device (a Settings page can move it to the account later). Default ON.
   const [autoAdvance, setAutoAdvanceState] = useState(() => {
     try {
@@ -496,6 +505,14 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     router.refresh();
   }
 
+  // Leave the screen but keep the workout going: the clock and rest timer carry on and a banner brings you back.
+  async function minimize() {
+    const t = Date.now();
+    void persist();
+    writeActiveWorkout({ id: workout.id, title: workout.title, elapsedMs: elapsedAt(baseMs, segmentStart, t), at: t, paused, restEnd });
+    router.push("/dashboard");
+  }
+
   async function quit() {
     // Saved on this phone and on the server, so coming back resumes where you left off.
     await persist();
@@ -669,7 +686,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   if (mode === "sets" && resting && step) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="text-sm uppercase tracking-widest text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
           <p className={`mt-2 text-8xl font-semibold tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
@@ -748,7 +765,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const metres = step.unit === "m";
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full bg-emerald-500" style={{ width: `${(stepIndex / steps.length) * 100}%` }} />
         </div>
@@ -873,7 +890,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const blockSec = (effNow - blockStart) / 1000;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
         <p className="mt-2 text-sm text-zinc-500">
           Block {blockIndex + 1} of {blocks.length}
         </p>
@@ -914,7 +931,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ------------------------------------------------------------------ timer
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-      <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} />
+      <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} onMinimize={minimize} />
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {workout.description && <p className="mb-8 whitespace-pre-line text-zinc-400">{workout.description}</p>}
         <p className="text-8xl font-semibold tabular-nums">{fmt(elapsedSec)}</p>
@@ -931,7 +948,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   );
 }
 
-function Header({ title, elapsed, onQuit, onPause }: { title: string; elapsed: number | null; onQuit: () => void; onPause: () => void }) {
+function Header({ title, elapsed, onQuit, onPause, onMinimize }: { title: string; elapsed: number | null; onQuit: () => void; onPause: () => void; onMinimize?: () => void }) {
   return (
     <header className="flex items-center justify-between gap-3">
       <button onClick={onQuit} className="text-sm text-zinc-400 active:text-zinc-200">
@@ -939,6 +956,11 @@ function Header({ title, elapsed, onQuit, onPause }: { title: string; elapsed: n
       </button>
       <p className="min-w-0 flex-1 truncate text-center text-sm text-zinc-400">{title}</p>
       <div className="flex items-center gap-3">
+        {onMinimize && (
+          <button onClick={onMinimize} aria-label="Minimize workout" className="rounded-lg border border-zinc-700 px-2.5 py-1 text-sm text-zinc-200 active:bg-zinc-800">
+            Minimize
+          </button>
+        )}
         <button onClick={onPause} className="rounded-lg border border-zinc-700 px-2.5 py-1 text-sm text-zinc-200 active:bg-zinc-800">
           Pause
         </button>
