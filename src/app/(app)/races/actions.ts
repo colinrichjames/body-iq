@@ -39,13 +39,20 @@ async function applyPlan(race: Race): Promise<PlanResult> {
   const oldRows = old ?? [];
   const oldIds = new Set(oldRows.map((w) => w.id as string));
 
-  // Don't pile onto days where the user already has something (their own sessions or another plan).
+  // Don't pile onto days where the user already has something (their own sessions or another plan). The exception is
+  // a plan for a LATER race: the sooner race wins, so those not-yet-done sessions give way (and go to the trash for Undo).
   const { data: existing } = await supabase
     .from("workouts")
-    .select("id,workout_date")
+    .select("*")
     .gte("workout_date", today)
     .lte("workout_date", race.race_date);
-  const taken = new Set((existing ?? []).filter((w) => !oldIds.has(w.id as string)).map((w) => w.workout_date as string));
+  const otherIds = [...new Set((existing ?? []).filter((w) => w.generated && w.race_id && w.race_id !== race.id).map((w) => w.race_id as string))];
+  const { data: otherPlans } = otherIds.length ? await supabase.from("races").select("id,race_date").in("id", otherIds) : { data: [] as { id: string; race_date: string }[] };
+  const laterRaces = new Set((otherPlans ?? []).filter((r) => r.race_date > race.race_date).map((r) => r.id as string));
+  const yields = (w: { generated?: boolean; race_id?: string | null; status?: string }) => !!w.generated && w.status === "planned" && !!w.race_id && laterRaces.has(w.race_id);
+  const blocking = (existing ?? []).filter((w) => !oldIds.has(w.id as string) && !yields(w));
+  const taken = new Set(blocking.map((w) => w.workout_date as string));
+  const yielding = (existing ?? []).filter((w) => !oldIds.has(w.id as string) && yields(w));
 
   const [{ data: prof }, { data: others }] = await Promise.all([
     supabase.from("profiles").select("training_prefs").eq("id", userId).maybeSingle<{ training_prefs: unknown }>(),
@@ -77,10 +84,16 @@ async function applyPlan(race: Race): Promise<PlanResult> {
   const skippedDays = new Set(planned.filter((w) => taken.has(w.workout_date)).map((w) => w.workout_date)).size;
   const rows = kept.map((w) => ({ ...w, user_id: userId, race_id: race.id, generated: true, status: "planned" }));
 
+  // Sessions of a later race's plan on days this plan now needs give way.
+  const keptDates = new Set(kept.map((w) => w.workout_date));
+  const displaced = yielding.filter((w) => keptDates.has(w.workout_date as string));
+  const gone = [...oldRows, ...displaced];
+  const goneIds = [...new Set(gone.map((w) => w.id as string))];
+
   // Keep a copy of what is about to go, then swap.
-  const undo = oldRows.length ? await toTrash(supabase, userId, "plan_sessions", `${race.name}: ${oldRows.length} planned sessions`, { workouts: oldRows, back: "/workouts" }) : null;
-  if (oldRows.length) {
-    const { error: delError } = await supabase.from("workouts").delete().in("id", [...oldIds]);
+  const undo = gone.length ? await toTrash(supabase, userId, "plan_sessions", `${race.name}: ${gone.length} planned sessions`, { workouts: gone, back: "/workouts" }) : null;
+  if (gone.length) {
+    const { error: delError } = await supabase.from("workouts").delete().in("id", goneIds);
     if (delError) fail(dbError(delError, true));
   }
   for (let i = 0; i < rows.length; i += 200) {
@@ -88,7 +101,7 @@ async function applyPlan(race: Race): Promise<PlanResult> {
     if (error) {
       // Put everything back the way it was before reporting the failure.
       await supabase.from("workouts").delete().eq("race_id", race.id).eq("generated", true).eq("status", "planned").gte("workout_date", today);
-      if (oldRows.length) await supabase.from("workouts").insert(oldRows);
+      if (gone.length) await supabase.from("workouts").insert(gone);
       fail(`${dbError(error, true)} Your existing plan was left as it was.`);
     }
   }
@@ -99,7 +112,7 @@ async function applyPlan(race: Race): Promise<PlanResult> {
   if (diff.dropped.length) console.warn("plan rebuild removed sessions", race.id, diff.dropped.slice(0, 20));
   const dates = rows.map((r) => r.workout_date).sort();
   const weeks = new Set(rows.map((r) => addDays(r.workout_date, -((new Date(r.workout_date + "T00:00:00Z").getUTCDay() + 6) % 7)))).size;
-  return { removed: oldRows.length, added: rows.length, fresh: diff.added, moved: diff.moved, dropped: diff.dropped, undo: diff.dropped.length || diff.moved ? undo : null, skippedDays, first: dates[0] ?? null, last: dates.at(-1) ?? null, weeks };
+  return { removed: oldRows.length, added: rows.length, fresh: diff.added, moved: diff.moved, dropped: diff.dropped, undo: diff.dropped.length || diff.moved || displaced.length ? undo : null, skippedDays, first: dates[0] ?? null, last: dates.at(-1) ?? null, weeks };
 }
 
 /** Reads and validates the race form. Shared by add and edit. Failures go back to `back` with a message. */
