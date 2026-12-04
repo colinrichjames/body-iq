@@ -19,6 +19,7 @@ import type { Act } from "@/lib/garmin-summary";
 import { GarminOverview } from "@/components/garmin-overview";
 import { AppHeader } from "@/components/app-header";
 import { TodayOverview } from "@/components/today-overview";
+import { greeting } from "@/lib/swole-voice";
 import { FuelCard, Highlights, TrainCard } from "@/components/summary-cards";
 import { ScoreCard } from "@/components/profile-insights";
 import { computeInsights } from "@/lib/insights";
@@ -184,6 +185,7 @@ export default async function DashboardPage() {
       <AppHeader />
 
       <h1 className="mt-6 text-[34px] font-bold leading-tight">Summary</h1>
+      <p className="mt-1 text-[17px] text-zinc-400">{greeting(today)}</p>
       <ScoreCard insights={insights} garmin={garmin} tz={tz} compact />
       <div className="mt-4 space-y-4">
         <TrainCard today={today} workouts={workouts} />

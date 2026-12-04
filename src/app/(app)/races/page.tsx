@@ -78,7 +78,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
       </DraftForm>
 
       <h2 className="mt-8 text-sm text-zinc-400">Upcoming</h2>
-      {upcoming.length === 0 && <div className="mt-2"><EmptyState text="No upcoming races. Add one above and Swole builds the plan backwards from race day." /></div>}
+      {upcoming.length === 0 && <div className="mt-2"><EmptyState text="No race on the calendar. Swole loves a deadline. Add one above and Swole builds the plan backwards from race day." /></div>}
       <ul className="mt-2 space-y-3">
         {upcoming.map((r) => {
           const days = diffDays(today, r.race_date);
