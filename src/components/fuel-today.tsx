@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { DIARY_MEALS, fillPct, mealSummary, sundayWeek, type DiaryMeal } from "@/lib/diary";
+import { MealCard } from "@/components/meal-card";
 import { logYesterdayMeal } from "@/app/(app)/nutrition/log/actions";
 
-export type DiaryItem = { name: string; calories: number };
+export type DiaryItem = { id: string; name: string; calories: number };
 export type FuelTodayProps = {
   day: string;
   today: string;
@@ -178,29 +179,8 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
           const cal = items.reduce((a, i) => a + i.calories, 0);
           const prev = yesterday[m.key] ?? [];
           return (
-            <section key={m.key} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3" aria-label={m.label}>
-              <div className="flex items-center gap-3">
-                <span className="text-emerald-400">
-                  <Icon name={m.key} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-lg font-semibold">{m.label}</p>
-                  {items.length > 0 && <p className="text-xs tabular-nums text-zinc-500">{Math.round(cal)} cal</p>}
-                </div>
-                <Link href={logHref(m.key)} className="rounded-full bg-emerald-500/15 px-5 py-2 font-semibold text-emerald-300 active:bg-emerald-500/25">
-                  Log
-                </Link>
-              </div>
-              {items.length > 0 ? (
-                <ul className="mt-2 divide-y divide-zinc-800 border-t border-zinc-800 text-sm">
-                  {items.map((it, i) => (
-                    <li key={i} className="flex justify-between gap-3 py-2">
-                      <span className="min-w-0 truncate text-zinc-200">{it.name}</span>
-                      <span className="shrink-0 tabular-nums text-zinc-500">{Math.round(it.calories)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : prev.length > 0 ? (
+            <MealCard key={m.key} label={m.label} icon={<Icon name={m.key} />} calories={cal} logHref={logHref(m.key)} items={items} day={day}>
+              {prev.length > 0 ? (
                 <form action={logYesterdayMeal} className="mt-2 border-t border-zinc-800 pt-2">
                   <input type="hidden" name="day" value={day} />
                   <input type="hidden" name="meal" value={m.key} />
@@ -210,7 +190,7 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
                   </button>
                 </form>
               ) : null}
-            </section>
+            </MealCard>
           );
         })}
         {(meals.other ?? []).length > 0 && (

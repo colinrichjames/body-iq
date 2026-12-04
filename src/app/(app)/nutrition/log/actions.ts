@@ -98,6 +98,7 @@ export async function deleteFoodEntry(formData: FormData) {
   const { supabase, userId } = await requireUser();
   const id = String(formData.get("id") ?? "");
   const day = String(formData.get("day") ?? "");
+  const fromFuel = formData.get("back") === "fuel";
   const { data: entry } = await supabase.from("food_entries").select("*").eq("id", id).maybeSingle<{ name: string }>();
   const undo = entry ? await toTrash(supabase, userId, "food_entry", entry.name, { entry }) : null;
   await supabase.from("food_entries").delete().eq("id", id);
@@ -105,9 +106,11 @@ export async function deleteFoodEntry(formData: FormData) {
   if (isIsoDate(day)) {
     await syncDay(day);
     refresh(day);
+    const today = await getToday();
+    if (fromFuel) redirect(withUndo(day === today ? "/nutrition" : `/nutrition?d=${day}`, undo, label));
     redirect(withUndo(`/nutrition/log?d=${day}`, undo, label));
   }
-  redirect(withUndo("/nutrition/log", undo, label));
+  redirect(withUndo(fromFuel ? "/nutrition" : "/nutrition/log", undo, label));
 }
 
 /** Add (or take away, with a negative amount) water for a day. Never below zero. */
