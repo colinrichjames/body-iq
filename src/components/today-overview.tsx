@@ -33,7 +33,7 @@ export function TodayOverview({ today, todays, tomorrow, food }: { today: string
         <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Train</h3>
         {sessions.length === 0 ? (
           <div className="mt-2">
-            <p className="text-zinc-200">Nothing planned today. Rest day, or add a workout.</p>
+            <p className="text-zinc-200">Nothing planned today. Recovery is how you get swole, or add a workout.</p>
             {tomorrow.length > 0 && <p className="mt-1 text-sm text-zinc-500">Tomorrow: {tomorrow.map((w) => w.title).join(", ")}</p>}
             <Link href="/workouts/new" className={`${btnGhost} mt-4 block text-center`}>
               Add a workout

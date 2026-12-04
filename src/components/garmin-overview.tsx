@@ -132,7 +132,7 @@ export function GarminOverview({ activities, health, today, tz, units, sync }: {
       <section className="mt-6" aria-label="Today's activity">
         <h2 className="text-lg font-semibold">Today&apos;s Activity</h2>
         {todays.length === 0 ? (
-          <p className="mt-2 rounded-2xl bg-zinc-900 p-4 text-sm text-zinc-500">No activity yet today. Tap Sync now after a workout.</p>
+          <p className="mt-2 rounded-2xl bg-zinc-900 p-4 text-sm text-zinc-500">No swole yet today. One session fixes that. Tap Sync now after a workout.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {todays.map((a) => {

@@ -15,7 +15,7 @@ describe("CoachFab", () => {
   it("floats on ordinary screens and opens the coach", () => {
     path = "/nutrition";
     render(<CoachFab />);
-    expect(screen.getByRole("link", { name: "Ask Coach" }).getAttribute("href")).toBe("/coach");
+    expect(screen.getByRole("link", { name: "Ask Swole Mate" }).getAttribute("href")).toBe("/coach");
   });
 
   it("wears the coach's chosen name", () => {
@@ -27,7 +27,7 @@ describe("CoachFab", () => {
   it("carries the session on a workout page", () => {
     path = "/workouts/123e4567-e89b-12d3-a456-426614174000";
     render(<CoachFab />);
-    expect(screen.getByRole("link", { name: "Ask Coach" }).getAttribute("href")).toBe("/coach?w=123e4567-e89b-12d3-a456-426614174000");
+    expect(screen.getByRole("link", { name: "Ask Swole Mate" }).getAttribute("href")).toBe("/coach?w=123e4567-e89b-12d3-a456-426614174000");
   });
 
   it("hides on the coach screen and in the workout player", () => {

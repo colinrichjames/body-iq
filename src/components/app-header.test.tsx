@@ -22,10 +22,10 @@ afterEach(cleanup);
 describe("AppHeader", () => {
   it("shows the wordmark and tagline, links home, and opens settings", () => {
     const { container } = render(<AppHeader />);
-    expect(container.textContent).toContain("Body IQ");
+    expect(container.textContent).toContain("Swole");
     expect(container.textContent).toContain("Train · Fuel · Recover");
     expect(
-      screen.getByRole("link", { name: "Body IQ home" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Swole home" }).getAttribute("href"),
     ).toBe("/dashboard");
     expect(
       screen.getByRole("link", { name: "Settings" }).getAttribute("href"),

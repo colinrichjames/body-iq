@@ -93,7 +93,7 @@ export async function GET(request: Request) {
   if (type !== "json") return new Response(`Unknown export type "${type}".`, { status: 400 });
 
   const out: Record<string, unknown> = {
-    app: "Body IQ",
+    app: "Swole",
     exported_at: new Date().toISOString(),
     notes: "Dates are YYYY-MM-DD, times are UTC. Weights are in pounds, distances in metres or kilometres as named in each column. Garmin keys are never included.",
   };

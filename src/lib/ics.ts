@@ -38,7 +38,7 @@ function addMinutes(date: string, time: string, minutes: number): string {
 /** An iCalendar file. Times are "floating" (no zone), so they show at that clock time wherever your phone is. */
 export function buildCalendar(events: CalEvent[], now = new Date()): string {
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Body IQ//Training plan//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Body IQ training"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Swole//Training plan//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Swole training"];
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${e.uid}@body-iq`, `DTSTAMP:${stamp}`);
     if (e.time) {

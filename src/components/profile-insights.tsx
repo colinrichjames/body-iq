@@ -101,7 +101,7 @@ export function NextRaceCard({
 }
 
 /**
- * The Body IQ score: a neutral white number inside a ring of three pillar segments (Train, Fuel, Recover).
+ * The Swole Score: a neutral white number inside a ring of three pillar segments (Train, Fuel, Recover).
  * The ring fills clockwise with the score, so a higher score lights more of each segment. No value draws empty tracks.
  */
 export function ScoreRing({

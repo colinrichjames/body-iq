@@ -67,5 +67,5 @@ export function weeklyReview(i: ReviewInput): Reply | null {
     lines.push(`Weight: ${d === 0 ? "unchanged" : `${d > 0 ? "up" : "down"} ${Math.abs(d)} lb`} from ${formatDay(weights[0].day)} to ${formatDay(weights[weights.length - 1].day)} (${weights.length} weigh-ins; single readings are noisy).`);
   }
 
-  return { text: `Your week, ${formatDay(start)} to ${formatDay(end)}:`, lines, links: [{ label: "Open stats", href: "/stats" }], suggestions: ["Break down my Body IQ score", "What's my workout today?"] };
+  return { text: `This week's swole, ${formatDay(start)} to ${formatDay(end)}:`, lines, links: [{ label: "Open stats", href: "/stats" }], suggestions: ["Break down my Swole Score", "What's my workout today?"] };
 }

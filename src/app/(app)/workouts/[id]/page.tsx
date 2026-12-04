@@ -237,7 +237,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
 
       {insights.prs.length > 0 && (
         <section className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-          <h2 className="text-sm font-medium text-emerald-300">New personal record{insights.prs.length === 1 ? "" : "s"}</h2>
+          <h2 className="text-sm font-medium text-emerald-300">New swole standard{insights.prs.length === 1 ? "" : "s"}</h2>
           <ul className="mt-2 space-y-1 text-sm text-zinc-200">
             {insights.prs.map((p) => (
               <li key={p.exercise}>{prText(p)}</li>

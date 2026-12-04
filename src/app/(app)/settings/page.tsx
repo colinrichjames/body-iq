@@ -43,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section className={`${card} mt-5`}>
         <h2 className="font-medium">Privacy</h2>
-        <p className="mt-1 text-sm text-zinc-400">What Body IQ stores, who can see it, and what leaves the app.</p>
+        <p className="mt-1 text-sm text-zinc-400">What Swole stores, who can see it, and what leaves the app.</p>
         <Link href="/privacy" className="mt-2 inline-block text-sm text-emerald-400 underline">
           Read the privacy page
         </Link>
@@ -52,7 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className={`${card} mt-5`}>
         <h2 className="font-medium">Reminders</h2>
         <p className="mt-1 text-sm text-zinc-400">
-          Body IQ can&apos;t send alerts while it&apos;s closed. Your calendar can: download your planned sessions and races, and each session gets an alert at the time you pick. Re-download after you rebuild a plan; sessions update rather than duplicate.
+          Swole can&apos;t send alerts while it&apos;s closed. Your calendar can: download your planned sessions and races, and each session gets an alert at the time you pick. Re-download after you rebuild a plan; sessions update rather than duplicate.
         </p>
         <form action="/export" method="get" className="mt-3 flex items-end gap-3">
           <input type="hidden" name="type" value="calendar" />
@@ -70,13 +70,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className={`${card} mt-5`}>
         <h2 className="font-medium">Install on your phone</h2>
         <p className="mt-1 text-sm text-zinc-400">
-          iPhone: open Body IQ in Safari, tap Share, then Add to Home Screen. Android: open the browser menu and choose Install app. It opens full screen, and the workout screen keeps working without signal: sets are kept on your phone and saved when you&apos;re back online.
+          iPhone: open Swole in Safari, tap Share, then Add to Home Screen. Android: open the browser menu and choose Install app. It opens full screen, and the workout screen keeps working without signal: sets are kept on your phone and saved when you&apos;re back online.
         </p>
       </section>
 
       <section className={`${card} mt-5`}>
         <h2 className="font-medium">Your data</h2>
-        <p className="mt-1 text-sm text-zinc-400">Download everything Body IQ has stored for you.</p>
+        <p className="mt-1 text-sm text-zinc-400">Download everything Swole has stored for you.</p>
         <ul className="mt-2 space-y-1 text-sm">
           <li>
             <a href="/export" className="text-emerald-400 underline">

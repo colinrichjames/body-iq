@@ -4,7 +4,7 @@ import { relaxedQueries } from "@/lib/similar-foods";
 
 export const dynamic = "force-dynamic";
 
-const UA = "BodyIQ/0.1 (personal training app)";
+const UA = "Swole/0.1 (personal training app)";
 
 /** Text search: your saved foods first, then Open Food Facts. */
 export async function GET(request: Request) {

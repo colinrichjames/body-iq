@@ -25,6 +25,6 @@ const SPORT_OF: Record<string, Sport> = {
   lap_swimming: "swim", open_water_swimming: "swim", swimming: "swim",
   strength_training: "strength", hiit: "hyrox", cardio: "other", yoga: "mobility", pilates: "mobility",
 };
-/** Maps a Garmin activity type key to a Body IQ sport. */
+/** Maps a Garmin activity type key to a Swole sport. */
 export const garminSport = (typeKey: string | null): Sport => SPORT_OF[(typeKey ?? "").toLowerCase()] ?? "other";
 

@@ -50,13 +50,13 @@ const STEPS = [
   },
   {
     title: "Paste it below",
-    body: <>Paste the key into the form on this page and choose the same expiry you picked in Garmin. Body IQ checks it with Garmin, then stores it on the server. It can&apos;t be shown again and never goes back to your browser.</>,
+    body: <>Paste the key into the form on this page and choose the same expiry you picked in Garmin. Swole checks it with Garmin, then stores it on the server. It can&apos;t be shown again and never goes back to your browser.</>,
   },
   {
     title: "Link MyFitnessPal to Garmin (optional)",
     body: (
       <>
-        In MyFitnessPal, open Apps and Devices and connect Garmin. If your calories then show up in Garmin Connect, Body IQ may be able to read them. This is still being
+        In MyFitnessPal, open Apps and Devices and connect Garmin. If your calories then show up in Garmin Connect, Swole may be able to read them. This is still being
         confirmed.
       </>
     ),
@@ -80,18 +80,18 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Connect Garmin</h1>
       <p className="mt-1 text-sm text-zinc-400">
-        Body IQ reads your own Garmin data with Garmin&apos;s personal API: activities, sleep, HRV, Body Battery, resting heart rate and stress. It only reads. It can&apos;t send
+        Swole reads your own Garmin data with Garmin&apos;s personal API: activities, sleep, HRV, Body Battery, resting heart rate and stress. It only reads. It can&apos;t send
         workouts to your watch.
       </p>
 
       <details className={`${card} mt-4 text-sm`}>
         <summary className="cursor-pointer font-medium">What happens to your Garmin key</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-400">
-          <li>It only lets Body IQ read your data. It can&apos;t change your Garmin account or send workouts to your watch.</li>
+          <li>It only lets Swole read your data. It can&apos;t change your Garmin account or send workouts to your watch.</li>
           <li>It is saved in a table your browser can&apos;t read back, and never shown again after you save it.</li>
           <li>The server uses it only when you tap Sync, to ask Garmin for your data. It isn&apos;t logged.</li>
           <li>It is stored as plain text in that protected table, not separately encrypted. Supabase encrypts the storage underneath.</li>
-          <li>Disconnect deletes it from Body IQ immediately. Delete it in Garmin Connect too if you won&apos;t reuse it.</li>
+          <li>Disconnect deletes it from Swole immediately. Delete it in Garmin Connect too if you won&apos;t reuse it.</li>
         </ul>
         <Link href="/privacy" className="mt-2 inline-block text-emerald-400 underline">
           Full privacy page
@@ -128,7 +128,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
               </button>
             </form>
             <form action={disconnectGarmin}>
-              <ConfirmButton confirmLabel="Disconnect" message="Disconnect Garmin? Your key is deleted from Body IQ and can't be restored. You'd need to paste it again." className="px-3 py-2 text-sm text-zinc-500 active:text-red-400">
+              <ConfirmButton confirmLabel="Disconnect" message="Disconnect Garmin? Your key is deleted from Swole and can't be restored. You'd need to paste it again." className="px-3 py-2 text-sm text-zinc-500 active:text-red-400">
                 Disconnect
               </ConfirmButton>
             </form>
@@ -202,7 +202,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
       </ol>
 
       <p className="mt-6 text-xs text-zinc-500">
-        Garmin&apos;s key is for personal use on your own data. Body IQ exchanges it for a token that lasts 24 hours, so it requests a fresh one on each sync.
+        Garmin&apos;s key is for personal use on your own data. Swole exchanges it for a token that lasts 24 hours, so it requests a fresh one on each sync.
       </p>
     </main>
   );

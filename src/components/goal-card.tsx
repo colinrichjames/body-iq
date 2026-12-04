@@ -9,7 +9,7 @@ export function GoalCard({ goal, rate, weightLb, proteinTarget }: { goal: GoalTy
   return (
     <section id="goal" className={`${card} mt-4 scroll-mt-4`}>
       <h2 className="font-medium">Your goal</h2>
-      <p className="mt-1 text-sm text-zinc-400">Pick what you&apos;re working toward. Body IQ adjusts your calorie target each week and tailors its recommendations to it.</p>
+      <p className="mt-1 text-sm text-zinc-400">Pick what you&apos;re working toward. Swole adjusts your calorie target each week and tailors its recommendations to it.</p>
 
       <form action={saveGoal} className="mt-4 space-y-3">
         <input type="hidden" name="from" value="/profile" />

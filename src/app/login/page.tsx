@@ -17,10 +17,10 @@ export default async function LoginPage({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-12">
       <p className="text-sm font-medium uppercase tracking-widest text-emerald-400">
-        Body IQ
+        Swole
       </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-        Train, fuel and recover with one Body IQ score.
+        Train, fuel and recover. One score. Get swole.
       </h1>
       <p className="mt-3 text-zinc-400">
         Sign in with Google, no password needed.
@@ -111,7 +111,7 @@ export default async function LoginPage({
 
       <p className="mt-6 text-center text-xs text-zinc-600">
         <Link href="/privacy" className="underline">
-          Privacy: what Body IQ stores
+          Privacy: what Swole stores
         </Link>
         {" · "}
         <Link href="/terms" className="underline">

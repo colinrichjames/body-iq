@@ -12,8 +12,8 @@ export type ChecklistItem = { key: string; title: string; hint: string; href: st
 /** The first-run steps, in the order that gets someone to a useful dashboard fastest. */
 export function buildChecklist(s: ChecklistState): ChecklistItem[] {
   return [
-    { key: "race", title: "Add a race", hint: "Body IQ builds your training plan backwards from race day.", href: "/races", done: s.races > 0 },
-    { key: "targets", title: "Set calorie and protein targets", hint: "Needed for the nutrition part of your Body IQ score.", href: "/nutrition", done: s.hasTargets },
+    { key: "race", title: "Add a race", hint: "Swole builds your training plan backwards from race day.", href: "/races", done: s.races > 0 },
+    { key: "targets", title: "Set calorie and protein targets", hint: "Needed for the nutrition part of your Swole Score.", href: "/nutrition", done: s.hasTargets },
     { key: "scan", title: "Log a body scan", hint: "Weight, body fat and muscle. A second scan unlocks body composition.", href: "/scans", done: s.scans > 0 },
     { key: "workout", title: "Add or finish a workout", hint: "Generate a plan from a race, or add a session by hand.", href: "/workouts/new", done: s.workouts > 0 },
     { key: "food", title: "Log your first meal", hint: "Scan a barcode, search, or type it in.", href: "/nutrition/log", done: s.foodEntries > 0 },
