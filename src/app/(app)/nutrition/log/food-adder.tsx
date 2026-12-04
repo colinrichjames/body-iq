@@ -1,6 +1,7 @@
 "use client";
 
 import { findCommon, type CommonFood } from "@/lib/common-foods";
+import { findProduce, produceFood, PRODUCE, PRODUCE_GROUPS } from "@/lib/produce";
 import { useToast } from "@/components/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const latest = useRef(0);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("history");
+  const [produceOnly, setProduceOnly] = useState(false);
   const [builder, setBuilder] = useState<null | "meal" | "recipe">(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editingSaved, setEditingSaved] = useState(false);
@@ -237,12 +239,16 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
 
 
   const history = [...recents, ...frequent.map((f) => f.item)];
-  const ranked = rankFoods(results, q);
+  const rankedAll = rankFoods(results, q);
+  const localProduce = produceOnly && searching ? findProduce(q).map(produceFood) : [];
+  const ranked = produceOnly
+    ? [...localProduce, ...rankedAll.filter((f) => f.produce && !localProduce.some((l) => l.name.toLowerCase() === f.name.toLowerCase()))]
+    : rankedAll;
   const recipes = meals.filter((m) => m.kind === "recipe");
   const savedMeals = meals.filter((m) => m.kind === "meal");
   const home = !picked && !manual;
   const open = meals.find((m) => m.id === openId) ?? null;
-  const showTabs = home && !searching && !open;
+  const showTabs = home && !searching && !open && !produceOnly;
 
   return (
     <section id="add" className="scroll-mt-4">
@@ -282,6 +288,25 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
         </div>
       )}
 
+      {home && (
+        <div className="mt-3 flex gap-2">
+          <button type="button" aria-pressed={produceOnly} onClick={() => setProduceOnly((v) => !v)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${produceOnly ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-700 text-zinc-300"}`}>
+            Produce
+          </button>
+        </div>
+      )}
+
+      {home && produceOnly && !searching && !open && (
+        <div aria-label="Produce">
+          {PRODUCE_GROUPS.map((g) => (
+            <div key={g}>
+              <h2 className="mt-4 text-sm font-semibold text-zinc-400">{g}</h2>
+              <FoodResultList foods={PRODUCE.filter((x) => x.group === g).map(produceFood)} q="" meal={meal} onOpen={(f) => (setPicked(f), setServings("1"))} onAdd={(f) => void reAdd(foodToItem(f))} />
+            </div>
+          ))}
+        </div>
+      )}
+
       {showTabs && (
         <div className="mt-4 flex gap-6 overflow-x-auto border-b border-zinc-800 text-sm" role="tablist" aria-label="Where to find food">
           {TABS.map((t) => (
@@ -312,10 +337,10 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               {(results.length > 0 || busy) && <h2 className="mt-4 text-sm font-semibold text-zinc-400">Suggestions</h2>}
             </>
           )}
-          {emptyFor && !busy && (
+          {emptyFor && !busy && !(produceOnly && ranked.length > 0) && (
             <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
               <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
-              <p className="mt-1 text-zinc-500">Try another word or scan the barcode.</p>
+              <p className="mt-1 text-zinc-500">{produceOnly ? "Turn off Produce to search every food, or try another word." : "Try another word or scan the barcode."}</p>
               {findCommon(emptyFor).length > 0 && (
                 <div className="mt-2">
                   <p className="text-xs text-zinc-500">Common foods (typical values, edit before saving):</p>

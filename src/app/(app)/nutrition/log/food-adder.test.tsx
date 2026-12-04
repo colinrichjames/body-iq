@@ -221,3 +221,55 @@ describe("FoodAdder tabs", () => {
     });
   });
 });
+
+describe("FoodAdder produce chip", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const off = (name: string, produce?: boolean) => ({ source: "off", barcode: "1", name, brand: "Acme", servingLabel: "100 g", calories: 100, protein_g: 5, carbs_g: 15, fat_g: 2, sodium_mg: null, sugar_g: null, fiber_g: null, produce });
+
+  it("with Produce on and nothing typed, lists fruit and vegetables instead of the tabs", () => {
+    mount();
+    const chip = screen.getByRole("button", { name: "Produce" });
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Fruit" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Vegetables" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Add Banana to / })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Add Spinach, raw to / })).toBeTruthy();
+    fireEvent.click(chip);
+    expect(screen.getByRole("tablist")).toBeTruthy();
+  });
+
+  it("a + on a produce row adds that serving straight away", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Produce" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add Banana to / }));
+    await waitFor(() => expect(actions.addFoodEntries).toHaveBeenCalledTimes(1));
+    const [, , items] = actions.addFoodEntries.mock.calls[0] as unknown as [string, string, MealItem[]];
+    expect(items[0]).toMatchObject({ name: "Banana", calories: 105 });
+  });
+
+  it("while searching, shows the plain produce first and drops packaged results that are not produce", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ foods: [off("Banana chips"), off("Banana, organic", true)], warning: null }) })));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Produce" }));
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "banana" } });
+    expect(screen.getByRole("button", { name: "Details for Banana" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Details for Banana, organic" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Details for Banana chips" })).toBeNull();
+    const names = screen.getAllByRole("button", { name: /^Details for Banana/ }).map((b) => b.getAttribute("aria-label"));
+    expect(names[0]).toBe("Details for Banana");
+  });
+
+  it("with Produce off, packaged results come back", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ foods: [off("Banana chips")], warning: null }) })));
+    mount();
+    fireEvent.change(screen.getByLabelText("Search a food or type a barcode"), { target: { value: "banana" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Details for Banana chips" })).toBeTruthy());
+  });
+});

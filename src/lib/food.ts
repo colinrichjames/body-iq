@@ -1,7 +1,8 @@
+import { looksLikeProduce } from "@/lib/produce";
 // Food lookup helpers. Open Food Facts reports nutrients per 100 g; we convert to per-serving here.
 
 export type Food = {
-  source: "off" | "custom";
+  source: "off" | "custom" | "produce";
   id?: string;
   barcode: string | null;
   name: string;
@@ -18,6 +19,8 @@ export type Food = {
   fiber_g: number | null;
   /** Grams in one serving, when known (Open Food Facts items). Lets the macro checks work per 100 g. */
   grams?: number;
+  /** Open Food Facts says this is fresh fruit or vegetables (best effort). */
+  produce?: boolean;
 };
 
 type Nutriments = Record<string, unknown>;
@@ -29,6 +32,7 @@ type OffProduct = {
   serving_size?: string;
   serving_quantity?: number | string;
   nutriments?: Nutriments;
+  categories_tags?: unknown;
 };
 
 const n = (v: unknown): number | null => {
@@ -78,6 +82,7 @@ export function foodFromOff(p: OffProduct): Food | null {
   const sodiumG = per("sodium");
   return {
     source: "off",
+    produce: looksLikeProduce(p.categories_tags) || undefined,
     barcode: p.code ? String(p.code) : null,
     name: name.slice(0, 160),
     brand: firstBrand(p.brands),
