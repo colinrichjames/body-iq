@@ -36,7 +36,8 @@ export function ActiveWorkoutBar() {
     return () => clearInterval(t);
   }, [w]);
 
-  if (!w || pathname.startsWith(`/workouts/${w.id}/start`)) return null;
+  // The Train page pins its own banner for the same workout.
+  if (!w || pathname === "/workouts" || pathname.startsWith(`/workouts/${w.id}/start`)) return null;
   const resting = w.restEnd !== null && w.restEnd > now && !w.paused;
 
   return (
