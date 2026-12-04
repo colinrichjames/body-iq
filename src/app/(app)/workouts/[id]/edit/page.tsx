@@ -19,7 +19,7 @@ export default async function EditWorkoutPage({ params, searchParams }: { params
   if (!w) notFound();
   const s = w.structure;
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href={`/workouts/${id}`} className="text-sm text-zinc-400">
         &larr; Back
       </Link>

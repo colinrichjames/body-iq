@@ -22,7 +22,7 @@ export default async function ScansPage({
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/profile" className="text-sm text-zinc-400">
         &larr; Profile
       </Link>

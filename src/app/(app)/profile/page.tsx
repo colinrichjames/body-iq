@@ -93,7 +93,7 @@ export default async function ProfilePage() {
   const targets = profile?.calorie_target ? `${profile.calorie_target} kcal${profile.protein_target_g ? ` · ${profile.protein_target_g} g protein` : ""}` : "Not set";
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
 
       <section className="mt-5 flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">

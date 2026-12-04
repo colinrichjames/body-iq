@@ -50,7 +50,7 @@ export function FoodOverview({ food, servings, onServings, meal, meals, onMeal, 
         <span aria-hidden className="w-8" />
       </header>
 
-      <div className="mx-auto w-full max-w-md flex-1 pb-10">
+      <div className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-1 pb-10">
         <div className="border-b border-zinc-800 px-5 py-5">
           <h3 className="text-2xl font-bold leading-tight">
             {food.name}

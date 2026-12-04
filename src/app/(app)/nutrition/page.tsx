@@ -62,7 +62,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   ];
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <FuelToday
         day={day}
         today={today}

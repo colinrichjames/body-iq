@@ -11,7 +11,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
   const term = (q ?? "").trim().toLowerCase().slice(0, 60);
   const shown = GUIDES.filter((g) => !term || g.name.toLowerCase().includes(term) || g.category.toLowerCase().includes(term) || g.summary.toLowerCase().includes(term));
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/workouts" className="text-sm text-zinc-400">
         &larr; Workouts
       </Link>

@@ -17,7 +17,7 @@ export function CoachFab() {
   const id = WORKOUT_PAGE.exec(pathname)?.[1];
   return (
     <div className={`pointer-events-none fixed inset-x-0 ${raised ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(6.5rem+env(safe-area-inset-bottom))]"} z-20`}>
-      <div className="mx-auto flex max-w-md justify-end px-4">
+      <div className="mx-auto flex max-w-md md:max-w-2xl lg:max-w-4xl justify-end px-4">
         <Link
           href={id ? `/coach?w=${id}` : "/coach"}
           aria-label="Ask coach"

@@ -18,7 +18,7 @@ export default async function NewWorkoutPage({ searchParams }: { searchParams: P
   const { data: profile } = await supabase.from("profiles").select("unit_system").eq("id", userId).maybeSingle<Pick<Profile, "unit_system">>();
   const defaultUnit = profile?.unit_system === "metric" ? "km" : "mi";
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/workouts" className="text-sm text-zinc-400">
         &larr; Training
       </Link>

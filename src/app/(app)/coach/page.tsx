@@ -11,7 +11,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   const proactive = await getProactive();
   const { data: log } = await supabase.from("coach_actions").select("id,summary,status,result,created_at").neq("status", "proposed").order("created_at", { ascending: false }).limit(15).returns<{ id: string; summary: string; status: string; result: string | null; created_at: string }[]>();
   return (
-    <main className="mx-auto w-full max-w-md px-5 py-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <Link href="/dashboard" className="text-sm text-zinc-400">
         &larr; Home
       </Link>

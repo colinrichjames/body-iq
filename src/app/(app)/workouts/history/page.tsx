@@ -41,7 +41,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const trend = [...sessions].reverse().filter((s) => s.e1rm !== null);
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pb-28 pt-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 pb-28 pt-8">
       <Link href="/workouts" className="text-sm text-zinc-400">
         &larr; Training
       </Link>

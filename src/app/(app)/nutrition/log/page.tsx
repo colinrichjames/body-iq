@@ -74,7 +74,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
   const left = t.calories !== null ? Math.round(t.calories - sums.calories) : null;
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pb-28 pt-8">
+    <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 pb-28 pt-8">
       <Link href="/nutrition" className="text-sm text-zinc-400">
         &larr; Nutrition
       </Link>
