@@ -12,7 +12,7 @@ export type Act = {
 };
 export type WorkoutLite = { id: string; workout_date: string; sport: Sport; status: string; activity_id: string | null };
 
-/** Garmin's activity type key to one of Body IQ's sports. Walks, hikes and anything unknown land in "other". */
+/** Garmin's activity type key to one of Swole's sports. Walks, hikes and anything unknown land in "other". */
 export function sportFor(typeKey: string | null): Sport {
   const k = (typeKey ?? "").toLowerCase();
   if (/run|treadmill/.test(k)) return "run";

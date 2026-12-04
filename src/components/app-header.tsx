@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
 
-/** The Body IQ mark: the score ring in three pillar segments, the same shape as the app icon. */
+/** The Swole mark: the score ring in three pillar segments, the same shape as the app icon. */
 function Mark() {
   const c = 2 * Math.PI * 40;
   const seg = c / 3 - 6;
@@ -35,13 +35,13 @@ export function AppHeader() {
     <header className="flex items-center justify-between gap-3 pb-2">
       <Link
         href="/dashboard"
-        aria-label="Body IQ home"
+        aria-label="Swole home"
         className="flex min-w-0 items-center gap-3"
       >
         <Mark />
         <span className="min-w-0">
           <span className="block display text-[20px] font-bold leading-none">
-            Body IQ
+            Swole
           </span>
           <span className="mt-1 block text-xs font-medium text-zinc-500">
             Train · Fuel · Recover

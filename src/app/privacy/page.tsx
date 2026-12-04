@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy | Body IQ" };
+export const metadata: Metadata = { title: "Privacy | Swole" };
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="mt-7">
@@ -17,9 +17,9 @@ export default function PrivacyPage() {
         &larr; Back
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Privacy</h1>
-      <p className="mt-2 text-sm text-zinc-400">Body IQ is a personal training, nutrition and recovery tracker. This page says what it stores, who can see it, and what leaves the app.</p>
+      <p className="mt-2 text-sm text-zinc-400">Swole is a personal training, nutrition and recovery tracker. This page says what it stores, who can see it, and what leaves the app.</p>
 
-      <Section title="What Body IQ stores">
+      <Section title="What Swole stores">
         <ul className="list-disc space-y-1 pl-5">
           <li>Your email address (for sign-in), or nothing if you use a guest session.</li>
           <li>Body scans: weight, body fat, muscle and fat mass.</li>
@@ -33,10 +33,10 @@ export default function PrivacyPage() {
 
       <Section title="Where it lives and who can see it">
         <p>
-          Your data is in a Supabase database. Access rules (row-level security) let your signed-in account read and change only your own rows. The app is hosted on Vercel. Body IQ has no ads, no
+          Your data is in a Supabase database. Access rules (row-level security) let your signed-in account read and change only your own rows. The app is hosted on Vercel. Swole has no ads, no
           analytics trackers and doesn&apos;t sell or share your data.
         </p>
-        <p>The person who runs this Body IQ project can technically open the database, as with any app. Nothing is end-to-end encrypted, so don&apos;t store anything here you wouldn&apos;t want a database administrator to be able to see.</p>
+        <p>The person who runs this Swole project can technically open the database, as with any app. Nothing is end-to-end encrypted, so don&apos;t store anything here you wouldn&apos;t want a database administrator to be able to see.</p>
       </Section>
 
       <Section title="What leaves the app">
@@ -55,11 +55,11 @@ export default function PrivacyPage() {
 
       <Section title="Your Garmin key">
         <ul className="list-disc space-y-1 pl-5">
-          <li>You create the key in Garmin Connect and paste it into Body IQ. It only lets Body IQ read your data. It cannot change anything in your Garmin account or send workouts to your watch.</li>
+          <li>You create the key in Garmin Connect and paste it into Swole. It only lets Swole read your data. It cannot change anything in your Garmin account or send workouts to your watch.</li>
           <li>The key is saved in a database table that your browser can&apos;t read back. After you save it, it is never shown again, only its last four characters.</li>
           <li>It is used only by the server when you tap Sync, to ask Garmin for your data. It is not logged.</li>
           <li>It is stored as plain text in that protected table, not separately encrypted. Supabase encrypts the database storage itself.</li>
-          <li>Disconnect deletes the key from Body IQ straight away. Also delete it in Garmin Connect if you won&apos;t reuse it. You can do that at any time.</li>
+          <li>Disconnect deletes the key from Swole straight away. Also delete it in Garmin Connect if you won&apos;t reuse it. You can do that at any time.</li>
         </ul>
       </Section>
 
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
           Terms of service
         </Link>
       </p>
-      <p className="mt-3 text-xs text-zinc-500">Body IQ is not a medical service. It gives training and nutrition estimates, not medical advice.</p>
+      <p className="mt-3 text-xs text-zinc-500">Swole is not a medical service. It gives training and nutrition estimates, not medical advice.</p>
     </main>
   );
 }

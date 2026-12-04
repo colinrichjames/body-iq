@@ -219,7 +219,7 @@ export default async function DashboardPage() {
           className="mt-4 flex items-center justify-between rounded-2xl bg-zinc-900 px-5 py-4 active:opacity-80"
         >
           <span>
-            <span className="block font-medium">Coach has a note for you</span>
+            <span className="block font-medium">Your Swole Mate has a note for you</span>
             <span className="block text-xs text-zinc-400">
               {proactive.reply.text}
             </span>
@@ -236,7 +236,7 @@ export default async function DashboardPage() {
       {isGuest && (
         <section className="mt-4 rounded-2xl bg-zinc-900 p-5">
           <p className="text-[17px] font-semibold">
-            You&apos;re using a guest session
+            Browsing as a guest. Your swole won&apos;t save.
           </p>
           <p className="mt-1 text-xs text-zinc-400">
             Everything works, but nothing is kept. Guest data is deleted when

@@ -29,7 +29,7 @@ export type ActionStatus = "proposed" | "applied" | "dismissed" | "undone" | "fa
 export type ActionCard = { id: string; title: string; lines: string[]; status: ActionStatus; result?: string };
 export type Reply = { text: string; lines?: string[]; links?: { label: string; href: string }[]; suggestions?: string[]; actions?: ActionCard[] };
 
-export const STARTERS = ["What's my workout today?", "How am I doing on fuel today?", "What did I lift last time?", "Why did my weight change?", "Break down my Body IQ score", "Am I ready to train hard?", "Review my week"];
+export const STARTERS = ["What's my workout today?", "How am I doing on fuel today?", "What did I lift last time?", "Why did my weight change?", "Break down my Swole Score", "Am I ready to train hard?", "Review my week"];
 
 const LIFT_WORDS = "squat|bench|deadlift|press|row|curl|pull-?ups?|push-?ups?|lunges?|plank|hip thrust|pulldown|pushdown|leg press|rdl|dumbbell|barbell";
 
@@ -46,7 +46,7 @@ export function parseIntent(raw: string): Intent {
   if (lift && /\b(last|previous|did i|lifted|squatted|benched|history|pr|best)\b/.test(t)) return { kind: "lift_last", query };
   if (lift) return { kind: "lift_last", query };
   if (/\b(why|what).*(weight|scale|lbs?|pounds)\b|\b(weight|scale)\b.*\b(change|changed|up|down|gain|lose|trend)\b|\bam i (losing|gaining)\b|\bbody ?weight\b/.test(t)) return { kind: "body_weight" };
-  if (/\b(score|body iq)\b/.test(t)) return { kind: "score" };
+  if (/\b(score|swole|body iq)\b/.test(t)) return { kind: "score" };
   if (/\b(ready|readiness|recover|recovery|sore|tired|rest day|train hard|take it easy)\b/.test(t)) return { kind: "readiness" };
   if (/\b(fuel|calories?|cal|protein|carbs?|macros?|eat|eaten|ate|food|target)\b/.test(t)) return { kind: "fuel" };
   if (/\b(race|marathon|hyrox|half|triathlon|taper)\b/.test(t)) return { kind: "race" };
@@ -74,7 +74,7 @@ export const helpReply = (): Reply => ({
 });
 
 export const unknownReply = (): Reply => ({
-  text: "I can't answer that from your data yet. I can cover your sessions, fuel, lifts, weight, Body IQ score, readiness and races.",
+  text: "I can't answer that from your data yet. I can cover your sessions, fuel, lifts, weight, Swole Score, readiness and races.",
   suggestions: STARTERS,
 });
 
@@ -150,9 +150,9 @@ export function bodyWeightReply(scans: BodyScan[], opts: { trendWeight: number |
 
 export function scoreReply(score: number | null, available: number, categories: CategoryScore[]): Reply {
   if (score === null || available < 3) {
-    return { text: `Your Body IQ score needs 3 of 5 categories with data; ${available} ${available === 1 ? "has" : "have"} data so far.`, lines: categories.map((c) => `${c.label}: ${c.score === null ? `no score${c.missing ? ` (missing: ${c.missing})` : ""}` : `${c.score} / ${c.max}`}`) };
+    return { text: `Your Swole Score needs 3 of 5 categories with data; ${available} ${available === 1 ? "has" : "have"} data so far.`, lines: categories.map((c) => `${c.label}: ${c.score === null ? `no score${c.missing ? ` (missing: ${c.missing})` : ""}` : `${c.score} / ${c.max}`}`) };
   }
-  return { text: `Your Body IQ score is ${score}${available < 5 ? " (provisional)" : ""}:`, lines: categories.map((c) => `${c.label}: ${c.score === null ? `no score${c.missing ? ` (missing: ${c.missing})` : ""}` : `${c.score} / ${c.max}. ${c.note}`}`), links: [{ label: "Open the breakdown", href: "/dashboard" }] };
+  return { text: `Your Swole Score is ${score}${available < 5 ? " (provisional)" : ""}:`, lines: categories.map((c) => `${c.label}: ${c.score === null ? `no score${c.missing ? ` (missing: ${c.missing})` : ""}` : `${c.score} / ${c.max}. ${c.note}`}`), links: [{ label: "Open the breakdown", href: "/dashboard" }] };
 }
 
 export function readinessReply(r: Readiness | null, hardToday: Workout | null): Reply {

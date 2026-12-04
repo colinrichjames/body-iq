@@ -8,7 +8,7 @@ const profile = { calorie_target: 2500, protein_target_g: 180 } as unknown as Pr
 const base = { today, scans: [] as BodyScan[], workouts: [] as Workout[], nutrition: [] as NutritionDay[], profile, nextRace: null };
 const cat = (i: ReturnType<typeof computeInsights>, k: string) => i.categories.find((c) => c.key === k)!;
 
-describe("Body IQ score", () => {
+describe("Swole Score", () => {
   it("upcoming planned sessions do not count, and the message says why", () => {
     const ins = computeInsights({ ...base, workouts: [w("2026-11-20", "completed"), w("2026-11-22", "completed"), w("2026-11-27", "planned"), w("2026-11-28", "planned")] });
     const t = cat(ins, "training");

@@ -69,7 +69,7 @@ export async function disconnectGarmin() {
   await supabase.from("garmin_credentials").delete().eq("user_id", userId);
   await supabase.from("garmin_connections").delete().eq("user_id", userId);
   revalidatePath("/", "layout");
-  back("notice", "Garmin disconnected and the key was deleted from Body IQ. Delete it in Garmin Connect too if you won't reuse it.");
+  back("notice", "Garmin disconnected and the key was deleted from Swole. Delete it in Garmin Connect too if you won't reuse it.");
 }
 
 /** Runs the garmin-sync Edge Function as the signed-in user. */

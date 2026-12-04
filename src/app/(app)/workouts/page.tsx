@@ -134,7 +134,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <p className="font-medium text-amber-300">
             {missedPlan.missed.length === 1 ? "You missed a planned session." : `You missed ${missedPlan.missed.length} planned sessions in the last two weeks.`}
           </p>
-          <p className="mt-1 text-zinc-400">Don&apos;t cram them in. Body IQ keeps the important recent ones and drops the rest.</p>
+          <p className="mt-1 text-zinc-400">Don&apos;t cram them in. Swole keeps the important recent ones and drops the rest.</p>
           <ul className="mt-3 space-y-1 text-zinc-300">
             {missedPlan.moves.map((m) => (
               <li key={m.id}>
@@ -194,7 +194,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
                 <p className="text-xs text-zinc-500">{adh28.done} of {adh28.due} sessions</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">Session streak</p>
+                <p className="text-xs text-zinc-500">Swole streak</p>
                 <p className="text-xl font-semibold">{streak.sessions}</p>
                 <p className="text-xs text-zinc-500">in a row completed</p>
               </div>

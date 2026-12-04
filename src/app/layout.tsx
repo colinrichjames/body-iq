@@ -5,11 +5,11 @@ import "./globals.css";
 import { Pwa } from "@/components/pwa";
 
 export const metadata: Metadata = {
-  title: "Body IQ",
-  description: "Training, nutrition and recovery in one Body IQ score.",
+  title: "Swole",
+  description: "Training, nutrition and recovery in one Swole Score.",
   appleWebApp: {
     capable: true,
-    title: "Body IQ",
+    title: "Swole",
     statusBarStyle: "black-translucent",
   },
 };

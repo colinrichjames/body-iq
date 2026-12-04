@@ -1,6 +1,6 @@
 /** The coach's name and avatar, which the user picks. Pure helpers shared by the screens and the save action. */
 
-export const DEFAULT_COACH_NAME = "Coach";
+export const DEFAULT_COACH_NAME = "Swole Mate";
 export const DEFAULT_COACH_AVATAR = "💪";
 /** "initial" shows the first letter of the name instead of an emoji. */
 export const COACH_AVATARS = ["💪", "🦾", "🧠", "🔥", "⚡", "🦁", "🐺", "🦅", "🐻", "🏔️", "🧘", "🤖", "initial"] as const;

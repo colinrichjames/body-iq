@@ -1,4 +1,4 @@
-# Body IQ design system
+# Swole design system
 
 Modelled on Apple Health: black canvas, charcoal cards with large radii, big bold type, one colour per pillar, nothing decorative.
 Presentation only. This file supersedes the earlier volt/olive/amber scheme, which no longer exists anywhere in the app.
@@ -24,7 +24,7 @@ Pillars (same in both schemes):
 
 Rules:
 
-- The **Body IQ score is neutral** (white/black number). Its ring has three segments in the pillar colours.
+- The **Swole Score is neutral** (white/black number). Its ring has three segments in the pillar colours.
 - **Primary buttons are white** (black in light mode) with black text. Inside a pillar screen (`data-pillar` set by `PillarScope`) the action colour becomes that pillar's colour. No pillar colour ever fills a whole screen.
 - A pillar colour appears only for its own data: the card label, the icon, today's bar, the active tab.
 - **No warning colour.** Warnings are secondary grey text. Status badges are neutral.
@@ -45,7 +45,7 @@ Rules:
 
 ## Screens
 
-- **Home is "Summary"**: title, pinned Body IQ score card (ring + five category rows, visible without scrolling on a phone), pinned Train and Fuel cards, Highlights (sentence cards built only from insights the app already produces), then the existing Today log.
+- **Home is "Summary"**: title, pinned Swole Score card (ring + five category rows, visible without scrolling on a phone), pinned Train and Fuel cards, Highlights (sentence cards built only from insights the app already produces), then the existing Today log.
 - Train, Fuel and Recover screens keep dense log rows (hairline-separated). Summary-level blocks on them are cards.
 - Bottom nav: floating black-grey pill; the active tab takes its pillar colour (Train orange, Fuel green, others white).
 - Workout player: charcoal surfaces, the active element in Train orange.
@@ -57,3 +57,12 @@ Rules:
 - Don't introduce a new hue, gradient, glow, or shadow.
 - Don't colour text amber/yellow for warnings; use grey and a clear sentence.
 - Don't use a pillar colour outside its pillar's data.
+
+## Brand voice (Swole)
+
+The app is **Swole** ("Get swole."). The score is the **Swole Score**; the coach defaults to **Swole Mate** (the user can rename it). Pillars stay plain: Train, Fuel, Recover.
+
+- Short, punchy, second person. Gym vernacular is seasoning: at most one joke per screen. Numbers (loads, paces, macros) stay precise and serious.
+- Streak = "Swole streak", weekly review = "This week's swole", PR = "New swole standard", empty = "No swole yet today. One session fixes that.", rest day = "Recovery is how you get swole.", onboarding = "Let's get you swole.", guest = "Browsing as a guest. Your swole won't save."
+- Race-day, injury and recovery-warning contexts use the plain voice.
+- Internal storage keys (`bodyiq-*`) and URLs are unchanged on purpose.

@@ -26,7 +26,7 @@ describe("GarminOverview", () => {
   });
   it("says so when nothing happened today but keeps the other sections", () => {
     const { container } = render(<GarminOverview activities={[act({ started_at: "2026-11-24T19:00:00Z" })]} health={[]} {...base} />);
-    expect(container.textContent).toContain("No activity yet today");
+    expect(container.textContent).toContain("No swole yet today");
     expect(container.textContent).toContain("Last 7 Days");
     expect(container.textContent).not.toContain("At a Glance");
   });

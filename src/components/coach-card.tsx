@@ -15,7 +15,7 @@ export function CoachCard({ coach, today, from }: { coach: CoachState; today: st
   return (
     <section id="coach" className={`${card} mt-5 scroll-mt-4`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm text-zinc-400">Coach</h2>
+        <h2 className="text-sm text-zinc-400">Swole Mate</h2>
         {coach.goal ? (
           <Link href="/profile#goal" className="text-xs text-zinc-500 underline">Goal: {GOALS[coach.goal].label.toLowerCase()}</Link>
         ) : (

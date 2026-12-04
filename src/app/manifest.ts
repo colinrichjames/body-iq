@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Body IQ",
-    short_name: "Body IQ",
-    description: "Training, nutrition and recovery in one Body IQ score.",
+    name: "Swole",
+    short_name: "Swole",
+    description: "Training, nutrition and recovery in one Swole Score.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

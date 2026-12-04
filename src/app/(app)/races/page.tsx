@@ -40,7 +40,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
         &larr; Profile
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Races</h1>
-      <p className="mt-1 text-sm text-zinc-500">Add a race and a date. Body IQ builds the training plan backwards from race day.</p>
+      <p className="mt-1 text-sm text-zinc-500">Get swole for race day. Add a race and a date; Swole builds the training plan backwards from it.</p>
 
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
@@ -78,7 +78,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
       </DraftForm>
 
       <h2 className="mt-8 text-sm text-zinc-400">Upcoming</h2>
-      {upcoming.length === 0 && <div className="mt-2"><EmptyState text="No upcoming races. Add one above and Body IQ builds the plan backwards from race day." /></div>}
+      {upcoming.length === 0 && <div className="mt-2"><EmptyState text="No upcoming races. Add one above and Swole builds the plan backwards from race day." /></div>}
       <ul className="mt-2 space-y-3">
         {upcoming.map((r) => {
           const days = diffDays(today, r.race_date);

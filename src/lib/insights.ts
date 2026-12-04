@@ -17,7 +17,7 @@ export type CategoryScore = {
   rule: string;
 };
 
-export const SCORE_NAME = "Body IQ score";
+export const SCORE_NAME = "Swole Score";
 
 export type Insights = {
   /** 0-100 over the categories that have data, or null when none do. */

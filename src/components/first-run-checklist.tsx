@@ -30,7 +30,7 @@ export function FirstRunChecklist({ items, dismiss }: { items: ChecklistItem[]; 
   return (
     <section className="mt-4 rounded-2xl border border-emerald-800/60 bg-emerald-950/20 p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium">Get set up</h2>
+        <h2 className="font-medium">Let&apos;s get you swole</h2>
         <span className="text-xs text-emerald-300 tabular-nums">
           {p.done} of {p.total} done
         </span>

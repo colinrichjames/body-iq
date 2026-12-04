@@ -1,4 +1,4 @@
-/* Body IQ service worker: makes the app open without signal.
+/* Swole service worker: makes the app open without signal.
    - /_next/static files: cached after first use (they never change under the same name).
    - Pages: network first (4 s), then the last copy saved on this phone, then /offline.html.
    - Data requests, sign-in, exports and anything that is not a GET are never touched. */
