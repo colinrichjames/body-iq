@@ -98,7 +98,6 @@ export async function deleteFoodEntry(formData: FormData) {
   const { supabase, userId } = await requireUser();
   const id = String(formData.get("id") ?? "");
   const day = String(formData.get("day") ?? "");
-  const fromFuel = formData.get("back") === "fuel";
   const { data: entry } = await supabase.from("food_entries").select("*").eq("id", id).maybeSingle<{ name: string }>();
   const undo = entry ? await toTrash(supabase, userId, "food_entry", entry.name, { entry }) : null;
   await supabase.from("food_entries").delete().eq("id", id);
@@ -106,11 +105,22 @@ export async function deleteFoodEntry(formData: FormData) {
   if (isIsoDate(day)) {
     await syncDay(day);
     refresh(day);
-    const today = await getToday();
-    if (fromFuel) redirect(withUndo(day === today ? "/nutrition" : `/nutrition?d=${day}`, undo, label));
     redirect(withUndo(`/nutrition/log?d=${day}`, undo, label));
   }
-  redirect(withUndo(fromFuel ? "/nutrition" : "/nutrition/log", undo, label));
+  redirect(withUndo("/nutrition/log", undo, label));
+}
+
+/** Removes one food from a day without leaving the page, so the screen keeps its scroll position. Returns the trash id for Undo. */
+export async function removeFoodEntry(id: string, day: string): Promise<{ error: string | null; undo: string | null; label: string }> {
+  const { supabase, userId } = await requireUser();
+  const { data: entry } = await supabase.from("food_entries").select("*").eq("id", id).maybeSingle<{ name: string }>();
+  if (!entry) return { error: "That food is already gone.", undo: null, label: "Food" };
+  const undo = await toTrash(supabase, userId, "food_entry", entry.name, { entry });
+  const { error } = await supabase.from("food_entries").delete().eq("id", id);
+  if (error) return { error: dbError(error, true), undo: null, label: entry.name };
+  if (isIsoDate(day)) await syncDay(day);
+  refresh(day);
+  return { error: null, undo, label: entry.name };
 }
 
 /** Add (or take away, with a negative amount) water for a day. Never below zero. */

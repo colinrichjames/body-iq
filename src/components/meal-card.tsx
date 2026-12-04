@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { deleteFoodEntry } from "@/app/(app)/nutrition/log/actions";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type ReactNode } from "react";
+import { removeFoodEntry } from "@/app/(app)/nutrition/log/actions";
+import { useToast } from "@/components/toast";
 import { SwipeRow } from "@/components/swipe-row";
 
 export type MealCardItem = { id: string; name: string; calories: number };
@@ -10,6 +12,27 @@ export type MealCardItem = { id: string; name: string; calories: number };
 /** One meal in the Fuel diary. Swipe a food left to remove it, or tap the meal name to show every remove button. */
 export function MealCard({ label, icon, calories, logHref, items, day, children }: { label: string; icon: ReactNode; calories: number; logHref: string; items: MealCardItem[]; day: string; children?: ReactNode }) {
   const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  /** Removes the food in place (no page change, so the scroll position stays) and shows the Undo banner. */
+  function remove(it: MealCardItem) {
+    setRemoving(it.id);
+    startTransition(async () => {
+      const res = await removeFoodEntry(it.id, day);
+      setRemoving(null);
+      if (res.error) return toast(res.error, "error");
+      const params = new URLSearchParams(window.location.search);
+      if (res.undo) {
+        params.set("undo", res.undo);
+        params.set("ul", res.label.slice(0, 80));
+      }
+      router.replace(`${window.location.pathname}${params.toString() ? `?${params}` : ""}`, { scroll: false });
+      router.refresh();
+    });
+  }
   return (
     <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3" aria-label={label}>
       <div className="flex items-center gap-3">
@@ -37,16 +60,11 @@ export function MealCard({ label, icon, calories, logHref, items, day, children 
               <SwipeRow
                 open={editing}
                 action={
-                  <form action={deleteFoodEntry} className="flex w-full">
-                    <input type="hidden" name="id" value={it.id} />
-                    <input type="hidden" name="day" value={day} />
-                    <input type="hidden" name="back" value="fuel" />
-                    <button type="submit" aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center bg-red-600 text-white active:bg-red-700">
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-                      </svg>
-                    </button>
-                  </form>
+                  <button type="button" onClick={() => remove(it)} disabled={removing === it.id} aria-label={`Remove ${it.name} from ${label}`} className="flex w-full items-center justify-center bg-red-600 text-white active:bg-red-700 disabled:opacity-60">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                    </svg>
+                  </button>
                 }
               >
                 <div className="flex justify-between gap-3 py-2">
