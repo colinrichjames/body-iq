@@ -102,6 +102,8 @@ export type Workout = {
   avg_power: number | null;
   activity_id: string | null;
   rpe: number | null;
+  /** How the session felt, 1 (awful) to 5 (great). */
+  feel: number | null;
   notes: string | null;
   fuel_carbs_g: number | null;
   fluid_ml: number | null;

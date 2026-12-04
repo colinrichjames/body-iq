@@ -47,9 +47,9 @@ describe("BottomNav", () => {
     expect(isActive(profile, "/nutrition")).toBe(false);
   });
 
-  it("hides during a workout", () => {
+  it("stays visible during a workout so you can leave it", () => {
     path = "/workouts/abc/start";
     const { container } = render(<BottomNav />);
-    expect(container.innerHTML).toBe("");
+    expect(container.querySelector("nav")).toBeTruthy();
   });
 });

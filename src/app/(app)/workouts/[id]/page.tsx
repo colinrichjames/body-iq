@@ -1,4 +1,5 @@
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
+import { feelOf } from "@/lib/feel";
 import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -343,7 +344,8 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           <p className="font-medium text-emerald-400">Completed</p>
           <p className="mt-1 text-zinc-400">
             {w.actual_duration_min ? `${w.actual_duration_min} min` : ""}
-            {w.rpe ? ` · RPE ${w.rpe}/10` : ""}
+            {w.rpe ? ` · Difficulty ${w.rpe}/10` : ""}
+            {feelOf(w.feel) ? ` · Felt ${feelOf(w.feel)!.label.toLowerCase()} ${feelOf(w.feel)!.face}` : ""}
           </p>
           {(w.actual_distance_km || w.avg_hr || w.avg_power) && (
             <p className="mt-1 text-zinc-400">

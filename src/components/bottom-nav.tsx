@@ -34,7 +34,6 @@ function Icon({ children }: { children: ReactNode }) {
 
 export function BottomNav() {
   const pathname = usePathname();
-  if (/^\/workouts\/[^/]+\/start/.test(pathname)) return null;
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <ul className="pointer-events-auto mx-auto flex max-w-md md:max-w-xl gap-0.5 rounded-[28px] border border-zinc-700 bg-zinc-900/95 p-1.5 shadow-lg shadow-black/60 backdrop-blur">

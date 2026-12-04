@@ -2,6 +2,7 @@
 
 import { useToast } from "@/components/toast";
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
+import { FEELS } from "@/lib/feel";
 import { readActiveWorkout, writeActiveWorkout, activeElapsedMs } from "@/lib/active-workout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -147,7 +148,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   const [setNote, setSetNote] = useState(() => prefill(stepIndex, saved?.logs ?? []).note);
   // Summary fields (notes, RPE, minutes, HR, power) are kept on this phone too, so a refresh doesn't lose what you typed.
   const sumKey = `${draftKey}-summary`;
-  const [sum0] = useState<Partial<Record<"notes" | "rpe" | "minutes" | "avgHr" | "avgPower" | "fuelCarbs" | "fluidMl" | "sodiumMg", string>>>(() => {
+  const [sum0] = useState<Partial<Record<"notes" | "rpe" | "feel" | "minutes" | "avgHr" | "avgPower" | "fuelCarbs" | "fluidMl" | "sodiumMg", string>>>(() => {
     try {
       return JSON.parse(localStorage.getItem(sumKey) ?? "{}") ?? {};
     } catch {
@@ -155,6 +156,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     }
   });
   const [rpe, setRpe] = useState(sum0.rpe ?? "");
+  const [feel, setFeel] = useState(sum0.feel ?? "");
   const [setRpeVal, setSetRpeVal] = useState("");
   const [unit, setUnit] = useState<DistUnit>(distanceUnit);
   const [distance, setDistance] = useState(() => (plannedDistanceKm ? String(fromKm(plannedDistanceKm, distanceUnit)) : ""));
@@ -168,11 +170,11 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   const [minutes, setMinutes] = useState(sum0.minutes ?? "");
   useEffect(() => {
     try {
-      if (notes || rpe || minutes || avgHr || avgPower || fuelCarbs || fluidMl || sodiumMg) localStorage.setItem(sumKey, JSON.stringify({ notes, rpe, minutes, avgHr, avgPower, fuelCarbs, fluidMl, sodiumMg }));
+      if (notes || rpe || feel || minutes || avgHr || avgPower || fuelCarbs || fluidMl || sodiumMg) localStorage.setItem(sumKey, JSON.stringify({ notes, rpe, feel, minutes, avgHr, avgPower, fuelCarbs, fluidMl, sodiumMg }));
     } catch {
       // storage unavailable
     }
-  }, [sumKey, notes, rpe, minutes, avgHr, avgPower, fuelCarbs, fluidMl, sodiumMg]);
+  }, [sumKey, notes, rpe, feel, minutes, avgHr, avgPower, fuelCarbs, fluidMl, sodiumMg]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const buzzed = useRef(false);
@@ -227,6 +229,25 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
       // storage unavailable
     }
   }, [draftKey, logs, blockLogs, stepIndex, blockIndex, order, totals, beat]);
+
+  // Leaving this screen any way (the bottom tabs, the back button) is the same as minimizing: the clock keeps running and a banner brings you back.
+  const baseMsRef = useRef(baseMs);
+  const segmentStartRef = useRef(segmentStart);
+  const pausedRef = useRef(paused);
+  const restEndRef = useRef(restEnd);
+  const ended = useRef(false);
+  const writeActive = useCallback(() => {
+    if (ended.current) return;
+    const t = Date.now();
+    writeActiveWorkout({ id: workout.id, title: workout.title, elapsedMs: elapsedAt(baseMsRef.current, segmentStartRef.current, t), at: t, paused: pausedRef.current, restEnd: restEndRef.current });
+  }, [workout.id, workout.title]);
+  useEffect(() => {
+    baseMsRef.current = baseMs;
+    segmentStartRef.current = segmentStart;
+    pausedRef.current = paused;
+    restEndRef.current = restEnd;
+    writeActive();
+  }, [baseMs, segmentStart, paused, restEnd, beat, writeActive]);
 
   // Also keep it on the server so the session shows as in progress everywhere.
   const persist = useCallback(
@@ -479,6 +500,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
       sets: logs,
       actualMinutes: Number.isFinite(m) && minutes !== "" ? m : null,
       rpe: rpe === "" ? null : Number(rpe),
+      feel: feel === "" ? null : Number(feel),
       notes,
       distanceKm: km,
       distanceUnit: unit,
@@ -495,6 +517,8 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
       return;
     }
     if (res.message) toast(res.message);
+    ended.current = true;
+    writeActiveWorkout(null);
     try {
       localStorage.removeItem(draftKey);
       localStorage.removeItem(sumKey);
@@ -505,16 +529,10 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     router.refresh();
   }
 
-  // Leave the screen but keep the workout going: the clock and rest timer carry on and a banner brings you back.
-  async function minimize() {
-    const t = Date.now();
-    void persist();
-    writeActiveWorkout({ id: workout.id, title: workout.title, elapsedMs: elapsedAt(baseMs, segmentStart, t), at: t, paused, restEnd });
-    router.push("/dashboard");
-  }
-
   async function quit() {
     // Saved on this phone and on the server, so coming back resumes where you left off.
+    ended.current = true;
+    writeActiveWorkout(null);
     await persist();
     router.push(`/workouts/${workout.id}`);
     router.refresh();
@@ -620,17 +638,29 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
               )}
             </>
           )}
-          <label className="block text-sm text-zinc-400">
-            How hard was it? (RPE 1-10)
-            <select value={rpe} onChange={(e) => setRpe(e.target.value)} className={`${field} mt-1`}>
-              <option value="">Skip</option>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
+          <div>
+            <p className="text-sm text-zinc-400">How hard was it? (1 easy, 10 max)</p>
+            <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="Difficulty 1 to 10">
+              {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
+                <button key={n} type="button" aria-pressed={rpe === n} onClick={() => setRpe(rpe === n ? "" : n)} className={`rounded-lg border py-2.5 text-base font-semibold tabular-nums ${rpe === n ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-800 text-zinc-300"}`}>
                   {n}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
+          <div>
+            <p className="text-sm text-zinc-400">How did it feel?</p>
+            <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="How it felt">
+              {FEELS.map((f) => (
+                <button key={f.n} type="button" aria-pressed={feel === String(f.n)} aria-label={f.label} onClick={() => setFeel(feel === String(f.n) ? "" : String(f.n))} className={`flex flex-col items-center gap-1 rounded-xl border py-2 ${feel === String(f.n) ? "border-emerald-500 bg-emerald-500/20" : "border-zinc-800"}`}>
+                  <span className="text-3xl leading-none" aria-hidden>
+                    {f.face}
+                  </span>
+                  <span className={`text-xs ${feel === String(f.n) ? "text-emerald-300" : "text-zinc-500"}`}>{f.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <details className="rounded-xl border border-zinc-800 p-3" open={fuelCarbs !== "" || fluidMl !== "" || sodiumMg !== ""}>
             <summary className="cursor-pointer text-sm text-zinc-300">Fuel and fluids during the session (optional)</summary>
             <div className="mt-3 grid grid-cols-3 gap-3">
@@ -686,7 +716,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   if (mode === "sets" && resting && step) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="text-sm uppercase tracking-widest text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
           <p className={`mt-2 text-8xl font-semibold tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
@@ -705,17 +735,9 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
             {editing ? (
               <div className="space-y-2">
                 <p className="text-zinc-400">Edit {logs[logs.length - 1].exercise}, set {logs[logs.length - 1].set_number}</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input value={eReps} onChange={(e) => setEReps(e.target.value)} type="number" inputMode="numeric" placeholder="Reps" className={field} aria-label="Reps" />
                   <input value={eWeight} onChange={(e) => setEWeight(e.target.value)} type="number" inputMode="decimal" step="any" placeholder="lb" className={field} aria-label="Weight" />
-                  <select value={eRpe} onChange={(e) => setERpe(e.target.value)} className={field} aria-label="RPE">
-                    <option value="">RPE</option>
-                    {[6, 7, 8, 9, 10].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 <input value={eNote} onChange={(e) => setENote(e.target.value)} type="text" maxLength={200} placeholder="Note" className={field} aria-label="Set note" />
                 <div className="grid grid-cols-2 gap-2">
@@ -765,7 +787,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const metres = step.unit === "m";
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full bg-emerald-500" style={{ width: `${(stepIndex / steps.length) * 100}%` }} />
         </div>
@@ -831,16 +853,6 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
               {isDumbbell(step.exercise) ? "Weight per dumbbell (lb)" : "Weight (lb)"}
               <input value={weight} onChange={(e) => setWeight(e.target.value)} type="number" inputMode="decimal" step="2.5" className={`${field} mt-1 text-2xl`} />
             </label>
-            <div className="col-span-2">
-              <p className="text-sm text-zinc-400">Effort (optional)</p>
-              <div className="mt-1 grid grid-cols-6 gap-1">
-                {["6", "7", "8", "9", "10"].map((n) => (
-                  <button key={n} type="button" onClick={() => setSetRpeVal(setRpeVal === n ? "" : n)} className={`rounded-lg border py-2 text-sm ${setRpeVal === n ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-zinc-800 text-zinc-400"}`}>
-                    RPE {n}
-                  </button>
-                ))}
-              </div>
-            </div>
             <label className="col-span-2 text-sm text-zinc-400">
               Note (optional)
               <input value={setNote} onChange={(e) => setSetNote(e.target.value)} type="text" maxLength={200} placeholder="e.g. back squat, seated, tempo" className={`${field} mt-1`} />
@@ -890,7 +902,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
     const blockSec = (effNow - blockStart) / 1000;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} onMinimize={minimize} />
+        <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <p className="mt-2 text-sm text-zinc-500">
           Block {blockIndex + 1} of {blocks.length}
         </p>
@@ -931,7 +943,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   // ------------------------------------------------------------------ timer
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col px-5 py-8">
-      <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} onMinimize={minimize} />
+      <Header title={workout.title} elapsed={null} onQuit={quit} onPause={pause} />
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {workout.description && <p className="mb-8 whitespace-pre-line text-zinc-400">{workout.description}</p>}
         <p className="text-8xl font-semibold tabular-nums">{fmt(elapsedSec)}</p>
@@ -948,7 +960,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   );
 }
 
-function Header({ title, elapsed, onQuit, onPause, onMinimize }: { title: string; elapsed: number | null; onQuit: () => void; onPause: () => void; onMinimize?: () => void }) {
+function Header({ title, elapsed, onQuit, onPause }: { title: string; elapsed: number | null; onQuit: () => void; onPause: () => void }) {
   return (
     <header className="flex items-center justify-between gap-3">
       <button onClick={onQuit} className="text-sm text-zinc-400 active:text-zinc-200">
@@ -956,11 +968,6 @@ function Header({ title, elapsed, onQuit, onPause, onMinimize }: { title: string
       </button>
       <p className="min-w-0 flex-1 truncate text-center text-sm text-zinc-400">{title}</p>
       <div className="flex items-center gap-3">
-        {onMinimize && (
-          <button onClick={onMinimize} aria-label="Minimize workout" className="rounded-lg border border-zinc-700 px-2.5 py-1 text-sm text-zinc-200 active:bg-zinc-800">
-            Minimize
-          </button>
-        )}
         <button onClick={onPause} className="rounded-lg border border-zinc-700 px-2.5 py-1 text-sm text-zinc-200 active:bg-zinc-800">
           Pause
         </button>
