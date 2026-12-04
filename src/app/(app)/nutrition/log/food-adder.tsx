@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { btnGhost, btnPrimary, field } from "@/components/ui";
 import { isBarcode, isChecked, itemToFood, rankFoods, scaleFood, type Food } from "@/lib/food";
 import { addFoodEntries, addFoodEntry, copyDay, copyMeal, deleteSavedFood, logSavedFood, updateSavedFood } from "./actions";
+import { Spinner } from "@/components/submit-button";
 import { RecipeBuilder, ingredientFromItem, type Ingredient } from "./recipe-builder";
 import { sumItems } from "@/lib/meals";
 import { FoodOverview } from "./food-overview";
@@ -41,7 +42,7 @@ function defaultMeal(): (typeof MEALS)[number] {
  * The "add food" screen for one meal, laid out like a food diary: a back arrow and the meal name, a search bar, then
  * History / My Meals / My Recipes / My Foods tabs. Every row has a + that logs it straight away.
  */
-export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, frequent, favourites, meals }: { day: string; initialMeal?: (typeof MEALS)[number]; backHref?: string; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[] }) {
+export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, frequent, favourites, meals, customFoods = [] }: { day: string; initialMeal?: (typeof MEALS)[number]; backHref?: string; recents: MealItem[]; frequent: { item: MealItem; count: number }[]; favourites: SavedFood[]; meals: SavedFood[]; /** Foods typed in by hand with Save this food ticked. */ customFoods?: MealItem[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [meal, setMeal] = useState<(typeof MEALS)[number]>(() => initialMeal ?? defaultMeal());
@@ -55,6 +56,8 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [servings, setServings] = useState("1");
   const [manual, setManual] = useState<{ barcode: string | null; name?: string; prefill?: CommonFood } | null>(null);
   const [emptyFor, setEmptyFor] = useState<string | null>(null);
+  /** The last term a search finished for; while it differs from what is typed, a search is waiting or running. */
+  const [searchedFor, setSearchedFor] = useState("");
   const latest = useRef(0);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("history");
@@ -112,6 +115,16 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     router.refresh();
   }
 
+  async function copyYesterday() {
+    setSaving(true);
+    const res = await copyDay(addDays(day, -1), day);
+    setSaving(false);
+    if (res.error) return setNote(res.error);
+    toast(res.added ? `Copied yesterday: ${res.added} food${res.added === 1 ? "" : "s"}.` : "Nothing was logged yesterday.");
+    setNote(null);
+    router.refresh();
+  }
+
   async function copy() {
     setSaving(true);
     const res = copyWhat === "day" ? await copyDay(copyFrom, day) : await copyMeal(copyFrom, copyWhat, day, meal);
@@ -165,7 +178,10 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
       if (mine !== latest.current) return;
       setNote("No connection. Try again.");
     }
-    if (mine === latest.current) setBusy(false);
+    if (mine === latest.current) {
+      setBusy(false);
+      setSearchedFor(term);
+    }
   }
 
   function onType(value: string) {
@@ -173,6 +189,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
     if (value.trim().length < 2) {
       latest.current++; // drop any search still in flight
       setBusy(false);
+      setSearchedFor("");
       setResults([]);
       setEmptyFor(null);
       setNote(null);
@@ -229,7 +246,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   }
 
   async function reAdd(r: MealItem) {
-    const res = await addFoodEntries(day, meal, [{ ...r, amount_label: "again" }]);
+    const res = await addFoodEntries(day, meal, [{ ...r, amount_label: r.amount_label && r.amount_label !== "again" ? r.amount_label : null }]);
     if (res.error) setNote(res.error);
     else {
       toast(`Added ${r.name}.`);
@@ -287,6 +304,8 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
   const [nameSet, setNameSet] = useState(false);
   const awaitingName = builder !== null && !nameSet;
   const open = meals.find((m) => m.id === openId) ?? null;
+  const term = q.trim();
+  const loading = term.length >= 2 && !isBarcode(term) && (busy || searchedFor !== term);
   const showTabs = home && !searching && !open && !category && !building;
 
   return (
@@ -402,7 +421,13 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               {(results.length > 0 || busy) && <h2 className="mt-4 text-sm font-semibold text-zinc-400">Suggestions</h2>}
             </>
           )}
-          {emptyFor && !busy && !(category && ranked.length > 0) && (
+          {loading && (
+            <p role="status" className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
+              <Spinner />
+              Searching...
+            </p>
+          )}
+          {emptyFor && !busy && !loading && !(category && ranked.length > 0) && (
             <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-3 text-sm">
               <p className="text-zinc-300">No foods found for &ldquo;{emptyFor}&rdquo;.</p>
               <p className="mt-1 text-zinc-500">{category ? `Turn off ${CATEGORIES[category].label} to search every food, or try another word.` : "Try another word or scan the barcode."}</p>
@@ -480,7 +505,10 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           </div>
           <h2 className="mt-6 text-xl font-semibold">My Meals</h2>
           <SavedList items={savedMeals} empty="No meals yet. Tap Create meal, or save one from your diary." meal={meal} saving={saving} portions={portions} setPortions={setPortions} onLog={(m) => void logSaved(m)} onOpen={(m) => (setOpenId(m.id), setEditingSaved(false))} />
-          <details className="mt-6 rounded-2xl border border-zinc-800 p-3">
+          <button type="button" onClick={() => void copyYesterday()} disabled={saving} className={`${btnGhost} mt-6 w-full`}>
+            Copy yesterday
+          </button>
+          <details className="mt-3 rounded-2xl border border-zinc-800 p-3">
             <summary className="cursor-pointer text-sm font-medium text-zinc-300">Copy from another day</summary>
             <label className="mt-2 block text-sm text-zinc-400">
               Day
@@ -521,7 +549,7 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
           <h2 className="mt-6 text-xl font-semibold">My Foods</h2>
           <ItemList
             items={favourites.map((f) => ({ item: { ...f.items[0], name: f.name }, id: f.id }))}
-            empty="Tap Favourite on a logged food in your diary to keep it here."
+            empty={customFoods.length ? "" : "Tap Favourite on a logged food in your diary to keep it here."}
             meal={meal}
             onAdd={(i) => void reAdd(i)}
             onRemove={(id) => {
@@ -529,6 +557,12 @@ export function FoodAdder({ day, initialMeal, backHref = "/nutrition", recents, 
               if (f) void removeSaved(f);
             }}
           />
+          {customFoods.length > 0 && (
+            <>
+              <h3 className="mt-6 text-sm font-semibold text-zinc-400">Foods you entered by hand</h3>
+              <ItemList items={customFoods.map((item) => ({ item }))} empty="" meal={meal} onAdd={(i) => void reAdd(i)} />
+            </>
+          )}
         </div>
       )}
 

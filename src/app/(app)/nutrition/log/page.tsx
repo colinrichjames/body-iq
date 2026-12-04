@@ -212,7 +212,7 @@ export default async function FoodLogPage({ searchParams }: { searchParams: Prom
                   <div className="min-w-0">
                     <p className="truncate text-sm">{e.name}</p>
                     <p className="text-xs text-zinc-500">
-                      {e.amount_label ? `${e.amount_label} · ` : ""}
+                      {e.amount_label && e.amount_label !== "again" ? `${e.amount_label} · ` : ""}
                       {Math.round(Number(e.calories))} cal · {Math.round(Number(e.protein_g))}g protein · {Math.round(Number(e.carbs_g))}g carbs · {Math.round(Number(e.fat_g))}g fat
                     </p>
                   </div>

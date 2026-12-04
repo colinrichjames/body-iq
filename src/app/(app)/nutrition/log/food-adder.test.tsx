@@ -131,10 +131,24 @@ describe("FoodAdder tabs", () => {
     expect(args[3]).toBe(1.5);
   });
 
+  it("Copy yesterday is one tap", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy yesterday" }));
+    await waitFor(() => expect(actions.copyDay).toHaveBeenCalledWith("2026-11-24", "2026-11-25"));
+  });
+
+  it("lists hand-entered custom foods under My Foods", () => {
+    render(<FoodAdder day="2026-11-25" recents={[]} frequent={[]} favourites={[]} meals={[]} customFoods={[item("Grandma's granola", 210)]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "My Foods" }));
+    expect(screen.getByText("Foods you entered by hand")).toBeTruthy();
+    expect(screen.getByText("Grandma's granola")).toBeTruthy();
+  });
+
   it("copies yesterday's whole day by default", async () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Meals" }));
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Copy$/ }));
     await waitFor(() => expect(actions.copyDay).toHaveBeenCalledWith("2026-11-24", "2026-11-25"));
   });
 
