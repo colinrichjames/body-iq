@@ -1,5 +1,6 @@
 "use client";
 
+import { SWOLE } from "@/lib/swole-voice";
 import { ChevronDown, ChevronLeft, ChevronUp, Annoyed, Frown, Laugh, Meh, Smile } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { BlockHelp, ExerciseHelp } from "@/components/exercise-help";
@@ -555,7 +556,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
   if (finished) {
     return (
       <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
-        <h1 className="display text-[32px] font-bold">Nice work</h1>
+        <h1 className="display text-[32px] font-bold">{SWOLE.finished}</h1>
         <p className="mt-1 text-zinc-400">
           {workout.title} &middot;{" "}
           {mode === "sets" && (!endurance || countSets(logs).done > 0)
@@ -728,6 +729,7 @@ export function Assistant({ workout: workoutProp, lastWeights: lastWeightsProp, 
         <Header title={workout.title} elapsed={elapsedSec} onQuit={quit} onPause={pause} />
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{restLeft === 0 ? (autoAdvance ? "Go" : "Rest over") : "Rest"}</p>
+          {restLeft > 0 && <p className="mt-1 text-sm text-zinc-500">{SWOLE.restLine}</p>}
           <p className={`mt-2 font-mono text-[72px] font-bold leading-none tabular-nums ${restLeft === 0 ? "text-emerald-400" : ""}`}>
             {restLeft === 0 && !autoAdvance ? `+${fmt(overtimeSec)}` : fmt(restLeft)}
           </p>

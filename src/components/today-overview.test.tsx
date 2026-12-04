@@ -47,12 +47,12 @@ describe("TodayOverview", () => {
     render(<TodayOverview today="2026-12-03" todays={[mk({})]} tomorrow={[]} food={food({ calories: 900, protein: 60, carbs: 100, streak: 3 })} />);
     expect(screen.getByRole("link", { name: "Log food" }).getAttribute("href")).toBe("/nutrition");
     expect(screen.getByText("900")).toBeTruthy();
-    expect(screen.getByText(/Logging streak: 3 days/)).toBeTruthy();
+    expect(screen.getByText(/3-day swole streak/)).toBeTruthy();
   });
 
   it("says nothing is logged and shows the target when empty", () => {
     render(<TodayOverview today="2026-12-03" todays={[]} tomorrow={[]} food={food()} />);
-    expect(screen.getByText(/Nothing logged yet. Target 2400 cal/)).toBeTruthy();
+    expect(screen.getByText(/Nothing logged. Swole can.t run on empty. Target 2400 cal/)).toBeTruthy();
   });
 
   it("groups the sessions in one Training section with the type as label and no repeated sport", () => {

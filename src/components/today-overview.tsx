@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { SWOLE } from "@/lib/swole-voice";
 import Link from "next/link";
 import { formatDay } from "@/lib/dates";
 import { sessionOverview, splitTitle } from "@/lib/session-overview";
@@ -135,7 +136,7 @@ function FoodCard({ food }: { food: FoodSummary }) {
           </dl>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-zinc-500">Nothing logged yet. Target {t.calories ? `${t.calories} cal` : "not set"}.</p>
+        <p className="mt-2 text-sm text-zinc-500">Nothing logged. Swole can&apos;t run on empty. Target {t.calories ? `${t.calories} cal` : "not set"}.</p>
       )}
       {food.lines.map((l, i) => (
         <p key={i} className={`text-xs ${i === 0 ? "mt-3" : "mt-1"} text-zinc-500`}>
@@ -145,7 +146,7 @@ function FoodCard({ food }: { food: FoodSummary }) {
       {food.note && <p className="mt-2 text-xs text-zinc-400">{food.note}</p>}
       {food.streak > 0 && (
         <p className="mt-2 text-xs text-zinc-400">
-          Logging streak: {food.streak} day{food.streak === 1 ? "" : "s"}
+          {SWOLE.streak(food.streak)}
           {food.streakDone ? "" : ". Finish today to extend it"}.
         </p>
       )}
