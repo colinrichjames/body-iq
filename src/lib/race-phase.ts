@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SeasonPhase, SeasonWeek } from "./season";
 import { addDays, diffDays } from "./dates";
 import { planWeeks, type Phase } from "./plan";
 import type { RaceType } from "./types";
@@ -47,4 +49,33 @@ export function planStarts(rows: Row[]): Map<string, string> {
     if (s) out.set(id, s);
   }
   return out;
+}
+
+// --- Season plan phase (one phase at a time across all races) ---------------------------------------------
+
+export const SEASON_BLURB: Record<SeasonPhase, string> = {
+  base: "Easy volume and consistency. Build the habit and the aerobic engine.",
+  build: "Volume and quality sessions climb. This is where fitness is made.",
+  peak: "Your hardest, most race-specific weeks. Protect sleep and food.",
+  taper: "Volume drops, sharpness stays. Arrive fresh, not fit-less.",
+  race: "Keep it light and boring. Everything is already done.",
+  recovery: "Absorb the work. Easy days, good food, extra sleep.",
+  maintain: "Hold your fitness without adding load. The next race is close.",
+};
+const SEASON_LABEL: Record<SeasonPhase, string> = { base: "Base", build: "Build", peak: "Peak", taper: "Taper", race: "Race week", recovery: "Recovery", maintain: "Maintain" };
+
+export type SeasonPhaseInfo = { phase: SeasonPhase; label: string; blurb: string; week: number; totalWeeks: number; raceWeek: boolean; text: string };
+
+/** The single season phase for today from the active plan's weeks, e.g. "Build phase, week 5 of 12". Null outside the plan. */
+export function seasonPhaseInfo(weeks: Pick<SeasonWeek, "weekStart" | "weekEnd" | "phase" | "segWeek" | "segTotal">[], today: string): SeasonPhaseInfo | null {
+  const w = weeks.find((x) => today >= x.weekStart && today <= x.weekEnd);
+  if (!w) return null;
+  const label = SEASON_LABEL[w.phase];
+  return { phase: w.phase, label, blurb: SEASON_BLURB[w.phase], week: w.segWeek, totalWeeks: w.segTotal, raceWeek: w.phase === "race", text: w.phase === "race" ? "Race week" : `${label} phase, week ${w.segWeek} of ${w.segTotal}` };
+}
+
+/** Reads the active season plan and returns today's phase, or null with no plan. */
+export async function loadSeasonPhase(supabase: SupabaseClient, today: string): Promise<SeasonPhaseInfo | null> {
+  const { data } = await supabase.from("season_plans").select("timeline").eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle<{ timeline?: { weeks?: SeasonWeek[] } }>();
+  return seasonPhaseInfo(data?.timeline?.weeks ?? [], today);
 }

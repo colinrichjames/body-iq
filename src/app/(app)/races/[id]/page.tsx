@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { diffDays, formatDay } from "@/lib/dates";
 import { BENCHMARK_KEYS, fmtTime, hyroxSplits, isHyrox, STATIONS } from "@/lib/hyrox";
 import { raceLabel } from "@/lib/plan";
-import { phaseInfo, planStartFrom } from "@/lib/race-phase";
+import { raceRole } from "@/lib/season";
+import { weekdayShort } from "@/lib/train";
+import { addDays } from "@/lib/dates";
 import { raceDayCard } from "@/lib/race-day";
 import { benchmarkRows, fmtDelta } from "@/lib/benchmarks";
 import { getToday } from "@/lib/today";
@@ -35,8 +37,12 @@ export default async function RacePage({
     : { data: [] as HyroxBenchmark[] };
   const benchmarks = bm ?? [];
   const days = diffDays(today, race.race_date);
-  const { data: planRows } = await supabase.from("workouts").select("workout_date,created_at").eq("race_id", id).eq("generated", true).returns<{ workout_date: string; created_at: string }[]>();
-  const phase = phaseInfo(race.race_type, race.race_date, today, planStartFrom(planRows ?? []));
+  const role = raceRole({ priority: race.priority, type: race.race_type });
+  // This race's sessions: the two weeks before it, read from the season plan. The race page never builds its own.
+  const from = [addDays(race.race_date, -13), today].sort().at(-1)!;
+  const { data: leadUp } = days >= 0
+    ? await supabase.from("workouts").select("id,title,workout_date,status").eq("generated", true).gte("workout_date", from).lte("workout_date", race.race_date).neq("status", "skipped").order("workout_date").returns<{ id: string; title: string; workout_date: string; status: string }[]>()
+    : { data: [] as { id: string; title: string; workout_date: string; status: string }[] };
   const { data: latestScan } = await supabase.from("body_scans").select("weight_lb").not("weight_lb", "is", null).order("scanned_at", { ascending: false }).limit(1).maybeSingle<{ weight_lb: number }>();
   const dayCard = raceDayCard(race, today, latestScan?.weight_lb ? Number(latestScan.weight_lb) * 0.45359237 : null);
   // Fastest logged effort per station (and the 1 km run): the goal time is split around these.
@@ -74,24 +80,40 @@ export default async function RacePage({
         {days >= 0 ? `${days} days to go.` : "Race complete."}
         {race.goal_time_sec ? ` Goal ${fmtTime(race.goal_time_sec)}.` : ""}
       </p>
-      {phase && (
-        <div className="mt-3 rounded-xl border border-zinc-800 px-3 py-2">
-          <p className="text-sm font-medium text-emerald-400">{phase.text}</p>
-          <p className="mt-0.5 text-sm text-zinc-400">{phase.blurb}</p>
+      {days >= 0 && (
+        <div className="mt-3 rounded-2xl bg-zinc-900 p-4">
+          <p className="text-[17px] font-semibold text-train">{role.label}</p>
+          <p className="mt-0.5 text-sm text-zinc-400">{role.taper}.</p>
         </div>
       )}
-      <Link href={`/races/${race.id}/plan`} className="mr-2 mt-3 inline-block rounded-xl border border-emerald-500/60 px-3 py-1.5 text-sm text-emerald-300 active:bg-emerald-500/10">
-        Training plan
+      <Link href="/season" className="mr-2 mt-3 inline-block rounded-xl border border-emerald-500/60 px-3 py-1.5 text-sm text-emerald-300 active:bg-emerald-500/10">
+        Season plan
       </Link>
       <Link href={`/races/${race.id}/edit`} className="mt-3 inline-block rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 active:bg-zinc-800">
         Edit race
       </Link>
       <form action={deleteRace} className="ml-2 mt-3 inline-block">
         <input type="hidden" name="id" value={race.id} />
-        <ConfirmButton message={`Delete ${race.name}? Its unfinished planned sessions are deleted too; completed workouts stay. You can undo right after.`} className="rounded-xl border border-zinc-800 px-3 py-1.5 text-sm text-zinc-400 active:text-red-400">
+        <ConfirmButton message={`Delete ${race.name}? Your season plan is rebuilt around your other races (you review it first); completed workouts stay. You can undo right after.`} className="rounded-xl border border-zinc-800 px-3 py-1.5 text-sm text-zinc-400 active:text-red-400">
           Delete
         </ConfirmButton>
       </form>
+      {(leadUp ?? []).length > 0 && (
+        <section className={`${card} mt-4`} aria-label="Sessions">
+          <h2 className="text-[17px] font-semibold">Sessions leading up</h2>
+          <ul className="mt-2 divide-y divide-zinc-800 text-[15px]">
+            {(leadUp ?? []).map((w) => (
+              <li key={w.id}>
+                <Link href={`/workouts/${w.id}`} className="flex items-baseline gap-3 py-2">
+                  <span className="w-10 shrink-0 text-zinc-500">{weekdayShort(w.workout_date)}</span>
+                  <span className={`min-w-0 flex-1 truncate ${w.status === "completed" ? "text-zinc-400" : ""}`}>{w.title}</span>
+                  <span className="shrink-0 text-xs text-zinc-500">{w.status === "completed" ? "Done" : formatDay(w.workout_date, { weekday: false })}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {dayCard && (
         <section className={`${card} mt-4 border-emerald-900`} aria-label="Race day plan">
           <h2 className="font-medium text-emerald-400">{dayCard.heading}</h2>

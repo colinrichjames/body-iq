@@ -66,3 +66,7 @@ The app is **Swole** ("Get swole."). The score is the **Swole Score**; the coach
 - Streak = "Swole streak", weekly review = "This week's swole", PR = "New swole standard", empty = "No swole yet today. One session fixes that.", rest day = "Recovery is how you get swole.", onboarding = "Let's get you swole.", guest = "Browsing as a guest. Your swole won't save."
 - Race-day, injury and recovery-warning contexts use the plain voice.
 - Internal storage keys (`bodyiq-*`) and URLs are unchanged on purpose.
+
+## Season plan
+
+One plan, one phase at a time. The Season card on Train (race name and countdown, phase and "Week X of Y", timeline strip with race flags, next 7 days) replaces per-race plan cards. Phase colours live in `components/season-timeline.tsx`: base zinc-600, build train/60, peak train, taper zinc-400, race week zinc-100, recovery recover/70, maintain zinc-500. Never show a per-race phase label.

@@ -17,7 +17,7 @@ import { CoachCard } from "@/components/coach-card";
 import { ExportLinks, NextRaceCard, ReadinessCard, ScoreCard } from "@/components/profile-insights";
 import { scanReminder } from "@/lib/reminders";
 import { computeInsights } from "@/lib/insights";
-import { phaseInfo, planStartFrom } from "@/lib/race-phase";
+import { loadSeasonPhase } from "@/lib/race-phase";
 import { computeReadiness, mergeCheckins } from "@/lib/readiness";
 import { loadNutritionDays } from "@/lib/nutrition-data";
 import { loadGarminStatus } from "@/lib/garmin-status";
@@ -61,21 +61,19 @@ export default async function ProfilePage() {
     getTimeZone(),
   ]);
   const next = nextRes.data?.[0] ?? null;
-  const { data: planRows } = next
-    ? await supabase.from("workouts").select("workout_date,created_at").eq("race_id", next.id).eq("generated", true).returns<{ workout_date: string; created_at: string }[]>()
-    : { data: null };
+  const seasonPhase = next ? await loadSeasonPhase(supabase, today) : null;
   const workouts = workoutsRes.data ?? [];
   const health = mergeCheckins(healthRes.data ?? [], checkinRes.data ?? []);
   const readiness = computeReadiness(health);
   const todaysCheckin = (checkinRes.data ?? []).find((c) => c.day === today) ?? null;
-  const phase = next ? phaseInfo(next.race_type, next.race_date, today, planStartFrom(planRows ?? [])) : null;
+  const phase = seasonPhase;
   const raceDetail = next ? `${next.name} · ${diffDays(today, next.race_date)} days` : (raceCount.count ?? 0) > 0 ? "No upcoming races" : "Add a race to build a plan";
   const metric = profile?.unit_system === "metric";
   const scan = scanRes.data?.[0] ?? null;
   const scanNudge = scanReminder(scan?.scanned_at?.slice(0, 10) ?? null, today);
   const prevScan = scanRes.data?.[1] ?? null;
   const weightKg = scan?.weight_lb ? scan.weight_lb * 0.45359237 : null;
-  const insights = computeInsights({ today, scans: scanRes.data ?? [], workouts, nutrition, health, profile, nextRace: next, planStart: planStartFrom(planRows ?? []) });
+  const insights = computeInsights({ today, scans: scanRes.data ?? [], workouts, nutrition, health, profile, nextRace: next, phaseText: seasonPhase?.text ?? null });
   const checklist = buildChecklist({
     races: raceCount.count ?? 0,
     hasTargets: !!profile?.calorie_target && !!profile?.protein_target_g,

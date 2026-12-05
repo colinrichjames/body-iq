@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getToday } from "@/lib/today";
 import { fmtTime } from "@/lib/hyrox";
 import { RACE_TYPES } from "@/lib/plan";
 import type { Race } from "@/lib/types";
@@ -15,17 +14,8 @@ export default async function EditRacePage({ params, searchParams }: { params: P
   const { id } = await params;
   const { error } = await searchParams;
   const { supabase } = await requireUser();
-  const today = await getToday();
   const { data: race } = await supabase.from("races").select("*").eq("id", id).maybeSingle<Race>();
   if (!race) notFound();
-  const { count } = await supabase
-    .from("workouts")
-    .select("id", { count: "exact", head: true })
-    .eq("race_id", id)
-    .eq("generated", true)
-    .eq("status", "planned")
-    .gte("workout_date", today);
-  const left = count ?? 0;
 
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
@@ -61,17 +51,7 @@ export default async function EditRacePage({ params, searchParams }: { params: P
         </div>
         <Field label="Other goals (optional)"><input name="goal" defaultValue={race.goal ?? ""} className={field} /></Field>
 
-        <div className="rounded-xl border border-zinc-800 p-3 text-sm">
-          <label className="flex items-start gap-2 text-zinc-300">
-            <input name="rebuild" type="checkbox" defaultChecked className="mt-0.5 size-4 accent-emerald-500" />
-            <span>
-              Rebuild the training plan if the date, type or priority changed
-              <span className="mt-1 block text-xs text-zinc-500">
-                {left > 0 ? `Replaces your ${left} unfinished generated session${left === 1 ? "" : "s"} from today on.` : "There are no unfinished generated sessions to replace; this will add a new plan."} Completed sessions, skipped sessions and ones you added yourself stay. Days that already have a workout are left alone.
-              </span>
-            </span>
-          </label>
-        </div>
+        <p className="text-xs text-zinc-500">If the date, type or priority changed, Swole shows you how your season plan would change before applying anything.</p>
 
         <button type="submit" className={`${btnPrimary} w-full`}>
           Save changes

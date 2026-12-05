@@ -2,7 +2,7 @@ import { addDays, diffDays, startOfWeek } from "./dates";
 import type { Block, RaceType, Sport, WorkoutStructure } from "./types";
 
 export type Phase = "base" | "build" | "peak" | "taper";
-type Family = "run" | "tri" | "hyrox";
+export type Family = "run" | "tri" | "hyrox";
 
 export const RACE_TYPES: { value: RaceType; label: string; family: Family }[] = [
   { value: "marathon", label: "Marathon", family: "run" },
@@ -21,12 +21,12 @@ export function raceLabel(type: RaceType): string {
   return RACE_TYPES.find((r) => r.value === type)?.label ?? type;
 }
 
-function familyOf(type: RaceType): Family {
+export function familyOf(type: RaceType): Family {
   return RACE_TYPES.find((r) => r.value === type)!.family;
 }
 
 /** Peak-week minutes per session type, plus how many weeks of taper the race wants. */
-const PEAKS: Record<
+export const PEAKS: Record<
   RaceType,
   { longRun: number; longBike: number; brickRun: number; swim: number; taperWeeks: number }
 > = {
@@ -130,8 +130,8 @@ export type PlannedWorkout = {
   structure: WorkoutStructure | null;
 };
 
-type Draft = Omit<PlannedWorkout, "workout_date">;
-type Ctx = { phase: Phase; f: number; type: RaceType; family: Family };
+export type Draft = Omit<PlannedWorkout, "workout_date">;
+export type Ctx = { phase: Phase; f: number; type: RaceType; family: Family };
 
 const mins = (peak: number, f: number, floor = 20) => Math.max(floor, Math.round((peak * f) / 5) * 5);
 
@@ -323,7 +323,7 @@ function hyroxSim(ctx: Ctx): Draft {
 // Weekly templates (Monday = 0 ... Sunday = 6). Strength always comes first in
 // the week's rhythm; Sunday is a rest day except for the triathlon long run.
 // ---------------------------------------------------------------------------
-function sessionsFor(dow: number, ctx: Ctx): Draft[] {
+export function sessionsFor(dow: number, ctx: Ctx): Draft[] {
   const { phase, f, type, family } = ctx;
   const rq = RUN_QUALITY[phase];
 
@@ -435,7 +435,7 @@ export function findDoubleBookings(plan: { workout_date: string; title: string }
   return [...byDay].filter(([, t]) => t.length > 1 && !t.some((x) => x.startsWith("Brick"))).map(([d]) => d).sort();
 }
 
-function raceDay(type: RaceType, name: string): Draft {
+export function raceDay(type: RaceType, name: string): Draft {
   const fam = familyOf(type);
   return {
     sport: fam === "run" ? "run" : fam === "hyrox" ? "hyrox" : "other",
@@ -446,7 +446,7 @@ function raceDay(type: RaceType, name: string): Draft {
   };
 }
 
-function shakeout(family: Family): Draft {
+export function shakeout(family: Family): Draft {
   return cardio(
     "run",
     "Shakeout",
