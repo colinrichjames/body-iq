@@ -23,7 +23,7 @@ import { greeting } from "@/lib/swole-voice";
 import { FuelCard, Highlights, TrainCard } from "@/components/summary-cards";
 import { ScoreCard } from "@/components/profile-insights";
 import { computeInsights } from "@/lib/insights";
-import { planStartFrom } from "@/lib/race-phase";
+import { loadSeasonPhase } from "@/lib/race-phase";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
 import { loadGarminStatus } from "@/lib/garmin-status";
 import { saveGuestAccount } from "./guest-actions";
@@ -98,7 +98,7 @@ export default async function DashboardPage() {
   const health = mergeCheckins(healthRes.data ?? [], checkinRes.data ?? []);
   const readiness = computeReadiness(health);
   // Everything below is independent of each other, so it runs together instead of one round trip after another.
-  const [deloadCheck, finishedRes, garmin, tz, actRes, proactive, planRes] =
+  const [deloadCheck, finishedRes, garmin, tz, actRes, proactive, seasonPhase] =
     await Promise.all([
       loadDeload(supabase, today, health),
       supabase
@@ -115,14 +115,7 @@ export default async function DashboardPage() {
         .order("started_at", { ascending: false })
         .returns<Act[]>(),
       getProactive(),
-      nextRace
-        ? supabase
-            .from("workouts")
-            .select("workout_date,created_at")
-            .eq("race_id", nextRace.id)
-            .eq("generated", true)
-            .returns<{ workout_date: string; created_at: string }[]>()
-        : Promise.resolve({ data: null }),
+      nextRace ? loadSeasonPhase(supabase, today) : Promise.resolve(null),
     ]);
   const insights = computeInsights({
     today,
@@ -132,7 +125,7 @@ export default async function DashboardPage() {
     health,
     profile: profileRes.data ?? null,
     nextRace,
-    planStart: planStartFrom(planRes.data ?? []),
+    phaseText: seasonPhase?.text ?? null,
   });
   const streak = loggingStreak(
     (finishedRes.data ?? []).map((r) => r.day),

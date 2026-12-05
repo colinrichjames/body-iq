@@ -37,6 +37,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </form>
 
       <section className={`${card} mt-5`}>
+        <h2 className="font-medium">Plan preferences</h2>
+        <p className="mt-1 text-sm text-zinc-400">Training days, pool days, hours, strength vs endurance, deloads. Swole builds one season plan from these.</p>
+        <Link href="/settings/plan" className="mt-2 inline-block text-sm text-emerald-400 underline">
+          Open plan preferences
+        </Link>
+      </section>
+
+      <section className={`${card} mt-5`}>
         <h2 className="font-medium">Account</h2>
         <p className="mt-1 text-sm text-zinc-400">{isGuest ? "Guest session. Add an email on the dashboard to keep your data." : email}</p>
       </section>

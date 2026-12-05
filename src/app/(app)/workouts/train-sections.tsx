@@ -1,22 +1,19 @@
-import { Activity, Bike, ChevronRight, Dumbbell, Flame, Footprints, PersonStanding, Waves, type LucideIcon } from "lucide-react";
+import { Activity, Bike, Dumbbell, Flame, Footprints, PersonStanding, Waves, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { cache } from "react";
 import { requireUser } from "@/lib/auth";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
 import { loadGarminStatus } from "@/lib/garmin-status";
-import { addDays, diffDays, formatDay, startOfSundayWeek } from "@/lib/dates";
+import { addDays, formatDay, startOfSundayWeek } from "@/lib/dates";
 import { getTimeZone } from "@/lib/today";
 import { stackingWarnings } from "@/lib/stacking";
 import { displayMinutes, weekSummary } from "@/lib/week";
-import { realignPlan } from "../races/actions";
 import { acceptAdaptation, adaptMissed, dismissAdaptation } from "./actions";
 import { adaptationOffer } from "@/lib/missed-offer";
 import { planMissed } from "@/lib/adherence";
-import { phaseInfo, planStartFrom } from "@/lib/race-phase";
-import { raceLabel } from "@/lib/plan";
 import { SPORT_NAME } from "@/lib/sport";
-import { keyMetric, pickSteps, planCounts, sessionSummary, weekdayShort } from "@/lib/train";
-import type { DailyHealth, Race, Workout } from "@/lib/types";
+import { pickSteps, planCounts, sessionSummary } from "@/lib/train";
+import type { DailyHealth, Workout } from "@/lib/types";
 import { WeekBoard } from "./week-board";
 
 const SPORT_LABEL = SPORT_NAME;
@@ -139,15 +136,8 @@ export async function GlanceSection({ today }: { today: string }) {
 }
 
 /** Plan prompts that already existed on this page (suggestions, missed sessions). They stay, grouped with the plan. */
-async function PlanPrompts({ today, anchor }: { today: string; anchor: string }) {
+export async function PlanPrompts({ today, anchor }: { today: string; anchor: string }) {
   const { history, raceRows } = await loadHistory(today, anchor);
-  const missedByRace = new Map<string, number>();
-  for (const w of history) {
-    if (w.status === "planned" && w.race_id && w.workout_date < today && w.workout_date >= addDays(today, -13)) {
-      missedByRace.set(w.race_id, (missedByRace.get(w.race_id) ?? 0) + 1);
-    }
-  }
-  const realign = [...missedByRace.entries()].find(([, n]) => n >= 3) ?? null;
   const raceDates = Object.fromEntries(raceRows.map((r) => [r.id as string, r.race_date as string]));
   const missedPlan = planMissed(history, today, raceDates);
   const offer = adaptationOffer(history, today, raceDates);
@@ -208,105 +198,11 @@ async function PlanPrompts({ today, anchor }: { today: string; anchor: string })
                 </button>
               </form>
             )}
-            {realign && (
-              <form action={realignPlan}>
-                <input type="hidden" name="id" value={realign[0]} />
-                <input type="hidden" name="mode" value="rebuild" />
-                <button type="submit" className="rounded-xl border border-zinc-700 px-3 py-2 text-zinc-200 active:bg-zinc-800">
-                  Rebuild to race date
-                </button>
-              </form>
-            )}
           </div>
-          {realign && <p className="mt-2 text-xs text-zinc-500">Rebuilding keeps everything you completed and re-plans back from race day.</p>}
         </section>
       )}
 
     </div>
-  );
-}
-
-/** 4. Race plan: one card per upcoming race, then the next seven days of its sessions. */
-export async function RaceSection({ today, anchor }: { today: string; anchor: string }) {
-  const { supabase } = await requireUser();
-  const { data: races } = await supabase.from("races").select("*").gte("race_date", today).order("race_date").limit(5).returns<Race[]>();
-  const list = races ?? [];
-  const { data: rows } = list.length
-    ? await supabase
-        .from("workouts")
-        .select("id,race_id,title,sport,status,workout_date,created_at,structure,planned_duration_min,planned_distance_km,distance_unit")
-        .in("race_id", list.map((r) => r.id))
-        .eq("generated", true)
-        .returns<Workout[]>()
-    : { data: [] as Workout[] };
-  const plan = rows ?? [];
-  return (
-    <Section title="Race plan">
-      <div className="space-y-3">
-        <PlanPrompts today={today} anchor={anchor} />
-        {list.length === 0 && (
-          <Link href="/races" className="flex items-center justify-between rounded-2xl bg-zinc-900 p-5">
-            <span className="text-[17px] font-semibold">No race planned. Add one</span>
-            <ChevronRight size={18} strokeWidth={2} className="text-zinc-500" aria-hidden="true" />
-          </Link>
-        )}
-        {list.map((race) => {
-          const mine = plan.filter((w) => w.race_id === race.id);
-          const phase = phaseInfo(race.race_type, race.race_date, today, planStartFrom(mine.map((w) => ({ workout_date: w.workout_date, created_at: w.created_at }))));
-          const toDate = mine.filter((w) => w.workout_date <= today && w.status !== "skipped");
-          const { done, planned } = planCounts(toDate);
-          const pct = planned ? Math.round((done / planned) * 100) : 0;
-          const next = mine
-            .filter((w) => w.workout_date >= today && w.workout_date <= addDays(today, 6) && (w.status === "planned" || w.status === "in_progress"))
-            .sort((a, b) => (a.workout_date < b.workout_date ? -1 : 1));
-          const days = diffDays(today, race.race_date);
-          return (
-            <Link key={race.id} href={`/races/${race.id}/plan`} className="block rounded-2xl bg-zinc-900 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-[17px] font-semibold">{race.name}</p>
-                  <p className="text-sm text-zinc-400">
-                    {raceLabel(race.race_type)} &middot; {formatDay(race.race_date, { weekday: false, year: true })}
-                  </p>
-                </div>
-                <p className="num shrink-0 text-right leading-none">
-                  <span className="display text-[34px] font-bold text-train">{days}</span>
-                  <span className="ml-1 text-sm font-semibold text-zinc-400">days</span>
-                </p>
-              </div>
-              {phase ? (
-                <p className="mt-3 text-sm text-zinc-300">
-                  <span className="font-semibold text-train">{phase.raceWeek ? "Race week" : phase.label}</span> &middot; Week {phase.week} of {phase.totalWeeks}
-                </p>
-              ) : (
-                <p className="mt-3 text-sm text-zinc-400">No plan built yet</p>
-              )}
-              {phase && (
-                <div className="mt-3">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Plan completion">
-                    <div className="h-full rounded-full bg-train" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {done} of {planned} sessions to date
-                  </p>
-                </div>
-              )}
-              {next.length > 0 && (
-                <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800 text-[15px]">
-                  {next.map((w) => (
-                    <li key={w.id} className="flex items-baseline gap-3 py-2">
-                      <span className="w-10 shrink-0 text-zinc-500">{weekdayShort(w.workout_date)}</span>
-                      <span className="min-w-0 flex-1 truncate">{w.title}</span>
-                      <span className="num shrink-0 text-zinc-400">{keyMetric(w)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Link>
-          );
-        })}
-      </div>
-    </Section>
   );
 }
 

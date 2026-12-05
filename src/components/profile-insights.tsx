@@ -4,7 +4,7 @@ import { diffDays, formatDay } from "@/lib/dates";
 import { presentScore, SCORE_NAME, type computeInsights } from "@/lib/insights";
 import { raceLabel } from "@/lib/plan";
 import { raceDayCard } from "@/lib/race-day";
-import type { phaseInfo } from "@/lib/race-phase";
+import type { SeasonPhaseInfo } from "@/lib/race-phase";
 import type { computeReadiness } from "@/lib/readiness";
 import type { loadGarminStatus } from "@/lib/garmin-status";
 import type { RecoveryCheckin, Race } from "@/lib/types";
@@ -68,7 +68,7 @@ export function NextRaceCard({
 }: {
   race: Race | null;
   today: string;
-  phase: ReturnType<typeof phaseInfo> | null;
+  phase: SeasonPhaseInfo | null;
   weightKg: number | null;
 }) {
   if (!race) return null;

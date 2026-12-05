@@ -11,7 +11,7 @@ import { classify } from "@/lib/intensity";
 import { loadNutritionDays } from "@/lib/nutrition-data";
 import { loadHistory } from "@/lib/progression-data";
 import { suggestNext } from "@/lib/progression";
-import { phaseInfo, planStartFrom } from "@/lib/race-phase";
+import { loadSeasonPhase } from "@/lib/race-phase";
 import { computeReadiness, mergeCheckins } from "@/lib/readiness";
 import { newestScanFirst } from "@/lib/scan-order";
 import { targetsFor } from "@/lib/targets";
@@ -145,8 +145,7 @@ export async function askCoach(text: string, ctx: { workoutId?: string } = {}): 
         const race = races?.[0] ?? null;
         let phase: string | null = null;
         if (race) {
-          const { data: plan } = await supabase.from("workouts").select("workout_date,created_at").eq("race_id", race.id).eq("generated", true).returns<{ workout_date: string; created_at: string }[]>();
-          phase = phaseInfo(race.race_type, race.race_date, today, planStartFrom(plan ?? []))?.label ?? null;
+          phase = (await loadSeasonPhase(supabase, today))?.label ?? null;
         }
         return raceReply(race, today, phase);
       }

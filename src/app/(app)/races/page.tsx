@@ -5,11 +5,11 @@ import Link from "next/link";
 import { diffDays, formatDay } from "@/lib/dates";
 import { fmtTime } from "@/lib/hyrox";
 import { RACE_TYPES, raceLabel } from "@/lib/plan";
-import { phaseInfo, planStarts } from "@/lib/race-phase";
+import { raceRole } from "@/lib/season";
 import { getToday } from "@/lib/today";
 import type { Race } from "@/lib/types";
 import { btnGhost, btnPrimary, card, field } from "@/components/ui";
-import { addRace, deleteRace, regeneratePlan } from "./actions";
+import { addRace, deleteRace } from "./actions";
 import { DraftForm } from "@/components/draft-form";
 import { Field } from "@/components/field";
 
@@ -22,17 +22,6 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
   const upcoming = races.filter((r) => r.race_date >= today);
   const past = races.filter((r) => r.race_date < today).reverse();
 
-  const { data: counts } = await supabase
-    .from("workouts")
-    .select("race_id")
-    .eq("status", "planned")
-    .gte("workout_date", today)
-    .not("race_id", "is", null);
-  const remaining = new Map<string, number>();
-  for (const w of counts ?? []) remaining.set(w.race_id as string, (remaining.get(w.race_id as string) ?? 0) + 1);
-
-  const { data: planRows } = await supabase.from("workouts").select("race_id,workout_date,created_at").eq("generated", true).not("race_id", "is", null).returns<{ race_id: string; workout_date: string; created_at: string }[]>();
-  const starts = planStarts(planRows ?? []);
 
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
@@ -68,10 +57,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
           <Field label="Goal time (optional)"><input name="goal_time" placeholder="e.g. 1:20:00" className={field} /></Field>
         </div>
         <Field label="Other goals (optional)"><input name="goal" className={field} /></Field>
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
-          <input name="generate" type="checkbox" defaultChecked className="size-4 accent-emerald-500" />
-          Generate a training plan
-        </label>
+        <p className="text-xs text-zinc-500">Races become anchors in one season plan. After you add one, you review what changes before anything is applied.</p>
         <button type="submit" className={`${btnPrimary} w-full`}>
           Add race
         </button>
@@ -82,8 +68,7 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
       <ul className="mt-2 space-y-3">
         {upcoming.map((r) => {
           const days = diffDays(today, r.race_date);
-          const phase = phaseInfo(r.race_type, r.race_date, today, starts.get(r.id) ?? null);
-          const n = remaining.get(r.id) ?? 0;
+          const role = raceRole({ priority: r.priority, type: r.race_type });
           return (
             <li key={r.id} className={card}>
               <div className="flex items-start justify-between gap-3">
@@ -107,27 +92,15 @@ export default async function RacesPage({ searchParams }: { searchParams: Promis
                 </div>
               </div>
               <p className="mt-3 text-sm text-zinc-400">
-                {n > 0 ? `${n} planned sessions left${phase ? `. ${phase.text}` : ""}.` : "No plan generated yet."}
+                {role.label}. {role.taper}.
               </p>
               <div className="mt-3 flex items-center gap-2">
                 <Link href={`/races/${r.id}/edit`} className={`${btnGhost} px-3 py-2 text-sm`}>
                   Edit
                 </Link>
-                <form action={regeneratePlan}>
-                  <input type="hidden" name="id" value={r.id} />
-                  {n > 0 ? (
-                    <ConfirmButton confirmLabel="Rebuild" message="Rebuild the plan? Planned sessions from today on are replaced with a fresh plan. Completed sessions and ones you edited stay." className={`${btnGhost} px-3 py-2 text-sm`}>
-                      Rebuild plan
-                    </ConfirmButton>
-                  ) : (
-                    <button type="submit" className={`${btnGhost} px-3 py-2 text-sm`}>
-                      Generate plan
-                    </button>
-                  )}
-                </form>
                 <form action={deleteRace}>
                   <input type="hidden" name="id" value={r.id} />
-                  <ConfirmButton message={`Delete ${r.name} and its unfinished planned sessions? You can undo right after.`} className="px-3 py-2 text-sm text-zinc-500 active:text-red-400">
+                  <ConfirmButton message={`Delete ${r.name}? Your season plan is rebuilt around your other races, and you review it first. You can undo right after.`} className="px-3 py-2 text-sm text-zinc-500 active:text-red-400">
                     Delete
                   </ConfirmButton>
                 </form>

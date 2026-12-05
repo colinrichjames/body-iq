@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { syncFoodDay } from "./food-sync";
 
-export type TrashKind = "workout" | "scan" | "race" | "benchmark" | "food_entry" | "plan_sessions";
+export type TrashKind = "workout" | "scan" | "race" | "benchmark" | "food_entry" | "plan_sessions" | "season_plan";
 
 const KEEP_DAYS = 7;
 
@@ -58,6 +58,23 @@ export async function restoreFromTrash(supabase: SupabaseClient, userId: string,
       // Sessions a plan rebuild removed. Rows that are already back (same id) are skipped, not an error.
       const have = new Set(((await supabase.from("workouts").select("id").in("id", ((p.workouts as { id: string }[]) ?? []).map((w) => w.id))).data ?? []).map((r) => r.id as string));
       err = await insert("workouts", ((p.workouts as Rows) ?? []).filter((w) => !have.has(String(w.id))));
+      to = String(p.back ?? "/workouts");
+      break;
+    }
+    case "season_plan": {
+      // Undo a season regeneration: drop the sessions it added (never finished ones), bring back what it removed,
+      // and make the previous plan and preferences active again.
+      const newId = String(p.newPlanId ?? "");
+      if (newId) await supabase.from("workouts").delete().eq("season_plan_id", newId).eq("generated", true).eq("status", "planned");
+      const have = new Set(((await supabase.from("workouts").select("id").in("id", ((p.workouts as { id: string }[]) ?? []).map((w) => w.id))).data ?? []).map((r) => r.id as string));
+      err = await insert("workouts", ((p.workouts as Rows) ?? []).filter((w) => !have.has(String(w.id))));
+      if (!err) {
+        if (newId) await supabase.from("season_plans").delete().eq("id", newId);
+        if (p.prevPlanId) {
+          await supabase.from("season_plans").update({ status: "active" }).eq("id", String(p.prevPlanId));
+        }
+        await supabase.from("profiles").upsert({ id: userId, plan_prefs: p.prevPrefs ?? null }, { onConflict: "id" });
+      }
       to = String(p.back ?? "/workouts");
       break;
     }

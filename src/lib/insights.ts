@@ -1,6 +1,5 @@
 import { addDays, diffDays } from "./dates";
 import { raceLabel } from "./plan";
-import { phaseInfo } from "./race-phase";
 import { targetsFor } from "./targets";
 import type { BodyScan, DailyHealth, NutritionDay, Profile, Race, Workout } from "./types";
 
@@ -40,7 +39,8 @@ export function computeInsights(input: {
   profile: Profile | null;
   nextRace: Race | null;
   /** First day of the next race's current plan, for the phase label. */
-  planStart?: string | null;
+  /** Today's season phase text, e.g. "Build phase, week 5 of 12". */
+  phaseText?: string | null;
 }): Insights {
   const { today, scans, workouts, nutrition, profile, nextRace } = input;
   const health = input.health ?? [];
@@ -238,7 +238,7 @@ export function computeInsights(input: {
   if (nextRace) {
     const days = diffDays(today, nextRace.race_date);
     if (days >= 0) {
-      const phase = phaseInfo(nextRace.race_type, nextRace.race_date, today, input.planStart ?? null);
+      const phase = input.phaseText ? { text: input.phaseText } : null;
       bullets.push(
         `${nextRace.name} (${raceLabel(nextRace.race_type)}) is ${days === 0 ? "today" : `in ${days} day${days === 1 ? "" : "s"}`}${phase ? `, ${phase.text.charAt(0).toLowerCase()}${phase.text.slice(1)}` : ""}.`,
       );
