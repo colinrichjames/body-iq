@@ -63,7 +63,11 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       const rows = (data ?? []) as { id: string; workout_date: string }[];
       if (!rows.length) throw new Error("No unfinished planned sessions to shift.");
       if (rows.some((r) => addDays(r.workout_date, days) < today || addDays(r.workout_date, days) >= race.race_date)) throw new Error("That would put sessions in the past or on race day.");
-      const undo = await moveMany(db, today, rows.map((r) => ({ id: r.id, to: addDays(r.workout_date, days) })));
+      const undo = await moveMany(
+        db,
+        today,
+        rows.map((r) => ({ id: r.id, to: addDays(r.workout_date, days) })),
+      );
       return { message: `Shifted ${rows.length} sessions by ${days} day${Math.abs(days) === 1 ? "" : "s"}.`, undo: { moves: undo } };
     }
     case "skip": {
@@ -93,7 +97,10 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       if (!s || idx < 0) throw new Error("That exercise isn't in the workout any more.");
       const next = { ...s, exercises: (s.exercises ?? []).map((e, i) => (i !== idx ? e : kind === "set_weight" ? { ...e, weight_lb: Number(p.weight) } : { ...e, name: str(p.to).slice(0, 80), weight_lb: undefined })) };
       if (kind === "set_weight" && !(Number(p.weight) > 0 && Number(p.weight) <= 1500)) throw new Error("That weight isn't valid.");
-      const { error } = await db.from("workouts").update({ structure: JSON.parse(JSON.stringify(next)) }).eq("id", w.id);
+      const { error } = await db
+        .from("workouts")
+        .update({ structure: JSON.parse(JSON.stringify(next)) })
+        .eq("id", w.id);
       must(error, "change the workout");
       return { message: kind === "set_weight" ? `Set ${str(p.exercise)} to ${p.weight} lb.` : `Swapped ${str(p.from)} for ${str(p.to)}.`, undo: { id: w.id, structure: s } };
     }
@@ -105,7 +112,10 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       if (minutes !== null && !(minutes > 0 && minutes <= (w.planned_duration_min ?? minutes))) throw new Error("That duration isn't valid.");
       const issue = sessionPaceProblem(w.sport, minutes, km !== null ? Number(km) : null, str(p.title) || w.title);
       if (issue) throw new Error(issue);
-      const { error } = await db.from("workouts").update({ title: str(p.title).slice(0, 120) || w.title, planned_duration_min: minutes, planned_distance_km: km, structure: p.structure ?? w.structure }).eq("id", w.id);
+      const { error } = await db
+        .from("workouts")
+        .update({ title: str(p.title).slice(0, 120) || w.title, planned_duration_min: minutes, planned_distance_km: km, structure: p.structure ?? w.structure })
+        .eq("id", w.id);
       must(error, "make it easier");
       return { message: `${w.title} is now easier.`, undo: { id: w.id, title: w.title, planned_duration_min: w.planned_duration_min, planned_distance_km: w.planned_distance_km, structure: w.structure ?? null } };
     }
@@ -115,7 +125,21 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       if (!isIsoDate(day) || !(MEALS as readonly string[]).includes(meal)) throw new Error("Pick a date and meal.");
       const items = cleanItems(p.items);
       if (!items) throw new Error("Check the foods and numbers.");
-      const rows = items.map((i) => ({ user_id: userId, day, meal, name: i.name.slice(0, 160), brand: i.brand?.slice(0, 120) || null, amount_label: i.amount_label?.slice(0, 60) || null, calories: i.calories, protein_g: i.protein_g, carbs_g: i.carbs_g, fat_g: i.fat_g, sodium_mg: i.sodium_mg, sugar_g: i.sugar_g, fiber_g: i.fiber_g }));
+      const rows = items.map((i) => ({
+        user_id: userId,
+        day,
+        meal,
+        name: i.name.slice(0, 160),
+        brand: i.brand?.slice(0, 120) || null,
+        amount_label: i.amount_label?.slice(0, 60) || null,
+        calories: i.calories,
+        protein_g: i.protein_g,
+        carbs_g: i.carbs_g,
+        fat_g: i.fat_g,
+        sodium_mg: i.sodium_mg,
+        sugar_g: i.sugar_g,
+        fiber_g: i.fiber_g,
+      }));
       const { data, error } = await db.from("food_entries").insert(rows).select("id");
       must(error, "log the food");
       await syncFoodDay(db, userId, day);
@@ -126,7 +150,12 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       const to = str(p.to);
       const meal = p.meal ? str(p.meal) : null;
       if (!isIsoDate(from) || !isIsoDate(to) || from === to) throw new Error("Pick two different dates.");
-      let q = db.from("food_entries").select(`meal,${FOOD_COLS}`).eq("day", from).in("meal", meal ? [meal] : [...MEALS]).order("created_at");
+      let q = db
+        .from("food_entries")
+        .select(`meal,${FOOD_COLS}`)
+        .eq("day", from)
+        .in("meal", meal ? [meal] : [...MEALS])
+        .order("created_at");
       if (meal && !(MEALS as readonly string[]).includes(meal)) throw new Error("Pick a meal.");
       q = q.neq("source", "myfitnesspal");
       const { data } = await q;
@@ -167,6 +196,66 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       must(error, "save the check-in");
       return { message: "Check-in saved.", undo: { day: today, previous: cur ?? null } };
     }
+    case "add_workout": {
+      const date = str(p.date);
+      if (!isIsoDate(date)) throw new Error("Pick a date.");
+      const done = p.done === true;
+      const cardio = p.type === "cardio";
+      const sport = cardio ? str(p.sport) : "strength";
+      if (!["run", "bike", "swim", "strength"].includes(sport)) throw new Error("That sport isn't valid.");
+      const title = (str(p.title) || (cardio ? "Workout" : "Strength session")).slice(0, 120);
+      let structure: unknown = null;
+      let minutes: number | null = null;
+      let km: number | null = null;
+      if (cardio) {
+        minutes = p.minutes === null || p.minutes === undefined ? null : Math.round(Number(p.minutes));
+        km = p.km === null || p.km === undefined ? null : Number(p.km);
+        if (minutes === null && km === null) throw new Error("Give a time or a distance.");
+        if (minutes !== null && !(minutes > 0 && minutes <= 600)) throw new Error("That duration isn't valid.");
+        const issue = sessionPaceProblem(sport, minutes, km, title);
+        if (issue) throw new Error(issue);
+      } else {
+        const lifts = (p.lifts as { name: string; sets: number; reps: number; weight_lb: number | null }[]) ?? [];
+        if (!lifts.length || lifts.length > 12) throw new Error("Add at least one lift.");
+        for (const l of lifts) {
+          if (!str(l.name) || !(Number.isInteger(l.sets) && l.sets >= 1 && l.sets <= 20) || !(Number.isInteger(l.reps) && l.reps >= 1 && l.reps <= 100) || (l.weight_lb !== null && !(l.weight_lb > 0 && l.weight_lb <= 1500)))
+            throw new Error(`Check ${str(l.name) || "the lifts"}: sets, reps and weight.`);
+        }
+        structure = { exercises: lifts.map((l) => ({ name: l.name.slice(0, 80), sets: l.sets, reps: l.reps, ...(l.weight_lb ? { weight_lb: l.weight_lb } : {}) })) };
+      }
+      const { data, error } = await db
+        .from("workouts")
+        .insert({
+          user_id: userId,
+          workout_date: date,
+          sport,
+          title,
+          planned_duration_min: minutes,
+          planned_distance_km: km,
+          distance_unit: p.unit === "km" ? "km" : "mi",
+          structure,
+          generated: false,
+          status: done ? "completed" : "planned",
+          completed_at: done ? new Date().toISOString() : null,
+          actual_duration_min: done ? minutes : null,
+        })
+        .select("id")
+        .single<{ id: string }>();
+      must(error, "add the workout");
+      const id = data?.id ?? "";
+      const extra = done && !cardio && id ? await recordPlannedSets(db, userId, id) : "";
+      return { message: `Added ${title.toLowerCase()} for ${date}${done ? " as done" : ""}.${extra}`, undo: { id } };
+    }
+    case "swap_sport": {
+      const w = await getWorkout(db, str(p.id));
+      if (w.status !== "planned") throw new Error(`${w.title} isn't a planned session any more, so I left it alone.`);
+      const sport = str(p.sport);
+      if (!["run", "bike", "swim"].includes(sport)) throw new Error("That sport isn't valid.");
+      const title = str(p.title).slice(0, 120) || w.title;
+      const { error } = await db.from("workouts").update({ sport, title, planned_distance_km: null, structure: null }).eq("id", w.id);
+      must(error, "swap the sport");
+      return { message: `${w.title} is now ${title}.`, undo: { id: w.id, sport: w.sport, title: w.title, planned_distance_km: w.planned_distance_km, structure: w.structure ?? null } };
+    }
     case "log_scan": {
       const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
       const row = { source: "manual", scanned_at: new Date().toISOString(), weight_lb: n(p.weight_lb), body_fat_pct: n(p.body_fat_pct), skeletal_muscle_lb: n(p.skeletal_muscle_lb), fat_mass_lb: null, notes: "Logged via coach" };
@@ -194,7 +283,10 @@ export async function revert(db: SupabaseClient, userId: string, kind: ActionKin
     case "skip":
     case "complete": {
       if (kind === "complete" && u.hadSets === false) await db.from("workout_sets").delete().eq("workout_id", str(u.id));
-      const { error } = await db.from("workouts").update({ status: u.status, progress: u.progress ?? null, completed_at: u.completed_at ?? null }).eq("id", str(u.id));
+      const { error } = await db
+        .from("workouts")
+        .update({ status: u.status, progress: u.progress ?? null, completed_at: u.completed_at ?? null })
+        .eq("id", str(u.id));
       must(error, "restore the workout");
       return "Restored.";
     }
@@ -240,6 +332,19 @@ export async function revert(db: SupabaseClient, userId: string, kind: ActionKin
         const { error } = await db.from("recovery_checkins").upsert({ user_id: userId, day, ...(u.previous as object), updated_at: new Date().toISOString() }, { onConflict: "user_id,day" });
         must(error, "restore the check-in");
       }
+      return "Restored.";
+    }
+    case "add_workout": {
+      if (u.id) {
+        await db.from("workout_sets").delete().eq("workout_id", str(u.id));
+        const { error } = await db.from("workouts").delete().eq("id", str(u.id));
+        must(error, "remove the workout");
+      }
+      return "Removed.";
+    }
+    case "swap_sport": {
+      const { error } = await db.from("workouts").update({ sport: u.sport, title: u.title, planned_distance_km: u.planned_distance_km, structure: u.structure }).eq("id", str(u.id));
+      must(error, "restore the workout");
       return "Restored.";
     }
     case "log_scan": {
