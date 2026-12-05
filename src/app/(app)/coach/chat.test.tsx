@@ -39,11 +39,11 @@ describe("CoachChat", () => {
   it("sends a typed question and shows the answer", async () => {
     render(<CoachChat />);
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText("Ask Swole Mate"), { target: { value: "What's my workout today?" } });
+    fireEvent.change(screen.getByLabelText("Ask Swole Mate"), { target: { value: "What's today's workout?" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     });
-    expect(askCoach).toHaveBeenCalledWith("What's my workout today?", { workoutId: undefined });
+    expect(askCoach).toHaveBeenCalledWith("What's today's workout?", { workoutId: undefined });
     expect(screen.getByText("Nothing is planned for today.")).toBeTruthy();
     expect(screen.getByText("No upcoming sessions are scheduled.")).toBeTruthy();
   });
@@ -60,7 +60,7 @@ describe("CoachChat", () => {
     render(<CoachChat />);
     await act(async () => {});
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "What's my workout today?" }));
+      fireEvent.click(screen.getByRole("button", { name: "What's today's workout?" }));
     });
     expect(screen.getByText(/won't guess/)).toBeTruthy();
   });
