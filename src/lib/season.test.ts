@@ -104,3 +104,48 @@ describe("season plan", () => {
     swims.forEach((s) => expect(weekdayIndex(s.workout_date)).toBe(2));
   });
 });
+
+describe("push / pull / legs split", () => {
+  const split = { push: 0, pull: 2, legs: 4 };
+  const plan = generateSeason({ races: [A, B], today, prefs: { ...prefs, split } });
+  const strengthOf = (p: typeof plan) => p.sessions.filter((s) => s.sport === "strength");
+
+  it("puts push on Monday, pull on Wednesday and legs on Friday, and nothing else in strength", () => {
+    const byDay = strengthOf(plan).map((s) => `${weekdayIndex(s.workout_date)}:${s.title.replace(" (light)", "")}`);
+    expect(new Set(byDay)).toEqual(new Set(["0:Strength: Push", "2:Strength: Pull", "4:Strength: Legs"]));
+    expect(strengthOf(plan).some((s) => /Full Body/.test(s.title))).toBe(false);
+  });
+  it("gives a full week all three, and no day more than one strength session", () => {
+    const week = plan.sessions.filter((s) => s.workout_date >= addDays(today, 7) && s.workout_date < addDays(today, 14) && s.sport === "strength");
+    expect(week.map((s) => weekdayIndex(s.workout_date)).sort()).toEqual([0, 2, 4]);
+  });
+  it("keeps legs out of the taper and race week, with push and pull light", () => {
+    const taperDays = plan.weeks.filter((w) => w.phase === "taper" || w.phase === "race");
+    for (const w of taperDays) {
+      const inWeek = strengthOf(plan).filter((s) => s.workout_date >= w.weekStart && s.workout_date <= w.weekEnd);
+      expect(inWeek.some((s) => /Legs/.test(s.title))).toBe(false);
+    }
+    const light = strengthOf(plan).filter((s) => /light/.test(s.title));
+    expect(light.length).toBeGreaterThan(0);
+  });
+  it("overrides the emphasis slider", () => {
+    const endurance = generateSeason({ races: [A], today, prefs: { ...prefs, emphasis: 10, maintainStrength: false, split } });
+    const week = endurance.sessions.filter((s) => s.workout_date >= addDays(today, 7) && s.workout_date < addDays(today, 14) && s.sport === "strength");
+    expect(week).toHaveLength(3);
+  });
+  it("skips a split session when its day is a rest day", () => {
+    const p = generateSeason({ races: [A], today, prefs: { ...prefs, restDays: [0], days: [1, 2, 3, 4, 5, 6], split } });
+    expect(strengthOf(p).some((s) => weekdayIndex(s.workout_date) === 0)).toBe(false);
+    expect(strengthOf(p).some((s) => /Pull/.test(s.title))).toBe(true);
+  });
+  it("accepts any three different days and rejects overlaps", () => {
+    expect(sanitizeSeasonPrefs({ split: { push: 1, pull: 3, legs: 5 } }).split).toEqual({ push: 1, pull: 3, legs: 5 });
+    expect(sanitizeSeasonPrefs({ split: { push: 1, pull: 1, legs: 5 } }).split).toBeNull();
+    expect(sanitizeSeasonPrefs({ split: { push: 1, pull: 3 } }).split).toBeNull();
+    expect(sanitizeSeasonPrefs({}).split).toBeNull();
+  });
+  it("leaves the default plan unchanged when no split is set", () => {
+    const base = generateSeason({ races: [A, B], today, prefs });
+    expect(strengthOf(base).some((s) => /Full Body/.test(s.title))).toBe(true);
+  });
+});

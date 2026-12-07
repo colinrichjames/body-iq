@@ -200,7 +200,10 @@ const STRENGTH: Record<
   },
 };
 
-function strength(key: keyof typeof STRENGTH, ctx: Ctx): Draft {
+export type StrengthKey = keyof typeof STRENGTH;
+
+/** One session from the strength library. Taper weeks get the lighter version. */
+export function strength(key: StrengthKey, ctx: Ctx): Draft {
   const s = STRENGTH[key];
   const light = ctx.phase === "taper";
   const structure: WorkoutStructure = JSON.parse(JSON.stringify(s.structure));

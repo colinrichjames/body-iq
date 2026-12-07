@@ -79,6 +79,24 @@ export default async function PlanPreferencesPage({ searchParams }: { searchPara
           </label>
           <Toggle name="maintain_strength" checked={p.maintainStrength} label="Maintain strength during endurance builds" hint="Keeps one lighter strength session a week even when endurance leads." />
           <label className="block text-sm text-zinc-400">
+            Strength split
+            <select name="split" defaultValue={p.split ? "ppl" : "auto"} className={`${field} mt-1`}>
+              <option value="auto">Let the plan decide</option>
+              <option value="ppl">Push / Pull / Legs on set days</option>
+            </select>
+            <span className="mt-1 block text-xs text-zinc-500">A split replaces the plan&apos;s own strength sessions. Legs sit out the taper and race week. A day that is a rest day or a race day skips that session. The split uses three of your weekly sessions, so raise Sessions per week if endurance sessions drop out.</span>
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {([["push", "Push", 0], ["pull", "Pull", 2], ["legs", "Legs", 4]] as const).map(([key, label, fallback]) => (
+              <label key={key} className="block text-sm text-zinc-400">
+                {label} day
+                <select name={`split_${key}`} defaultValue={p.split?.[key] ?? fallback} className={`${field} mt-1`}>
+                  {PREF_DAYS.map((d) => <option key={d.dow} value={d.dow}>{d.short}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+          <label className="block text-sm text-zinc-400">
             Deload week
             <select name="deload" defaultValue={p.deloadEvery} className={`${field} mt-1`}>
               <option value={4}>Every 4th week</option>
