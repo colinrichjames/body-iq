@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { dbError } from "@/lib/db-error";
 import { flash } from "@/lib/flash";
-import { sanitizeSeasonPrefs } from "@/lib/season";
+import { sanitizeSeasonPrefs, splitFromForm } from "@/lib/season";
 import { applySeason, diffSeason, loadSeasonContext, proposeSeason } from "@/lib/season-data";
 import { routeAfterChange } from "@/lib/season-flow";
 import { getToday } from "@/lib/today";
@@ -41,6 +41,8 @@ const num = (v: FormDataEntryValue | null) => (v === null || v === "" ? undefine
 /** Saves plan preferences, then previews (or, if you chose auto, applies with Undo) the regenerated plan. */
 export async function savePlanPreferences(formData: FormData) {
   const { supabase, userId } = await requireUser();
+  const picked = splitFromForm(formData.get("split"), { push: num(formData.get("split_push")), pull: num(formData.get("split_pull")), legs: num(formData.get("split_legs")) });
+  if ("error" in picked) redirect(`/settings/plan?error=${encodeURIComponent(picked.error)}`);
   const prefs = sanitizeSeasonPrefs({
     days: formData.getAll("day"),
     restDays: formData.getAll("rest"),
@@ -54,7 +56,7 @@ export async function savePlanPreferences(formData: FormData) {
     deloadEvery: num(formData.get("deload")),
     missed: formData.get("missed"),
     rebuild: formData.get("rebuild"),
-    split: formData.get("split") === "ppl" ? { push: num(formData.get("split_push")), pull: num(formData.get("split_pull")), legs: num(formData.get("split_legs")) } : null,
+    split: picked.split,
   });
   const { error } = await supabase.from("profiles").upsert({ id: userId, plan_prefs: prefs }, { onConflict: "id" });
   if (error) redirect(flash("/settings/plan", `Couldn't save. ${dbError(error)}`));

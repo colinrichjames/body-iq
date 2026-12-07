@@ -70,6 +70,16 @@ const clamp = (n: unknown, lo: number, hi: number, fb: number) => {
   return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fb;
 };
 
+/**
+ * Reads the split from the settings form. Choosing Push / Pull / Legs needs three different days, and a clash used to
+ * be dropped silently (the setting just stayed off). Now it comes back as a message and nothing is saved.
+ */
+export function splitFromForm(mode: unknown, days: { push: unknown; pull: unknown; legs: unknown }): { split: SeasonPrefs["split"] } | { error: string } {
+  if (mode !== "ppl") return { split: null };
+  const split = splitOf(days);
+  return split ? { split } : { error: "Push, Pull and Legs each need their own day. Pick three different days. Nothing was saved." };
+}
+
 const splitOf = (v: unknown): SeasonPrefs["split"] => {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
