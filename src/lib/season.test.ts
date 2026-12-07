@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, diffDays, weekdayIndex } from "./dates";
-import { DEFAULT_SEASON_PREFS, generateSeason, isHard, phaseRuns, rampFactors, sameDayDuplicates, sanitizeSeasonPrefs, targetChain, timelineText, type SeasonRace } from "./season";
+import { DEFAULT_SEASON_PREFS, generateSeason, isHard, phaseRuns, rampFactors, sameDayDuplicates, sanitizeSeasonPrefs, splitFromForm, targetChain, timelineText, type SeasonRace } from "./season";
 
 const today = "2026-12-07"; // Monday
 const A: SeasonRace = { id: "a", name: "City Marathon", date: addDays(today, 41), type: "marathon", priority: "A" };
@@ -147,5 +147,19 @@ describe("push / pull / legs split", () => {
   it("leaves the default plan unchanged when no split is set", () => {
     const base = generateSeason({ races: [A, B], today, prefs });
     expect(strengthOf(base).some((s) => /Full Body/.test(s.title))).toBe(true);
+  });
+});
+
+describe("splitFromForm", () => {
+  it("is off unless Push / Pull / Legs is chosen", () => {
+    expect(splitFromForm("auto", { push: 0, pull: 0, legs: 0 })).toEqual({ split: null });
+  });
+  it("takes three different days", () => {
+    expect(splitFromForm("ppl", { push: 0, pull: 2, legs: 4 })).toEqual({ split: { push: 0, pull: 2, legs: 4 } });
+  });
+  it("says so when two sessions share a day, instead of quietly turning the split off", () => {
+    const r = splitFromForm("ppl", { push: 0, pull: 0, legs: 4 });
+    expect("error" in r && r.error).toMatch(/three different days/);
+    expect("error" in splitFromForm("ppl", { push: 0, pull: 2, legs: undefined })).toBe(true);
   });
 });
