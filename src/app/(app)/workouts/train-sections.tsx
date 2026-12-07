@@ -2,6 +2,8 @@ import { Activity, Bike, Dumbbell, Flame, Footprints, PersonStanding, Waves, typ
 import Link from "next/link";
 import { cache } from "react";
 import { requireUser } from "@/lib/auth";
+import { ShareWorkout } from "@/components/share-workout";
+import { workoutShareText } from "@/lib/share-workout";
 import { GarminSyncCard } from "@/components/garmin-sync-card";
 import { loadGarminStatus } from "@/lib/garmin-status";
 import { addDays, formatDay, startOfSundayWeek } from "@/lib/dates";
@@ -66,10 +68,13 @@ export function TodaySessions({ todays }: { todays: Workout[] }) {
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-700 text-train">
               <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <Link href={`/workouts/${w.id}`} className="min-w-0 flex-1">
-              <span className="block truncate text-[17px] font-semibold">{w.title}</span>
-              <span className="block truncate text-sm text-zinc-400">{sessionSummary(w)}</span>
-            </Link>
+            <div className="min-w-0 flex-1">
+              <Link href={`/workouts/${w.id}`} className="block">
+                <span className="block truncate text-[17px] font-semibold">{w.title}</span>
+                <span className="block truncate text-sm text-zinc-400">{sessionSummary(w)}</span>
+              </Link>
+              <ShareWorkout {...workoutShareText(w, w.distance_unit ?? "mi")} label="Share" className="-ml-2 mt-0.5 flex h-8 items-center rounded-lg px-2 text-xs text-zinc-400 active:bg-zinc-800" />
+            </div>
             {done ? (
               <span className="shrink-0 rounded-full bg-zinc-700 px-3 py-1.5 text-sm text-zinc-300">Done</span>
             ) : (

@@ -30,6 +30,8 @@ import type { WorkoutSet } from "@/lib/types";
 import { field } from "@/components/ui";
 import { attachActivity, deleteWorkout, duplicateWorkout, logSessionFuel, moveWorkout, setGymSwaps, setStatus } from "../actions";
 import { garminSport } from "@/lib/sport";
+import { ShareWorkout } from "@/components/share-workout";
+import { workoutShareText } from "@/lib/share-workout";
 
 export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
@@ -112,6 +114,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         Exercise guide
       </Link>
       <div className="mt-2 flex items-center gap-2">
+        <ShareWorkout {...workoutShareText(w, unit)} label="Share" className="flex h-8 items-center rounded-full bg-zinc-700 px-3 text-sm text-zinc-200 active:opacity-80" />
         <StatusBadge status={w.status} overdue={w.workout_date < today} />
         {inProgress && <span className="text-sm text-amber-300">{progressLabel(units.kind, w.progress, doneSets, units.total)}</span>}
       </div>
