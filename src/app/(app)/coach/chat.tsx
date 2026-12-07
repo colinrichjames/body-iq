@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CoachAvatar } from "@/components/coach-avatar";
 import { btnPrimary, field } from "@/components/ui";
 import { DEFAULT_COACH_AVATAR, DEFAULT_COACH_NAME, type CoachPersona } from "@/lib/coach-persona";
-import { STARTERS, type ActionCard, type ActionStatus, type Reply } from "@/lib/coach-chat";
+import { STARTERS, type ActionCard, type ActionStatus, type Focus, type Reply } from "@/lib/coach-chat";
 import { askCoach } from "./actions";
 import { confirmAction, dismissAction, undoAction } from "./confirm";
 
@@ -25,13 +25,17 @@ function load(): Msg[] {
 const STATUS_TEXT: Record<ActionStatus, string> = { proposed: "Waiting for you", applied: "Done", dismissed: "Dismissed", undone: "Undone", failed: "Not done" };
 
 /** One proposed change. Confirm or dismiss it; once applied it can be undone. */
-function ActionCardView({ card, onChange, onFollowUp }: { card: ActionCard; onChange: (c: ActionCard) => void; onFollowUp?: (text: string, actions: ActionCard[]) => void }) {
+function ActionCardView({ card, onChange, onFollowUp, onFocus }: { card: ActionCard; onChange: (c: ActionCard) => void; onFocus?: (workoutId: string) => void; onFollowUp?: (text: string, actions: ActionCard[]) => void }) {
   const [busy, setBusy] = useState(false);
-  async function run(fn: (id: string) => Promise<{ ok: boolean; status: ActionStatus; message: string; followUp?: { text: string; actions: ActionCard[] } }>) {
+  // Only what the user changed is sent with Confirm; the server validates it and applies it to the saved proposal.
+  const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});
+  const set = (key: string, v: string | number | boolean) => setEdits((cur) => ({ ...cur, [key]: v }));
+  async function run(fn: (id: string) => Promise<{ ok: boolean; status: ActionStatus; message: string; workoutId?: string; followUp?: { text: string; actions: ActionCard[] } }>) {
     setBusy(true);
     try {
       const r = await fn(card.id);
       onChange({ ...card, status: r.status, result: r.message });
+      if (r.workoutId) onFocus?.(r.workoutId);
       if (r.followUp) onFollowUp?.(r.followUp.text, r.followUp.actions);
     } catch {
       onChange({ ...card, result: "I couldn't reach the server. Nothing was changed." });
@@ -46,10 +50,49 @@ function ActionCardView({ card, onChange, onFollowUp }: { card: ActionCard; onCh
           <li key={i}>{l}</li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-zinc-500">{STATUS_TEXT[card.status]}{card.result && card.status !== "proposed" ? `: ${card.result}` : card.result ? ` - ${card.result}` : ""}</p>
+      {card.status === "proposed" && card.fields && card.fields.length > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-zinc-400" data-testid="card-fields">
+          {card.fields.map((f) => (
+            <label key={f.key} className={f.kind === "toggle" ? "col-span-2 flex items-center gap-2" : "flex flex-col gap-1"}>
+              <span>{f.label}</span>
+              {f.kind === "select" ? (
+                <select value={String(edits[f.key] ?? f.value)} onChange={(e) => set(f.key, e.target.value)} className={`${field} py-1 text-sm`}>
+                  {f.options?.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              ) : f.kind === "toggle" ? (
+                <input type="checkbox" checked={Boolean(edits[f.key] ?? f.value)} onChange={(e) => set(f.key, e.target.checked)} />
+              ) : (
+                <input
+                  type={f.kind === "date" ? "date" : "number"}
+                  inputMode="decimal"
+                  min={f.min}
+                  max={f.max}
+                  step={f.step}
+                  value={String(edits[f.key] ?? f.value)}
+                  onChange={(e) => set(f.key, e.target.value)}
+                  className={`${field} py-1 text-sm`}
+                />
+              )}
+            </label>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-xs text-zinc-500">
+        {STATUS_TEXT[card.status]}
+        {card.result && card.status !== "proposed" ? `: ${card.result}` : card.result ? ` - ${card.result}` : ""}
+      </p>
       {card.status === "proposed" && (
         <p className="mt-2 flex gap-2">
-          <button type="button" disabled={busy} onClick={() => void run(confirmAction)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-50">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run((id) => (Object.keys(edits).length ? confirmAction(id, edits) : confirmAction(id)))}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-50"
+          >
             Confirm
           </button>
           <button type="button" disabled={busy} onClick={() => void run(dismissAction)} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 disabled:opacity-50">
@@ -88,7 +131,19 @@ function ProactiveNote({ reply, persona }: { reply: Reply; persona: CoachPersona
 }
 
 /** The coach conversation. Kept on this device only; every answer comes from the server, built from your logged data. */
-export function CoachChat({ initialQuestion, workoutId, proactive, persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT_COACH_AVATAR }, firstName = null }: { initialQuestion?: string; workoutId?: string; proactive?: Reply | null; persona?: CoachPersona; firstName?: string | null }) {
+export function CoachChat({
+  initialQuestion,
+  workoutId,
+  proactive,
+  persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT_COACH_AVATAR },
+  firstName = null,
+}: {
+  initialQuestion?: string;
+  workoutId?: string;
+  proactive?: Reply | null;
+  persona?: CoachPersona;
+  firstName?: string | null;
+}) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -96,6 +151,8 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
   const ready = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
   const asked = useRef(false);
+  // What the conversation is about, so "it", "that" and "what about tomorrow?" resolve on the server.
+  const focus = useRef<Focus | undefined>(undefined);
 
   async function send(q: string) {
     const question = q.trim();
@@ -106,7 +163,8 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
     setMsgs((cur) => [...cur, mine]);
     let reply: Reply;
     try {
-      reply = await askCoach(question, { workoutId });
+      reply = await askCoach(question, { workoutId, focus: focus.current });
+      if (reply.focus) focus.current = { ...focus.current, ...reply.focus };
     } catch {
       reply = { text: "I couldn't reach the server, so I won't guess. Check your connection and try again." };
     }
@@ -144,7 +202,9 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
       <ul className="space-y-3" aria-live="polite">
         {msgs.length === 0 && (
           <li className="rounded-2xl bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
-            {firstName ? `Hey ${firstName}, ` : ""}{persona.name} here. Ask me about your sessions, fuel, lifts, weight, score or readiness. I answer from what you&apos;ve logged, and I tell you when I don&apos;t have the data.
+            {firstName ? `Hey ${firstName}, ` : ""}
+            {persona.name} here. Ask me about your plan, sessions, fuel, lifts, weight, score or recovery, or tell me what to add: a meal, a workout, a move. I answer from what you&apos;ve logged, I tell you when I don&apos;t have the data,
+            and I never change anything until you confirm.
           </li>
         )}
         {msgs.map((m) => (
@@ -156,6 +216,7 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
                 <ActionCardView
                   key={c.id}
                   card={c}
+                  onFocus={(id) => (focus.current = { ...focus.current, workoutId: id })}
                   onFollowUp={(t, actions) => setMsgs((cur) => [...cur, { id: next.current++, from: "coach", text: t, reply: { text: t, actions } }])}
                   onChange={(nc) => setMsgs((cur) => cur.map((x) => (x.id === m.id && x.reply ? { ...x, reply: { ...x.reply, actions: x.reply.actions?.map((a) => (a.id === nc.id ? nc : a)) } } : x)))}
                 />
@@ -219,6 +280,7 @@ export function CoachChat({ initialQuestion, workoutId, proactive, persona = { n
           type="button"
           onClick={() => {
             setMsgs([]);
+            focus.current = undefined;
             try {
               localStorage.removeItem(KEY);
             } catch {
