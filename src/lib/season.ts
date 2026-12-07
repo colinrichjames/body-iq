@@ -1,5 +1,5 @@
 import { addDays, diffDays, startOfWeek, weekdayIndex } from "./dates";
-import { familyOf, PEAKS, raceDay, sessionsFor, shakeout, type Draft, type Phase, type PlannedWorkout } from "./plan";
+import { familyOf, PEAKS, raceDay, sessionsFor, shakeout, strength, type Draft, type Phase, type PlannedWorkout } from "./plan";
 import type { RaceType } from "./types";
 
 /**
@@ -38,6 +38,11 @@ export type SeasonPrefs = {
   deloadEvery: 3 | 4;
   missed: "shift" | "drop" | "gap";
   rebuild: "ask" | "auto";
+  /**
+   * A fixed strength split: which weekday (Monday = 0) holds the push, pull and legs session. When set it replaces the
+   * plan's own strength sessions, whatever the strength-to-endurance slider says. Null lets the plan decide.
+   */
+  split: { push: number; pull: number; legs: number } | null;
 };
 
 export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
@@ -53,6 +58,7 @@ export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
   deloadEvery: 4,
   missed: "drop",
   rebuild: "ask",
+  split: null,
 };
 
 const dayList = (v: unknown, fallback: number[]): number[] => {
@@ -62,6 +68,18 @@ const dayList = (v: unknown, fallback: number[]): number[] => {
 const clamp = (n: unknown, lo: number, hi: number, fb: number) => {
   const x = Number(n);
   return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fb;
+};
+
+const splitOf = (v: unknown): SeasonPrefs["split"] => {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const day = (x: unknown) => (x === null || x === undefined || x === "" ? NaN : Number(x));
+  const push = day(o.push);
+  const pull = day(o.pull);
+  const legs = day(o.legs);
+  const ok = [push, pull, legs].every((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  // Three different days: two sessions can't share one.
+  return ok && new Set([push, pull, legs]).size === 3 ? { push, pull, legs } : null;
 };
 
 /** Fills gaps and clamps anything stored or submitted. Always returns a usable set of preferences. */
@@ -87,6 +105,7 @@ export function sanitizeSeasonPrefs(input: unknown, legacy?: { days?: number[]; 
     deloadEvery: Number(o.deloadEvery) === 3 ? 3 : 4,
     missed: o.missed === "shift" || o.missed === "gap" ? o.missed : "drop",
     rebuild: o.rebuild === "auto" ? "auto" : "ask",
+    split: splitOf(o.split),
   };
 }
 
@@ -279,7 +298,7 @@ export function seasonWeeks(races: SeasonRace[], today: string, prefs: SeasonPre
 // --- One week of sessions -------------------------------------------------------------------------------------
 
 type Kind = "long" | "hard" | "swim" | "strength" | "easy";
-type Group = { drafts: Draft[]; kind: Kind; order: number };
+type Group = { drafts: Draft[]; kind: Kind; order: number; /** A strength split session that must land on this weekday. */ fixedDay?: number };
 
 const HARD = /tempo|intervals|race-pace|sharpener|repeats|simulation|station|long|brick/i;
 const PRIORITY: Record<Kind, number> = { long: 100, hard: 80, swim: 60, strength: 50, easy: 30 };
@@ -310,6 +329,8 @@ export function layoutSeasonWeek(opts: {
   blocked: number[];
   /** Hard sessions are dropped this week for the C-race displacement. */
   displace?: "long" | "quality" | null;
+  /** This week's push, pull and legs sessions. Used with prefs.split, in place of the template's strength sessions. */
+  split?: { push: Draft; pull: Draft; legs: Draft };
 }): Draft[][] {
   const { template, phase, prefs } = opts;
   const out: Draft[][] = Array.from({ length: 7 }, () => []);
@@ -330,11 +351,22 @@ export function layoutSeasonWeek(opts: {
     if (q) groups = groups.filter((g) => g !== q);
   }
 
+  // A fixed push/pull/legs split replaces the plan's own strength sessions and ignores the emphasis slider. Legs sit
+  // out the taper and race week, which is when heavy leg work would cost the race.
+  const split = opts.split && prefs.split ? { drafts: opts.split, days: prefs.split } : null;
+  if (split) {
+    groups = groups.filter((g) => g.kind !== "strength");
+    (["push", "pull", "legs"] as const).forEach((key, i) => {
+      if (key === "legs" && (phase === "taper" || phase === "race")) return;
+      groups.push({ drafts: [split.drafts[key]], kind: "strength", order: 10 + i, fixedDay: split.days[key] });
+    });
+  }
+
   // Strength vs endurance emphasis.
-  const strengthGroups = groups.filter((g) => g.kind === "strength");
+  const strengthGroups = split ? [] : groups.filter((g) => g.kind === "strength");
   const keep = prefs.emphasis <= 35 ? (prefs.maintainStrength ? 1 : phase === "base" ? 1 : 0) : prefs.emphasis >= 66 ? strengthGroups.length : Math.min(2, strengthGroups.length);
   strengthGroups.slice(keep).forEach((g) => (groups = groups.filter((x) => x !== g)));
-  if (prefs.emphasis >= 66) {
+  if (prefs.emphasis >= 66 && !split) {
     // More strength: keep every strength session, give up one easy cardio session to make room.
     const e = groups.filter((g) => g.kind === "easy");
     if (e.length > 1) groups = groups.filter((g) => g !== e[e.length - 1]);
@@ -347,7 +379,9 @@ export function layoutSeasonWeek(opts: {
   // Trim to what fits: weekly target and available days (twice the days with two-a-days).
   const cap = Math.min(prefs.sessionsPerWeek, prefs.twoADays ? avail.length * 2 : avail.length);
   while (groups.length > cap) {
-    const worst = [...groups].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || b.order - a.order)[0];
+    // Split sessions are the user's explicit schedule, so they go last.
+    const pri = (g: Group) => (g.fixedDay !== undefined ? 70 : PRIORITY[g.kind]);
+    const worst = [...groups].sort((a, b) => pri(a) - pri(b) || b.order - a.order)[0];
     groups = groups.filter((g) => g !== worst);
   }
 
@@ -359,6 +393,12 @@ export function layoutSeasonWeek(opts: {
     if (g.kind === "hard" || g.kind === "long") hardDays.push(day);
   };
   const dist = (day: number) => (hardDays.length ? Math.min(...hardDays.map((h) => Math.abs(h - day))) : 9);
+
+  // Split sessions take their weekday first. A day that is a rest day, locked or a race day skips that session.
+  for (const g of groups.filter((x) => x.fixedDay !== undefined)) {
+    if (free.has(g.fixedDay!)) place(g, g.fixedDay!);
+    else groups = groups.filter((x) => x !== g);
+  }
 
   const long = groups.find((g) => g.kind === "long");
   if (long) {
@@ -374,7 +414,7 @@ export function layoutSeasonWeek(opts: {
     const cands = [...free].sort((a, b) => dist(b) - dist(a) || a - b);
     if (cands.length) place(g, cands[0]);
   }
-  for (const g of groups.filter((x) => x.kind === "strength" || x.kind === "easy")) {
+  for (const g of groups.filter((x) => (x.kind === "strength" && x.fixedDay === undefined) || x.kind === "easy")) {
     const cands = [...free].sort((a, b) => a - b);
     if (cands.length) {
       // Keep strength off the day before a hard run/ride where there is a choice.
@@ -442,7 +482,8 @@ export function generateSeason(opts: {
     for (let tries = 0; tries < 14; tries++) {
       const ctx = { phase: PHASE_FOR_TEMPLATE[w.phase], f, type: target.type, family };
       const template = Array.from({ length: 7 }, (_, dow) => sessionsFor(dow, ctx));
-      laid = layoutSeasonWeek({ template, family, phase: w.phase, prefs, blocked, displace });
+      const split = prefs.split ? { push: strength("push", ctx), pull: strength("pull", ctx), legs: strength("legs", ctx) } : undefined;
+      laid = layoutSeasonWeek({ template, family, phase: w.phase, prefs, blocked, displace, split });
       const minutes = laid.flat().reduce((a, d) => a + (d.planned_duration_min ?? 0), 0);
       if (minutes <= budget || f <= 0.3) break;
       f *= 0.93;

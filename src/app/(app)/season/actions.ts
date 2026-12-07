@@ -54,6 +54,7 @@ export async function savePlanPreferences(formData: FormData) {
     deloadEvery: num(formData.get("deload")),
     missed: formData.get("missed"),
     rebuild: formData.get("rebuild"),
+    split: formData.get("split") === "ppl" ? { push: num(formData.get("split_push")), pull: num(formData.get("split_pull")), legs: num(formData.get("split_legs")) } : null,
   });
   const { error } = await supabase.from("profiles").upsert({ id: userId, plan_prefs: prefs }, { onConflict: "id" });
   if (error) redirect(flash("/settings/plan", `Couldn't save. ${dbError(error)}`));
