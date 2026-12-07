@@ -13,12 +13,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, userId } = await requireUser();
   const { data: prof } = await supabase
     .from("profiles")
-    .select("coach_name,coach_avatar,beta_coach")
+    .select("coach_name,coach_avatar,display_name")
     .eq("id", userId)
     .maybeSingle<{
       coach_name: string | null;
       coach_avatar: string | null;
-      beta_coach: boolean | null;
+      display_name: string | null;
     }>();
   return (
     <ToastProvider>
@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <PillarScope>
         <div className="pb-40">{children}</div>
       </PillarScope>
-      {prof?.beta_coach === true && <CoachFab persona={coachPersona(prof)} />}
+      <CoachFab persona={coachPersona(prof)} firstName={prof?.display_name?.trim().split(/\s+/)[0] || null} />
       <BottomNav />
     </ToastProvider>
   );

@@ -159,6 +159,9 @@ export const unknownReply = (): Reply => ({
   suggestions: STARTERS,
 });
 
+/** What a session holds beyond the title line: exercises or distance. The minutes are already on the title line. */
+const detailLine = (w: Workout) => sessionDetail(w).replace(/,? ?\d+ min$/, "");
+
 export function todayReply(today: string, todays: Workout[], upcoming: Workout | null, dayWord = "today"): Reply {
   const live = todays.filter((w) => w.status !== "skipped");
   const nextUp = upcoming
@@ -175,7 +178,7 @@ export function todayReply(today: string, todays: Workout[], upcoming: Workout |
   const allDone = live.every((w) => w.status === "completed");
   const lines = live.flatMap((w) => [
     `${w.title}${min(w) ? `, ${min(w)} min` : ""} (${w.status === "completed" ? "done" : w.status === "in_progress" ? "in progress" : "planned"})`,
-    ...(sessionDetail(w) && w.status !== "completed" && sessionDetail(w) !== `${min(w)} min` ? [`   ${sessionDetail(w)}`] : []),
+    ...(detailLine(w) && w.status !== "completed" ? [`   ${detailLine(w)}`] : []),
   ]);
   return {
     text: live.length === 1 ? `You have one session ${dayWord}:` : `You have ${live.length} sessions ${dayWord}:`,

@@ -137,7 +137,10 @@ export function CoachChat({
   proactive,
   persona = { name: DEFAULT_COACH_NAME, avatar: DEFAULT_COACH_AVATAR },
   firstName = null,
+  compact = false,
 }: {
+  /** Fits a fixed-height panel: the conversation scrolls and the input stays pinned at the bottom. */
+  compact?: boolean;
   initialQuestion?: string;
   workoutId?: string;
   proactive?: Reply | null;
@@ -197,7 +200,8 @@ export function CoachChat({
   }, [msgs]);
 
   return (
-    <div className="mt-4">
+    <div className={compact ? "flex h-full min-h-0 flex-col" : "mt-4"}>
+      <div className={compact ? "min-h-0 flex-1 overflow-y-auto pr-1" : ""} data-testid="chat-scroll">
       {proactive && <ProactiveNote reply={proactive} persona={persona} />}
       <ul className="space-y-3" aria-live="polite">
         {msgs.length === 0 && (
@@ -262,13 +266,14 @@ export function CoachChat({
           ))}
         </p>
       )}
+      </div>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void send(text);
         }}
-        className="mt-4 flex gap-2"
+        className={`${compact ? "mt-2 shrink-0" : "mt-4"} flex gap-2`}
       >
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Ask ${persona.name}`} aria-label={`Ask ${persona.name}`} maxLength={300} className={`${field} flex-1`} />
         <button type="submit" disabled={busy || !text.trim()} className={`${btnPrimary} px-5 disabled:opacity-50`}>
