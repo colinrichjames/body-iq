@@ -1,5 +1,4 @@
 import { ChevronRight } from "lucide-react";
-import { betaCoachOn } from "@/lib/beta";
 import { newestScanFirst } from "@/lib/scan-order";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -12,7 +11,6 @@ import { GoalCard } from "@/components/goal-card";
 import { loadCoach } from "@/lib/coach-data";
 import { getTimeZone, getToday } from "@/lib/today";
 import { addDays, diffDays } from "@/lib/dates";
-import { BetaFeatures } from "@/components/beta-features";
 import { CoachCard } from "@/components/coach-card";
 import { ExportLinks, NextRaceCard, ReadinessCard, ScoreCard } from "@/components/profile-insights";
 import { scanReminder } from "@/lib/reminders";
@@ -38,7 +36,6 @@ function Row({ href, title, detail }: { href: string; title: string; detail?: st
 
 export default async function ProfilePage() {
   const { supabase, userId, email, isGuest } = await requireUser();
-  const betaCoach = await betaCoachOn(supabase, userId);
   const [profileRes, scanRes, raceCount, workoutCount, scanCount, foodCount, garminConn] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle<Profile>(),
     newestScanFirst(supabase.from("body_scans").select("*")).limit(2).returns<BodyScan[]>(),
@@ -133,7 +130,6 @@ export default async function ProfilePage() {
       <NextRaceCard race={next} today={today} phase={phase} weightKg={weightKg} />
       <ScoreCard insights={insights} garmin={garmin} tz={tz} />
       <ExportLinks />
-      <BetaFeatures coachOn={betaCoach} />
 
       <form action={signOut} className="mt-6">
         {isGuest ? (
