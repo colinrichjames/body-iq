@@ -104,6 +104,12 @@ export type Workout = {
   rpe: number | null;
   /** How the session felt, 1 (awful) to 5 (great). */
   feel: number | null;
+  /** One-tap rating after a session: too easy, about right, too hard. */
+  effort: "easy" | "right" | "hard" | null;
+  /** Half of the day when the athlete uses a weekly template. */
+  slot: "am" | "pm" | null;
+  /** One line on why the generator put this session here. */
+  purpose: string | null;
   notes: string | null;
   fuel_carbs_g: number | null;
   fluid_ml: number | null;

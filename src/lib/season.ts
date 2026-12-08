@@ -1,6 +1,10 @@
 import { addDays, diffDays, startOfWeek, weekdayIndex } from "./dates";
 import { familyOf, PEAKS, raceDay, sessionsFor, shakeout, strength, type Draft, type Phase, type PlannedWorkout } from "./plan";
 import type { RaceType } from "./types";
+import { sanitizeTemplate, type WeekTemplate } from "./week-template";
+import { fillTemplateWeek, newFillState, PIN_DISCIPLINES, type FillNote, type Pins, type PinnedPlan } from "./template-fill";
+import type { Effort, LibCtx } from "./session-library";
+import type { HistSession } from "./progression";
 
 /**
  * The Season Plan: one schedule from today to the furthest race. Races are anchors inside it, not owners of plans.
@@ -43,6 +47,19 @@ export type SeasonPrefs = {
    * plan's own strength sessions, whatever the strength-to-endurance slider says. Null lets the plan decide.
    */
   split: { push: number; pull: number; legs: number } | null;
+  /**
+   * The weekly template: which session sits in each AM and PM slot, plus work blackouts. When set it is the shape of
+   * every week and replaces training days, sessions per week, pool days, the split and the emphasis slider.
+   */
+  template: WeekTemplate | null;
+  /** The athlete's own plan for a discipline, followed in place of generated sessions. */
+  pins: Pins;
+  /** The athlete's own exercises per movement, first choice first. */
+  library: Record<string, string[]>;
+  /** Exercises the athlete swapped, remembered for future weeks: original name to replacement. */
+  subs: Record<string, string>;
+  /** Where the athlete trains, for weather checks. Not part of the plan itself. */
+  weather: { lat: number; lon: number; label: string } | null;
 };
 
 export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
@@ -59,6 +76,11 @@ export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
   missed: "drop",
   rebuild: "ask",
   split: null,
+  template: null,
+  pins: {},
+  library: {},
+  subs: {},
+  weather: null,
 };
 
 const dayList = (v: unknown, fallback: number[]): number[] => {
@@ -92,6 +114,49 @@ const splitOf = (v: unknown): SeasonPrefs["split"] => {
   return ok && new Set([push, pull, legs]).size === 3 ? { push, pull, legs } : null;
 };
 
+const short = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+
+function pinsOf(v: unknown): Pins {
+  const out: Pins = {};
+  if (!v || typeof v !== "object") return out;
+  for (const d of PIN_DISCIPLINES) {
+    const raw = (v as Record<string, unknown>)[d] as { name?: unknown; sessions?: unknown } | undefined;
+    if (!raw || !Array.isArray(raw.sessions)) continue;
+    const sessions = raw.sessions
+      .slice(0, 12)
+      .map((x: Record<string, unknown>) => {
+        const title = short(x?.title, 80);
+        if (!title) return null;
+        const minutes = Number(x.minutes);
+        const exercises = Array.isArray(x.exercises)
+          ? x.exercises.slice(0, 14).map((e: Record<string, unknown>) => ({ name: short(e?.name, 60), sets: Number.isFinite(Number(e?.sets)) ? Math.min(12, Math.max(1, Math.round(Number(e.sets)))) : undefined, reps: Number.isFinite(Number(e?.reps)) ? Math.min(100, Math.max(1, Math.round(Number(e.reps)))) : undefined, weight_lb: Number(e?.weight_lb) > 0 ? Math.min(2000, Number(e.weight_lb)) : undefined })).filter((e) => e.name)
+          : undefined;
+        return { title, ...(minutes > 0 ? { minutes: Math.min(600, Math.round(minutes)) } : {}), ...(exercises?.length ? { exercises } : {}), ...(short(x.detail, 300) ? { detail: short(x.detail, 300) } : {}) };
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x);
+    if (sessions.length) out[d] = { name: short(raw.name, 40) || `My ${d} plan`, sessions } as PinnedPlan;
+  }
+  return out;
+}
+
+const mapOf = (v: unknown, valueOf: (x: unknown) => string[] | string | null, max = 40): Record<string, never> => {
+  const out: Record<string, unknown> = {};
+  if (!v || typeof v !== "object") return out as Record<string, never>;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, max)) {
+    const val = valueOf(x);
+    if (val && k.length <= 60 && (typeof val === "string" || val.length)) out[k] = val;
+  }
+  return out as Record<string, never>;
+};
+
+function weatherOf(v: unknown): SeasonPrefs["weather"] {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const lat = Number(o.lat);
+  const lon = Number(o.lon);
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, label: short(o.label, 60) || "Your location" } : null;
+}
+
 /** Fills gaps and clamps anything stored or submitted. Always returns a usable set of preferences. */
 export function sanitizeSeasonPrefs(input: unknown, legacy?: { days?: number[]; longDay?: number } | null): SeasonPrefs {
   const o = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
@@ -116,6 +181,11 @@ export function sanitizeSeasonPrefs(input: unknown, legacy?: { days?: number[]; 
     missed: o.missed === "shift" || o.missed === "gap" ? o.missed : "drop",
     rebuild: o.rebuild === "auto" ? "auto" : "ask",
     split: splitOf(o.split),
+    template: sanitizeTemplate(o.template),
+    pins: pinsOf(o.pins),
+    library: mapOf(o.library, (x) => (Array.isArray(x) ? x.map((y) => short(y, 60)).filter(Boolean).slice(0, 8) : null)),
+    subs: mapOf(o.subs, (x) => short(x, 60) || null),
+    weather: weatherOf(o.weather),
   };
 }
 
@@ -147,7 +217,10 @@ export type SeasonPlan = {
   roles: Record<string, RaceRole>;
   /** True when no race is ahead: the plan is an off-season placeholder with no sessions. */
   offSeason: boolean;
+  /** What the weekly template couldn't hold, what was scaled for deloads and tapers, and what a blackout left unplaced. */
+  notes: PlanNote[];
 };
+export type PlanNote = { weekStart: string; phase: SeasonPhase; note: FillNote };
 
 const RANK: Record<Priority, number> = { A: 0, B: 1, C: 2 };
 
@@ -321,7 +394,7 @@ function classify(drafts: Draft[], idx: number): Kind {
   return "easy";
 }
 
-const PHASE_FOR_TEMPLATE: Record<SeasonPhase, Phase> = { base: "base", build: "build", peak: "peak", taper: "taper", race: "taper", recovery: "base", maintain: "build" };
+export const PHASE_FOR_TEMPLATE: Record<SeasonPhase, Phase> = { base: "base", build: "build", peak: "peak", taper: "taper", race: "taper", recovery: "base", maintain: "build" };
 
 export const isHard = (d: Draft[]) => d.some((x) => HARD.test(x.title) && x.sport !== "strength");
 
@@ -452,18 +525,23 @@ export function generateSeason(opts: {
   lockedDates?: Record<string, number>;
   /** Planned sessions from earlier this week that were not done. Only used when prefs.missed is "shift". */
   missed?: MissedSession[];
+  /** Logged sets per exercise (newest first) and how finished sessions were rated, for loads in template weeks. */
+  history?: Record<string, HistSession[]>;
+  efforts?: Record<string, Effort>;
 }): SeasonPlan {
   const { races, today, prefs } = opts;
   const locked = opts.lockedDates ?? {};
   const roles: Record<string, RaceRole> = {};
   for (const r of races) roles[r.id] = raceRole(r);
   const future = races.filter((r) => r.date >= today);
-  if (!future.length) return { start: today, end: null, weeks: [], sessions: [], roles, offSeason: true };
+  if (!future.length) return { start: today, end: null, weeks: [], sessions: [], roles, offSeason: true, notes: [] };
 
   const end = future.reduce((m, r) => (r.date > m ? r.date : m), today);
   const weeks = seasonWeeks(races, today, prefs);
   const byId = new Map(races.map((r) => [r.id, r]));
   const sessions: SeasonSession[] = [];
+  const notes: PlanNote[] = [];
+  const fillState = newFillState();
 
   // One race session per date: the highest priority race on that date.
   const raceOnDate = new Map<string, SeasonRace>();
@@ -489,7 +567,27 @@ export function generateSeason(opts: {
     const budget = prefs.maxHours * 60 - lockedMinutes(w);
     let f = w.factor;
     let laid: Draft[][] = [];
-    for (let tries = 0; tries < 14; tries++) {
+    if (prefs.template) {
+      const deload = w.note === "Deload week";
+      const lib: LibCtx = {
+        phase: w.phase,
+        libPhase: PHASE_FOR_TEMPLATE[w.phase],
+        deload,
+        factor: w.factor,
+        target: { type: target.type, name: target.name, family },
+        weeksToTarget: weeksBetween(w.weekStart, startOfWeek(target.date)),
+        library: prefs.library,
+        subs: prefs.subs,
+        // Loads come from logged history, which only means something for the next couple of weeks.
+        history: w.weekStart <= addDays(today, 14) ? (opts.history ?? {}) : {},
+        efforts: w.weekStart <= addDays(today, 14) ? (opts.efforts ?? {}) : {},
+      };
+      const pinScale = deload ? { scale: 0.65, reason: "deload week" } : w.phase === "taper" || w.phase === "race" ? { scale: Math.min(1, w.factor), reason: `${SEASON_PHASE_LABEL[w.phase].toLowerCase()} week` } : w.phase === "recovery" ? { scale: Math.min(1, w.factor), reason: "recovery week" } : w.note?.startsWith("Race this week") ? { scale: Math.min(1, w.factor), reason: "race week" } : undefined;
+      const fill = fillTemplateWeek({ template: prefs.template, c: lib, blocked: [...new Set([...blocked, ...prefs.restDays])], maxHours: prefs.maxHours, lockedMinutes: lockedMinutes(w), pins: prefs.pins, state: fillState, pinScale });
+      laid = fill.days;
+      fill.notes.forEach((n) => notes.push({ weekStart: w.weekStart, phase: w.phase, note: n }));
+    }
+    for (let tries = 0; tries < 14 && !prefs.template; tries++) {
       const ctx = { phase: PHASE_FOR_TEMPLATE[w.phase], f, type: target.type, family };
       const template = Array.from({ length: 7 }, (_, dow) => sessionsFor(dow, ctx));
       const split = prefs.split ? { push: strength("push", ctx), pull: strength("pull", ctx), legs: strength("legs", ctx) } : undefined;
@@ -516,7 +614,10 @@ export function generateSeason(opts: {
       if (raceNext && raceNext.priority !== "C") drafts = [shakeout(familyOf(raceNext.type))];
       else if (raceNext && raceNext.priority === "C") drafts = isHard(drafts) ? [] : drafts;
       else if (race2?.priority === "A") drafts = [];
-      else if ((race2?.priority === "B" || race3?.priority === "B") && !race3?.priority?.startsWith("A")) drafts = drafts.filter((d) => !HARD.test(d.title) && d.sport !== "strength");
+      else if ((race2?.priority === "B" || race3?.priority === "B") && !race3?.priority?.startsWith("A")) {
+        const b = race2?.priority === "B" ? race2 : race3!;
+        drafts = drafts.filter((d) => !HARD.test(d.title) && d.sport !== "strength").map((d) => (d.purpose ? { ...d, purpose: `${d.purpose} · mini-taper before ${b.name}` } : d));
+      }
       else if (racePrev && isHard(drafts)) drafts = [];
       for (const d of drafts) sessions.push({ workout_date: date, ...d, race_id: w.targetId, phase: w.phase });
     }
@@ -537,7 +638,7 @@ export function generateSeason(opts: {
   }
 
   sessions.sort((a, b) => (a.workout_date < b.workout_date ? -1 : a.workout_date > b.workout_date ? 1 : 0));
-  return { start: today, end, weeks, sessions, roles, offSeason: false };
+  return { start: today, end, weeks, sessions, roles, offSeason: false, notes };
 }
 
 /** The season phase on a date, or null outside the plan. */

@@ -31,6 +31,10 @@ import { field } from "@/components/ui";
 import { attachActivity, deleteWorkout, duplicateWorkout, logSessionFuel, moveWorkout, setGymSwaps, setStatus } from "../actions";
 import { garminSport } from "@/lib/sport";
 import { ShareWorkout } from "@/components/share-workout";
+import { alternativesFor } from "@/lib/exercise-catalog";
+import { sanitizeSeasonPrefs } from "@/lib/season";
+import { EffortButtons } from "./effort-buttons";
+import { SwapExercise } from "./swap-exercise";
 import { workoutShareText } from "@/lib/share-workout";
 
 export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -43,6 +47,11 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   if (!w) notFound();
 
   const s = w.structure;
+  let library: Record<string, string[]> = {};
+  if (w.status === "planned" && w.sport === "strength") {
+    const { data: prof } = await supabase.from("profiles").select("plan_prefs").eq("id", userId).maybeSingle<{ plan_prefs: unknown }>();
+    library = sanitizeSeasonPrefs(prof?.plan_prefs).library;
+  }
   type Act = { id: string; sport: string | null; title: string | null; started_at: string; duration_sec: number | null; distance_m: number | null; avg_hr: number | null; training_load: number | null };
   let suggestions: Act[] = [];
   if (w.status !== "completed") {
@@ -118,6 +127,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         <StatusBadge status={w.status} overdue={w.workout_date < today} />
         {inProgress && <span className="text-sm text-amber-300">{progressLabel(units.kind, w.progress, doneSets, units.total)}</span>}
       </div>
+      {w.purpose && <p className="mt-3 text-sm text-zinc-300">{w.purpose}</p>}
       {w.description && <p className="mt-3 whitespace-pre-line text-zinc-300">{w.description}</p>}
 
       {s?.exercises && s.exercises.length > 0 && (
@@ -135,6 +145,8 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                     {e.weight_lb ? ` @ ${e.weight_lb} lb` : ""}
                   </span>
                 </div>
+                {e.note && /—/.test(e.note) && <p className="mt-0.5 text-xs text-zinc-400">{e.note}</p>}
+                {w.status === "planned" && w.sport === "strength" && <SwapExercise workoutId={w.id} name={e.name} options={alternativesFor(e.name, library)} />}
                 <ExerciseHelp name={e.name} />
                 {restSummary(exSteps, e.name) && <p className="mt-0.5 text-xs text-zinc-500">{restSummary(exSteps, e.name)}</p>}
                 {looksMerged(e.name) && (
@@ -366,6 +378,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           {w.notes && <p className="mt-2 whitespace-pre-line text-zinc-300">{w.notes}</p>}
         </section>
       )}
+      {w.status === "completed" && <EffortButtons workoutId={w.id} current={w.effort ?? null} />}
 
       {suggestions.length > 0 && (
         <section className={`${card} mt-5 text-sm`}>

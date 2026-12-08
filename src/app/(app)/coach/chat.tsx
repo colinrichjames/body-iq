@@ -25,7 +25,7 @@ function load(): Msg[] {
 const STATUS_TEXT: Record<ActionStatus, string> = { proposed: "Waiting for you", applied: "Done", dismissed: "Dismissed", undone: "Undone", failed: "Not done" };
 
 /** One proposed change. Confirm or dismiss it; once applied it can be undone. */
-function ActionCardView({ card, onChange, onFollowUp, onFocus }: { card: ActionCard; onChange: (c: ActionCard) => void; onFocus?: (workoutId: string) => void; onFollowUp?: (text: string, actions: ActionCard[]) => void }) {
+export function ActionCardView({ card, onChange, onFollowUp, onFocus }: { card: ActionCard; onChange: (c: ActionCard) => void; onFocus?: (workoutId: string) => void; onFollowUp?: (text: string, actions: ActionCard[]) => void }) {
   const [busy, setBusy] = useState(false);
   // Only what the user changed is sent with Confirm; the server validates it and applies it to the saved proposal.
   const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});

@@ -119,6 +119,20 @@ export async function apply(db: SupabaseClient, userId: string, kind: ActionKind
       must(error, "make it easier");
       return { message: `${w.title} is now easier.`, undo: { id: w.id, title: w.title, planned_duration_min: w.planned_duration_min, planned_distance_km: w.planned_distance_km, structure: w.structure ?? null } };
     }
+    case "weather_indoor": {
+      const w = await getWorkout(db, str(p.id));
+      if (w.status !== "planned") throw new Error(`${w.title} isn't a planned session any more, so I left it alone.`);
+      if (!["bike", "run"].includes(w.sport)) throw new Error("Only a ride or a run can move indoors.");
+      const trainer = w.sport === "bike";
+      const note = trainer ? "Indoor: do this on the trainer at the same effort and intervals." : "Indoor: do this on the treadmill at 1% incline, same pace and intervals.";
+      const title = `${w.title.replace(/ \(indoor\)$/, "")} (indoor)`.slice(0, 120);
+      const { error } = await db
+        .from("workouts")
+        .update({ title, description: `${w.description ? `${w.description} ` : ""}${note}`.trim(), planned_distance_km: null })
+        .eq("id", w.id);
+      must(error, "move it indoors");
+      return { message: `${w.title} is now an indoor session.`, undo: { id: w.id, title: w.title, description: w.description ?? null, planned_distance_km: w.planned_distance_km } };
+    }
     case "log_food": {
       const day = str(p.day);
       const meal = str(p.meal);
@@ -293,6 +307,11 @@ export async function revert(db: SupabaseClient, userId: string, kind: ActionKin
     case "swap_exercise":
     case "set_weight": {
       const { error } = await db.from("workouts").update({ structure: u.structure }).eq("id", str(u.id));
+      must(error, "restore the workout");
+      return "Restored.";
+    }
+    case "weather_indoor": {
+      const { error } = await db.from("workouts").update({ title: u.title, description: u.description, planned_distance_km: u.planned_distance_km }).eq("id", str(u.id));
       must(error, "restore the workout");
       return "Restored.";
     }

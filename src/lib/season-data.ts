@@ -13,6 +13,11 @@ import {
   type SeasonRace,
   type SeasonWeek,
 } from "./season";
+import { loadHistory } from "./progression-data";
+import type { Effort } from "./session-library";
+import type { HistSession } from "./progression";
+import { MOVEMENTS } from "./exercise-catalog";
+import { describeNotes } from "./plan-notes";
 import { toTrash } from "./trash";
 import type { Race } from "./types";
 
@@ -29,10 +34,22 @@ export type SeasonContext = {
   old: Row[];
   lockedDates: Record<string, number>;
   missed: Row[];
+  /** Logged lifts and session ratings, only loaded when the athlete uses a weekly template. */
+  history: Record<string, HistSession[]>;
+  efforts: Record<string, Effort>;
 };
 
-export const signature = (races: SeasonRace[], prefs: SeasonPrefs, today: string) =>
-  JSON.stringify([races.filter((r) => r.date >= today).map((r) => [r.id, r.date, r.priority, r.type]).sort(), prefs]);
+/**
+ * What the saved plan was built from. Remembered swaps and the weather location don't change the plan's shape, and
+ * unused template settings are left out so plans saved before they existed stay current.
+ */
+export const signature = (races: SeasonRace[], prefs: SeasonPrefs, today: string) => {
+  const { subs, weather, template, pins, library, ...rest } = prefs;
+  void subs;
+  void weather;
+  const shape = { ...rest, ...(template ? { template } : {}), ...(Object.keys(pins).length ? { pins } : {}), ...(Object.keys(library).length ? { library } : {}) };
+  return JSON.stringify([races.filter((r) => r.date >= today).map((r) => [r.id, r.date, r.priority, r.type]).sort(), shape]);
+};
 
 export function toSeasonRace(r: Race): SeasonRace {
   return { id: r.id, name: r.name, date: r.race_date, type: r.race_type, priority: r.priority };
@@ -56,6 +73,14 @@ export async function loadSeasonContext(supabase: SupabaseClient, userId: string
     if (w.generated && w.status === "planned") continue;
     lockedDates[w.workout_date] = (lockedDates[w.workout_date] ?? 0) + Number(w.planned_duration_min ?? 0);
   }
+  let history: Record<string, HistSession[]> = {};
+  const efforts: Record<string, Effort> = {};
+  if (prefs.template) {
+    const names = [...new Set([...MOVEMENTS.flatMap((m) => m.options.map((o) => o.name)), ...Object.values(prefs.library).flat(), ...Object.values(prefs.subs)])];
+    history = await loadHistory(supabase, today, { names, days: 120 });
+    const { data: rated } = await supabase.from("workouts").select("workout_date,effort").not("effort", "is", null).gte("workout_date", addDays(today, -120)).returns<{ workout_date: string; effort: Effort }[]>();
+    for (const r of rated ?? []) efforts[r.workout_date] = r.effort;
+  }
   const active = plan.data ? { id: plan.data.id, sig: plan.data.timeline?.sig ?? "", weeks: plan.data.timeline?.weeks ?? [], prefs: sanitizeSeasonPrefs(plan.data.prefs) } : null;
   return {
     today,
@@ -66,6 +91,8 @@ export async function loadSeasonContext(supabase: SupabaseClient, userId: string
     old,
     lockedDates,
     missed: missed.data ?? [],
+    history,
+    efforts,
   };
 }
 
@@ -83,6 +110,8 @@ export function proposeSeason(ctx: SeasonContext): SeasonPlan {
     today: ctx.today,
     prefs: ctx.prefs,
     lockedDates: ctx.lockedDates,
+    history: ctx.history,
+    efforts: ctx.efforts,
     missed: missed.map((m) => ({
       workout_date: m.workout_date,
       sport: m.sport as never,
@@ -108,6 +137,8 @@ export type SeasonDiff = {
   beforeRuns: { label: string; weeks: number }[];
   afterRuns: { label: string; weeks: number }[];
   noChange: boolean;
+  /** What the weekly template couldn't hold, blackouts that dropped a session, and pinned-plan scaling. */
+  notes: string[];
 };
 
 export function diffSeason(ctx: SeasonContext, plan: SeasonPlan): SeasonDiff {
@@ -128,6 +159,7 @@ export function diffSeason(ctx: SeasonContext, plan: SeasonPlan): SeasonDiff {
     duplicateDaysBefore: dups(ctx.old.map((o) => ({ workout_date: o.workout_date, title: o.title }))),
     duplicateDaysAfter: dups(plan.sessions),
     beforeText,
+    notes: describeNotes(plan),
     afterText: plan.offSeason ? "Off-season" : timelineText(plan.weeks),
     beforeRuns: phaseRuns(beforeWeeks).map((r) => ({ label: label(r), weeks: r.weeks })),
     afterRuns: phaseRuns(plan.weeks).map((r) => ({ label: label(r), weeks: r.weeks })),
