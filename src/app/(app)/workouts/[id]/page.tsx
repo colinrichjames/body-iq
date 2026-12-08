@@ -114,7 +114,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         Exercise guide
       </Link>
       <div className="mt-2 flex items-center gap-2">
-        <ShareWorkout {...workoutShareText(w, unit)} label="Share" className="flex h-8 items-center rounded-full bg-zinc-700 px-3 text-sm text-zinc-200 active:opacity-80" />
+        <ShareWorkout workoutId={w.id} {...workoutShareText(w, unit)} label="Share" className="flex h-8 items-center rounded-full bg-zinc-700 px-3 text-sm text-zinc-200 active:opacity-80" />
         <StatusBadge status={w.status} overdue={w.workout_date < today} />
         {inProgress && <span className="text-sm text-amber-300">{progressLabel(units.kind, w.progress, doneSets, units.total)}</span>}
       </div>

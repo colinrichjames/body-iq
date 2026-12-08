@@ -4,7 +4,7 @@ import type { Workout } from "./types";
 
 type Shareable = Pick<Workout, "title" | "sport" | "status" | "workout_date" | "planned_duration_min" | "actual_duration_min" | "planned_distance_km" | "actual_distance_km" | "structure" | "description">;
 
-const load = (e: NonNullable<NonNullable<Workout["structure"]>["exercises"]>[number]) => {
+export const exerciseLabel = (e: NonNullable<NonNullable<Workout["structure"]>["exercises"]>[number]) => {
   const amount = e.seconds ? `${e.sets ? `${e.sets} x ` : ""}${e.seconds}s` : e.reps ? `${e.sets ? `${e.sets} x ` : ""}${e.reps}${e.unit === "m" ? " m" : ""}` : e.sets ? `${e.sets} sets` : "";
   return [e.name, amount, e.weight_lb ? `@ ${Math.round(e.weight_lb * 10) / 10} lb` : ""].filter(Boolean).join(" ");
 };
@@ -21,7 +21,7 @@ export function workoutShareText(w: Shareable, unit: DistUnit, link?: string): {
   const s = w.structure;
   const lines = [`${w.title}`, `${formatDay(w.workout_date, { weekday: true })}${facts ? ` · ${facts}` : ""}${done ? " · done" : ""}`];
   if (s?.exercises?.length) {
-    lines.push("", ...(s.rounds ? [`${s.rounds} rounds${s.rest_sec ? `, rest ${s.rest_sec}s between rounds` : ""}:`] : []), ...s.exercises.map((e) => `- ${load(e)}`));
+    lines.push("", ...(s.rounds ? [`${s.rounds} rounds${s.rest_sec ? `, rest ${s.rest_sec}s between rounds` : ""}:`] : []), ...s.exercises.map((e) => `- ${exerciseLabel(e)}`));
   } else if (s?.blocks?.length) {
     lines.push("", ...s.blocks.map((b) => `- ${b.name}${b.detail ? `: ${b.detail}` : ""}${b.minutes ? ` (${b.minutes} min)` : ""}`));
   } else if (w.description) {
