@@ -73,7 +73,7 @@ export function TodaySessions({ todays }: { todays: Workout[] }) {
                 <span className="block truncate text-[17px] font-semibold">{w.title}</span>
                 <span className="block truncate text-sm text-zinc-400">{sessionSummary(w)}</span>
               </Link>
-              <ShareWorkout {...workoutShareText(w, w.distance_unit ?? "mi")} label="Share" className="-ml-2 mt-0.5 flex h-8 items-center rounded-lg px-2 text-xs text-zinc-400 active:bg-zinc-800" />
+              <ShareWorkout workoutId={w.id} {...workoutShareText(w, w.distance_unit ?? "mi")} label="Share" className="-ml-2 mt-0.5 flex h-8 items-center rounded-lg px-2 text-xs text-zinc-400 active:bg-zinc-800" />
             </div>
             {done ? (
               <span className="shrink-0 rounded-full bg-zinc-700 px-3 py-1.5 text-sm text-zinc-300">Done</span>

@@ -3,8 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareWorkout } from "./share-workout";
 
+const shareLinkFor = vi.fn();
+vi.mock("@/app/(app)/workouts/share-actions", () => ({ shareLinkFor: (id: string) => shareLinkFor(id) }));
+
 afterEach(() => {
   cleanup();
+  shareLinkFor.mockReset();
   vi.restoreAllMocks();
   Object.assign(navigator, { share: undefined, clipboard: undefined });
 });
@@ -37,5 +41,26 @@ describe("ShareWorkout", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share Long run" }));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("shares a private link that opens the workout when it has a workout id", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { share });
+    shareLinkFor.mockResolvedValue({ path: "/w/abc" });
+    render(<ShareWorkout title="Push" text="Push" workoutId="w1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share Push" }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(shareLinkFor).toHaveBeenCalledWith("w1");
+    expect(share.mock.calls[0][0].text).toContain(`View the workout: ${window.location.origin}/w/abc`);
+  });
+
+  it("falls back to the app link if the private link can't be made", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { share });
+    shareLinkFor.mockRejectedValue(new Error("offline"));
+    render(<ShareWorkout title="Push" text="Push" workoutId="w1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share Push" }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].text).toContain("Train with Swole:");
   });
 });
