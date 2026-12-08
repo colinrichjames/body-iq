@@ -45,6 +45,11 @@ export default async function PlanPreferencesPage({ searchParams }: { searchPara
       <p className="mt-1 text-zinc-400">Swole builds one season plan from these. After you save, you see exactly what would change before anything is applied.</p>
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
+      <Link href="/settings/plan/template" className="mt-5 block rounded-2xl bg-zinc-900 p-5 text-[17px] font-semibold">
+        Weekly template &rarr;
+        <span className="mt-1 block text-sm font-normal text-zinc-400">{p.template ? "On. Your own week: AM and PM slots, work blackouts, push / pull / legs." : "Set the shape of every week: sessions per AM and PM slot, and the times you can't train."}</span>
+      </Link>
+
       <form action={savePlanPreferences} className="mt-5 space-y-4">
         <section className={`${card} space-y-4`}>
           <h2 className="text-[17px] font-semibold">Your week</h2>

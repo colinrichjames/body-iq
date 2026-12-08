@@ -12,7 +12,7 @@ import type { Workout } from "./types";
  */
 
 export type ActionKind =
-  "reschedule" | "skip" | "complete" | "swap_exercise" | "set_weight" | "swap_hard" | "log_food" | "log_water" | "set_targets" | "copy_meals" | "checkin" | "log_scan" | "shift_plan" | "downgrade" | "add_workout" | "swap_sport";
+  "reschedule" | "skip" | "complete" | "swap_exercise" | "set_weight" | "swap_hard" | "log_food" | "log_water" | "set_targets" | "copy_meals" | "checkin" | "log_scan" | "shift_plan" | "downgrade" | "add_workout" | "swap_sport" | "weather_indoor";
 
 export type Proposal = {
   kind: ActionKind;

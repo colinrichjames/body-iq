@@ -56,7 +56,17 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
  * change is capped at two steps either way. With no RPE: hit the target on every set and go up a step; miss by a lot and drop.
  * Grinding (RPE 9.5+) never goes up. `sessions` is newest first.
  */
-export function suggestNext(exercise: string, sessions: HistSession[], targetReps: number, opts: { deload?: boolean } = {}): Suggestion | null {
+export function suggestNext(exercise: string, sessions: HistSession[], targetReps: number, opts: { deload?: boolean; /** How the last session of this lift felt overall. */ effort?: "easy" | "right" | "hard" } = {}): Suggestion | null {
+  const s = suggestBase(exercise, sessions, targetReps, opts);
+  if (!s || opts.deload || !opts.effort || opts.effort === "right") return s;
+  // Your own rating of the last session overrides the numbers: too easy goes up a step, too hard comes down one.
+  const step = loadStep(exercise, s.from);
+  if (opts.effort === "easy" && s.action !== "up") return { ...s, weight: s.from + step, action: "up", reason: "You rated it too easy." };
+  if (opts.effort === "hard" && s.action !== "down") return { ...s, weight: Math.max(0, toStep(s.from - step, step)), action: "down", reason: "You rated it too hard." };
+  return s;
+}
+
+function suggestBase(exercise: string, sessions: HistSession[], targetReps: number, opts: { deload?: boolean }): Suggestion | null {
   const last = sessions.find((s) => s.sets.length);
   const w = last ? working(last.sets) : null;
   if (!last || !w || !(targetReps >= 1)) return null;

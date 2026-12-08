@@ -43,7 +43,15 @@ export async function savePlanPreferences(formData: FormData) {
   const { supabase, userId } = await requireUser();
   const picked = splitFromForm(formData.get("split"), { push: num(formData.get("split_push")), pull: num(formData.get("split_pull")), legs: num(formData.get("split_legs")) });
   if ("error" in picked) redirect(`/settings/plan?error=${encodeURIComponent(picked.error)}`);
+  const { data: prof } = await supabase.from("profiles").select("plan_prefs,training_prefs").eq("id", userId).maybeSingle<{ plan_prefs: unknown; training_prefs: { days?: number[]; longDay?: number } | null }>();
+  const current = sanitizeSeasonPrefs(prof?.plan_prefs, prof?.training_prefs);
   const prefs = sanitizeSeasonPrefs({
+    // The template, pinned plans, exercise library, remembered swaps and weather location have their own screens.
+    template: current.template,
+    pins: current.pins,
+    library: current.library,
+    subs: current.subs,
+    weather: current.weather,
     days: formData.getAll("day"),
     restDays: formData.getAll("rest"),
     poolDays: formData.getAll("pool"),

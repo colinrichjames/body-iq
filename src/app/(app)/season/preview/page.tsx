@@ -60,6 +60,20 @@ export default async function SeasonPreview({ searchParams }: { searchParams: Pr
         )}
       </section>
 
+      {diff.notes.length > 0 && (
+        <section className={`${card} mt-4`} aria-label="Template notes">
+          <h2 className="text-[17px] font-semibold">About your weekly template</h2>
+          <ul className="mt-2 space-y-2 text-sm text-zinc-300">
+            {diff.notes.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <Link href="/settings/plan/template" className="mt-3 inline-block text-sm text-emerald-400">
+            Edit your template
+          </Link>
+        </section>
+      )}
+
       <section className={`${card} mt-4`} aria-label="Phase timeline">
         <h2 className="text-[17px] font-semibold">Phase timeline</h2>
         <p className="mt-2 text-xs uppercase tracking-wider text-zinc-500">Before</p>

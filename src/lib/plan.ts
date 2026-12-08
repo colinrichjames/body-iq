@@ -128,6 +128,10 @@ export type PlannedWorkout = {
   description: string;
   planned_duration_min: number | null;
   structure: WorkoutStructure | null;
+  /** Half of the day the session sits in, when the athlete uses a weekly template. */
+  slot?: "am" | "pm";
+  /** One line on why this session is here. */
+  purpose?: string;
 };
 
 export type Draft = Omit<PlannedWorkout, "workout_date">;
@@ -272,7 +276,7 @@ function longRun(ctx: Ctx): Draft {
 // ---------------------------------------------------------------------------
 const round = (n: number, step: number) => Math.max(step, Math.round(n / step) * step);
 
-function hyroxStations(ctx: Ctx): Draft {
+export function hyroxStations(ctx: Ctx): Draft {
   const s = Math.min(1, Math.max(0.4, ctx.f));
   const blocks: Block[] = [
     { name: "Warm-up", detail: "5 min row or ski easy, then dynamic mobility.", minutes: 10 },
@@ -292,7 +296,7 @@ function hyroxStations(ctx: Ctx): Draft {
   };
 }
 
-function hyroxSim(ctx: Ctx): Draft {
+export function hyroxSim(ctx: Ctx): Draft {
   const s = Math.min(1, Math.max(0.4, ctx.f));
   const stations: [string, string][] = [
     ["SkiErg", `${round(1000 * s, 50)} m`],

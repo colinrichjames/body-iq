@@ -6,6 +6,7 @@ import { isIsoDate } from "@/lib/dates";
 import { getToday } from "@/lib/today";
 import type { Workout } from "@/lib/types";
 import { SeasonSection } from "./season-card";
+import { WeatherSection } from "./weather-section";
 import { GlanceSection, LibrarySection, TodaySessions } from "./train-sections";
 
 const Skeleton = ({ h }: { h: string }) => <div className={`mt-8 animate-pulse rounded-2xl bg-zinc-900 ${h}`} aria-hidden="true" />;
@@ -42,6 +43,9 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         <StartWorkoutSheet />
       </section>
 
+      <Suspense fallback={null}>
+        <WeatherSection today={today} />
+      </Suspense>
       <Suspense fallback={<Skeleton h="h-28" />}>
         <GlanceSection today={today} />
       </Suspense>
