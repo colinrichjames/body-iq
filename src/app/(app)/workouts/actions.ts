@@ -12,7 +12,8 @@ import { classify } from "@/lib/intensity";
 import { nextEasyDay } from "@/lib/stacking";
 import { getToday } from "@/lib/today";
 import { buildStructure, exercisesFromForm } from "@/lib/structure";
-import { quickTitle } from "@/lib/quick-start";
+import { isPattern, quickTitle, splitExercises, splitTitle } from "@/lib/quick-start";
+import { sanitizeSeasonPrefs } from "@/lib/season";
 import { hasProgress } from "@/lib/progress";
 import { revertStructure, swapStructure } from "@/lib/hyrox-swaps";
 import { insightsText, sessionInsights } from "@/lib/session-insights";
@@ -601,6 +602,15 @@ export async function startQuickWorkout(formData: FormData) {
     if (!found) back("No finished lifting session to repeat yet.");
     title = found!.title;
     structure = found!.structure;
+  } else if (mode === "split") {
+    const pattern = String(formData.get("pattern") ?? "");
+    if (!isPattern(pattern)) back("Pick push, pull, legs or full body.");
+    const { data: prof } = await supabase.from("profiles").select("plan_prefs,training_prefs").eq("id", userId).maybeSingle<{ plan_prefs: unknown; training_prefs: { days?: number[]; longDay?: number } | null }>();
+    const prefs = sanitizeSeasonPrefs(prof?.plan_prefs, prof?.training_prefs);
+    if (isPattern(pattern)) {
+      title = splitTitle(pattern);
+      structure = buildStructure(null, splitExercises(pattern, prefs.library, prefs.subs), null, null);
+    }
   } else if (mode === "pick") {
     const exercises = exercisesFromForm(formData);
     if (!exercises.length) back("Pick at least one exercise, or start an empty workout.");

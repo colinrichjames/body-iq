@@ -1,3 +1,4 @@
+import { SESSION_MOVES, chooseExercise, movementById, type PatternKey } from "./exercise-catalog";
 import type { Exercise } from "./types";
 
 export const STAPLES = [
@@ -46,3 +47,22 @@ export function pickedToExercises(picked: { name: string; sets?: number; reps?: 
   }
   return out;
 }
+
+export const SPLIT_PICKS: { key: PatternKey; label: string }[] = [
+  { key: "push", label: "Push" },
+  { key: "pull", label: "Pull" },
+  { key: "legs", label: "Legs" },
+  { key: "full", label: "Full body" },
+];
+
+export const isPattern = (v: string): v is PatternKey => SPLIT_PICKS.some((p) => p.key === v);
+
+/** A push/pull/legs/full session from the movement catalog: the user's own exercises first, then remembered swaps. Compounds 4x8, accessories 3x12. */
+export function splitExercises(pattern: PatternKey, library: Record<string, string[]> = {}, subs: Record<string, string> = {}): Exercise[] {
+  return SESSION_MOVES[pattern].map((id) => {
+    const compound = movementById(id)?.compound ?? false;
+    return { name: chooseExercise(id, library, subs), sets: compound ? 4 : 3, reps: compound ? 8 : 12 };
+  });
+}
+
+export const splitTitle = (pattern: PatternKey) => `Strength: ${SPLIT_PICKS.find((p) => p.key === pattern)!.label}`;
