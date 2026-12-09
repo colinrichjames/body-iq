@@ -13,6 +13,9 @@ import { DraftForm } from "@/components/draft-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/field";
 import { FuelToday, type DiaryItem } from "@/components/fuel-today";
+import { FuelCheckInCard } from "./fuel-checkin";
+import { fuelTargets, goalLbOn, sanitizeFuel, weeklyCheckIn } from "@/lib/fuel-plan";
+import { blockPhaseOn, sanitizeSeasonPrefs } from "@/lib/season";
 import { loggingStreak } from "@/lib/food-stats";
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -56,6 +59,16 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     const vals = week.map((d) => pick(targetsFor(d.day, workouts, profile ?? null))).filter((v): v is number => v !== null);
     return avg(vals);
   };
+  const fuelSetup = sanitizeFuel((profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
+  let fuelToday: ReturnType<typeof fuelTargets> | null = null;
+  let fuelCheck = weeklyCheckIn({ s: fuelSetup ?? ({ goalposts: [] } as never), today, phase: "base", weights: [], flags: [] });
+  if (fuelSetup) {
+    const prefs = sanitizeSeasonPrefs(profile?.plan_prefs);
+    const { data: weighRows } = await supabase.from("weigh_ins").select("day,weight_lb").gte("day", addDays(today, -7)).returns<{ day: string; weight_lb: number }[]>();
+    const hard = workouts.filter((x) => x.workout_date > addDays(today, -7) && x.effort === "hard").length;
+    fuelToday = fuelTargets(fuelSetup, day, (dayWorkouts ?? []).filter((x) => x.status !== "skipped"));
+    fuelCheck = weeklyCheckIn({ s: fuelSetup, today, phase: blockPhaseOn(prefs.blocks, today) ?? "base", weights: (weighRows ?? []).map((r) => ({ day: r.day, weight_lb: Number(r.weight_lb) })), flags: hard >= 2 ? [`${hard} sessions rated too hard this week`] : [] });
+  }
   const stats = [
     { label: "Calories", unit: "", value: avg(week.map((d) => d.calories ?? 0)), target: avgTarget((t) => t.calories) },
     { label: "Protein", unit: " g", value: avg(week.map((d) => d.protein_g ?? 0)), target: avgTarget((t) => t.protein) },
@@ -75,6 +88,9 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         meals={meals}
         yesterday={yesterday}
       />
+      {fuelSetup && fuelToday && (
+        <FuelCheckInCard setup={fuelSetup} today={fuelToday} targets={{ goal: goalLbOn(fuelSetup, today) }} check={fuelCheck} />
+      )}
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
       {betaCoach && (

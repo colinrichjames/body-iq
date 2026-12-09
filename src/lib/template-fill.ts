@@ -22,9 +22,30 @@ export const newFillState = (): FillState => ({ longBike: null, longRun: null, p
 
 export type FillNote =
   | { kind: "capacity"; wantMin: number; holdMin: number }
-  | { kind: "unplaced"; slot: string; dow: number }
+  | { kind: "unplaced"; slot: string; dow: number; why?: string }
   | { kind: "scaled"; discipline: Discipline; name: string; scale: number; reason: string }
   | { kind: "limit"; maxHours: number };
+
+/** Rules from the athlete's season setup that sit on top of the template. */
+export type FillRules = { noCardio: number[]; swimDays: number[] | null; afterWork: boolean };
+
+const ENDURANCE_KINDS = ["bike", "run", "swim", "brick", "hyrox"];
+
+/** Shortens a strength session to fit a time: accessory sets down to two, then the last accessory goes, until it fits. */
+export function trimStrength(d: Draft, maxMin: number): Draft {
+  const ex = d.structure?.exercises;
+  if (!ex?.length) return d;
+  const est = (list: Exercise[]) => Math.max(25, r5(8 + list.reduce((n, e) => n + (e.sets ?? 0), 0) * 2.5));
+  let list = ex.map((e) => ({ ...e }));
+  const limit = Math.max(25, maxMin);
+  for (const e of list.slice().reverse()) {
+    if (est(list) <= limit) break;
+    if ((e.sets ?? 0) > 2) e.sets = 2;
+  }
+  while (est(list) > limit && list.length > 2) list = list.slice(0, -1);
+  if (est(list) > limit) list = list.map((e) => ({ ...e, sets: Math.max(2, (e.sets ?? 3) - 1) }));
+  return { ...d, structure: { ...d.structure, exercises: list }, planned_duration_min: est(list) };
+}
 
 export type FillResult = { days: Draft[][]; notes: FillNote[]; wantMin: number; holdMin: number };
 
@@ -60,6 +81,7 @@ export function fillTemplateWeek(opts: {
   state: FillState;
   /** The plan's own deload or taper scaling for pinned plans, with the reason shown in the preview. */
   pinScale?: { scale: number; reason: string };
+  rules?: FillRules;
 }): FillResult {
   const { template, c, state } = opts;
   const pins = opts.pins ?? {};
@@ -73,6 +95,15 @@ export function fillTemplateWeek(opts: {
     for (const half of ["am", "pm"] as Half[]) {
       const slot = template.days[dow][half];
       if (!slot) continue;
+      const rules = opts.rules;
+      if (rules && ENDURANCE_KINDS.includes(slot.kind) && rules.noCardio.includes(dow)) {
+        notes.push({ kind: "unplaced", slot: `${half.toUpperCase()} ${slot.label || SLOT_LABEL[slot.kind]}`, dow, why: "no cardio on a recovery day" });
+        continue;
+      }
+      if (rules?.swimDays && slot.kind === "swim" && !rules.swimDays.includes(dow)) {
+        notes.push({ kind: "unplaced", slot: `${half.toUpperCase()} ${slot.label || SLOT_LABEL[slot.kind]}`, dow, why: "not a pool day" });
+        continue;
+      }
       const use = usableHalf(template, dow, half);
       if (!use) {
         notes.push({ kind: "unplaced", slot: `${half.toUpperCase()} ${slot.label || SLOT_LABEL[slot.kind]}`, dow });
@@ -83,7 +114,8 @@ export function fillTemplateWeek(opts: {
   }
   placed.sort((a, b) => a.dow - b.dow || (a.half < b.half ? -1 : 1));
   // Legs sit out the taper and race week.
-  const live = placed.filter((p) => !(p.slot.kind === "legs" && (c.phase === "taper" || c.phase === "race")));
+  // Legs sit out the taper and race week; with a season setup, so does all strength in race week.
+  const live = placed.filter((p) => !(p.slot.kind === "legs" && (c.phase === "taper" || c.phase === "race")) && !(opts.rules && c.phase === "race" && (strengthKinds as readonly string[]).includes(p.slot.kind)));
 
   const fixed: { placed: Placed; draft: Draft }[] = [];
   const others: Other[] = [];
@@ -114,8 +146,8 @@ export function fillTemplateWeek(opts: {
   };
 
   // Roles for the week's cardio slots: a flagged long session, then one quality session, the rest easy.
-  const bikes = live.filter((p) => p.slot.kind === "bike" && !p.slot.long);
-  const runs = live.filter((p) => p.slot.kind === "run" && !p.slot.long);
+  const bikes = live.filter((p) => p.slot.kind === "bike" && !p.slot.long && !p.slot.easy);
+  const runs = live.filter((p) => p.slot.kind === "run" && !p.slot.long && !p.slot.easy);
   const swims = live.filter((p) => p.slot.kind === "swim");
   const quality = (list: Placed[], p: Placed) => list[0] === p;
   const owsSlot = c.target.family === "tri" && c.weeksToTarget <= 6 ? swims[swims.length - 1] : undefined;
@@ -133,7 +165,13 @@ export function fillTemplateWeek(opts: {
       continue;
     }
     if ((strengthKinds as readonly string[]).includes(kind)) {
-      fixed.push({ placed: p, draft: strengthSession(kind as "push" | "pull" | "legs" | "full", c) });
+      let g = strengthSession(kind as "push" | "pull" | "legs" | "full", c);
+      if (opts.rules) {
+        // Build and Peak are maintenance loads in 30-40 minutes, nothing to failure; the taper is lighter still.
+        if (c.phase === "build" || c.phase === "peak" || c.phase === "recovery") g = { ...trimStrength(g, 40), description: `${g.description} Stop one or two reps short of failure.` };
+        else if (c.phase === "taper") g = { ...trimStrength(g, 30), description: `${g.description} Light: stop well short of failure.` };
+      }
+      fixed.push({ placed: p, draft: g });
     } else if (kind === "bike" && p.slot.long) {
       const l = longMinutes("bike", { phase: c.phase, deload: c.deload, factor: f, prev: nextLongBike, peak: peak.longBike, maxHours: opts.maxHours });
       nextLongBike = l.next;
@@ -151,11 +189,11 @@ export function fillTemplateWeek(opts: {
       fixed.push({ placed: p, draft: build && peak.brickRun > 0 ? { ...bike, title: "Bike: Easy Zone 2", description: `${bike.description} Go straight into the brick run.`, purpose: bike.purpose?.replace("Easy ride", "Brick ride") } : bike });
       if (build && peak.brickRun > 0) wantsBrick = true;
     } else if (kind === "bike") {
-      const role: Role = quality(bikes, p) && c.phase !== "recovery" ? "quality" : "z2";
+      const role: Role = quality(bikes, p) && !p.slot.easy && c.phase !== "recovery" ? "quality" : "z2";
       const base = role === "quality" ? m(Math.max(60, peak.longBike * 0.5)) : m(60);
       others.push({ placed: p, draft: bikeSession(role, base, c), base, min: 30, cap: role === "quality" ? 90 : 120 });
     } else if (kind === "run") {
-      const role: Role = quality(runs, p) && c.phase !== "recovery" ? "quality" : "z2";
+      const role: Role = quality(runs, p) && !p.slot.easy && c.phase !== "recovery" ? "quality" : "z2";
       const base = role === "quality" ? m(50) : m(40);
       others.push({ placed: p, draft: runSession(role, base, c), base, min: 20, cap: 75 });
     } else if (kind === "swim") {
@@ -178,7 +216,11 @@ export function fillTemplateWeek(opts: {
   const budget = opts.maxHours * 60 - (opts.lockedMinutes ?? 0);
   const wantMin = Math.min(rawWant, budget);
   const baseSum = others.reduce((n, o) => n + o.base, 0);
-  const room = Math.max(0, wantMin - fixedMin);
+  // The plan's weekly want includes one default strength session. A template with more gym days than that must not squeeze
+  // the endurance sessions down to their minimums, so endurance gets its own share of the want, and only the weekly cap limits the total.
+  const enduranceWant = Math.max(0, rawWant - 45);
+  const fixedStrength = fixed.filter((x) => x.draft.sport === "strength").reduce((n, x) => n + (x.draft.planned_duration_min ?? 0), 0);
+  const room = Math.max(0, opts.rules ? Math.min(budget - fixedMin, Math.max(wantMin - fixedMin, enduranceWant - (fixedMin - fixedStrength))) : wantMin - fixedMin);
   const s = baseSum > 0 ? room / baseSum : 1;
   for (const o of others) {
     const minutes = Math.max(o.min, Math.min(o.cap, r5(o.base * s)));
@@ -193,6 +235,25 @@ export function fillTemplateWeek(opts: {
     if (brickDraft && x === bikeFix) days[x.placed.dow].push({ ...brickDraft, slot: x.placed.half });
   }
   for (const d of days) d.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === "am" ? -1 : 1));
+  if (opts.rules?.afterWork) {
+    // Weekday stacks are all after work. The pool slot is the evening (swim ends 20:00), so no gym session is ever placed after a
+    // swim: on a swim day the gym goes first, in the after-work slot before it, at full length.
+    for (let dow = 0; dow < 5; dow++) {
+      const d = days[dow];
+      if (d.length < 2) {
+        if (d[0]?.sport === "swim") d[0] = { ...d[0], description: `${d[0].description} Evans Pool lap swim 6:30-8:00 PM (Ballard is the backup).`.trim() };
+        continue;
+      }
+      d.sort((a, b) => Number(a.sport === "swim") - Number(b.sport === "swim"));
+      const last = d.length - 1;
+      if (d[last].sport === "swim") {
+        d[last] = { ...d[last], description: `${d[last].description} Evans Pool lap swim 6:30-8:00 PM (Ballard is the backup).`.trim() };
+        for (let i = 0; i < last; i++) if (d[i].sport === "strength") d[i] = { ...d[i], purpose: `${d[i].purpose} · before the swim` };
+      }
+      d.forEach((x, i) => (d[i] = { ...x, slot: i === 0 ? "am" : "pm" }));
+    }
+    for (const dow of [5, 6]) for (let i = 0; i < days[dow].length; i++) if (days[dow][i].sport === "swim") days[dow][i] = { ...days[dow][i], description: `${days[dow][i].description} Evans Pool, weekend long-swim slot${dow === 6 ? ", before the long run" : ""}.`.trim() };
+  }
 
   state.longBike = nextLongBike;
   state.longRun = nextLongRun;

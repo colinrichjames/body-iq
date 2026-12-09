@@ -162,6 +162,22 @@ function cardio(sport: Discipline, title: string, minutes: number, mainName: str
 const isAlcatraz = (c: LibCtx) => /alcatraz/i.test(c.target.name);
 
 export function bikeSession(role: Role, minutes: number, c: LibCtx): Draft {
+  if (role === "long" && (c.phase === "build" || c.phase === "peak") && minutes >= 100) {
+    // Build and Peak: the week's quality bike work lives inside the long ride, as race-effort blocks between Zone 2.
+    const blocksN = minutes >= 270 ? 3 : 2;
+    const work = blocksN * 20 + (blocksN - 1) * 10;
+    const rest = minutes - work;
+    const first = Math.round(rest * 0.4 / 5) * 5;
+    const detail = `Zone 2 to start, then ${blocksN} x 20 min at race effort (sweet spot to Ironman pace) with 10 min easy between, then Zone 2 home. Practice race nutrition every 20-30 min.`;
+    return {
+      sport: "bike",
+      title: "Bike: Long",
+      description: detail,
+      planned_duration_min: minutes,
+      structure: { blocks: [block("Zone 2", "Steady Zone 2, settle in and start fuelling.", first), block("Race-effort blocks", `${blocksN} x 20 min at race effort, 10 min easy between.`, work), block("Zone 2", "Steady Zone 2 to the finish.", rest - first)] },
+      purpose: why("Long ride", "Z2 with race-effort blocks, the week's quality bike work", c),
+    };
+  }
   if (role === "long") return cardio("bike", "Bike: Long", minutes, "Long ride", "Steady Zone 2. Practice race nutrition every 20-30 min.", why("Long ride", "Z2", c), false);
   if (role === "z2") return cardio("bike", "Bike: Easy Zone 2", minutes, "Zone 2 spin", "Steady cadence 85-95 rpm, nose-breathing effort.", why("Easy ride", "Z2 aerobic", c));
   if (isAlcatraz(c) && (c.phase === "build" || c.phase === "peak")) return cardio("bike", "Bike: Hill intervals", minutes, "Hill repeats", "5-6 x 4 min seated climbs at threshold, spin down for 3 min.", why("Hill intervals", "climbing strength for San Francisco's hills", c));

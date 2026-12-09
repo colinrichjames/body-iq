@@ -1,5 +1,6 @@
 import { diffDays } from "./dates";
 import { classify } from "./intensity";
+import { bikeKitText, RUN_KIT_TEXT } from "./fuel-plan";
 import type { Workout } from "./types";
 
 export type FuelDay = {
@@ -60,16 +61,16 @@ export function fuelForDay(day: string, workouts: Workout[], weightKg: number | 
 export type SessionFuel = { carbsPerHour: [number, number]; fluidMlPerHour: [number, number]; sodiumMgPerHour: [number, number]; text: string } | null;
 
 /** In-session fuelling for sessions of 75 minutes or more. */
-export function sessionFuel(w: Pick<Workout, "sport" | "title" | "planned_duration_min">): SessionFuel {
+export function sessionFuel(w: Pick<Workout, "sport" | "title" | "planned_duration_min">, carbsPerHour?: number): SessionFuel {
   const minutes = w.planned_duration_min ?? 0;
   if (minutes < 75) return null;
   const bike = w.sport === "bike";
-  const carbs: [number, number] = bike ? [60, 90] : [45, 75];
+  const carbs: [number, number] = carbsPerHour ? [carbsPerHour, carbsPerHour] : bike ? [60, 90] : [45, 75];
   return {
     carbsPerHour: carbs,
     fluidMlPerHour: [400, 800],
     sodiumMgPerHour: [300, 600],
-    text: `${carbs[0]}-${carbs[1]} g carbs per hour, 400-800 ml fluid and 300-600 mg sodium per hour (scale with sweat and heat). Rehearse your race products in sessions like this.`,
+    text: `${carbsPerHour ? `${carbsPerHour} g` : `${carbs[0]}-${carbs[1]} g`} carbs per hour${carbsPerHour ? " (your target for this point in the season)" : ""}, 400-800 ml fluid and 300-600 mg sodium per hour (scale with sweat and heat). Rehearse your race products in sessions like this.${carbsPerHour ? ` ${bike ? bikeKitText(carbsPerHour) : RUN_KIT_TEXT}` : ""}`,
   };
 }
 
@@ -84,10 +85,10 @@ export type FuelRow = { label: string; unit: string; actual: number | null; perH
 export type FuelCheck = { hours: number; rows: FuelRow[]; summary: string };
 
 /** Total in-session targets for the planned length, e.g. a 2 hour run: 90-150 g carbs. */
-export function sessionTotals(minutes: number, sport: string): { carbs: [number, number]; fluid: [number, number]; sodium: [number, number] } | null {
+export function sessionTotals(minutes: number, sport: string, carbsPerHour?: number): { carbs: [number, number]; fluid: [number, number]; sodium: [number, number] } | null {
   if (minutes < FUEL_FROM_MIN) return null;
   const h = minutes / 60;
-  const per = sport === "bike" ? [60, 90] : [45, 75];
+  const per = carbsPerHour ? [carbsPerHour, carbsPerHour] : sport === "bike" ? [60, 90] : [45, 75];
   const r = (n: number, step: number) => Math.round(n / step) * step;
   return {
     carbs: [r(per[0] * h, 5), r(per[1] * h, 5)],

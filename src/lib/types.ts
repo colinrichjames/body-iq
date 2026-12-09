@@ -166,6 +166,7 @@ export type Profile = {
   goal_type: "lose_weight" | "lose_fat" | "build_muscle" | "maintain" | "performance" | "gain_weight" | null;
   goal_rate_lb_week: number | null;
   coach_checked_at: string | null;
+  plan_prefs?: unknown;
 };
 
 export type HyroxBenchmark = {

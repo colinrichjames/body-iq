@@ -10,6 +10,7 @@ import { addDays, formatDay } from "@/lib/dates";
 import type { Workout } from "@/lib/types";
 import { btnGhost, btnPrimary, card } from "@/components/ui";
 import { fuelCheck, sessionFuel, sessionTotals } from "@/lib/fuel";
+import { bikeCarbsPerHour, runCarbsPerHour, sanitizeFuel } from "@/lib/fuel-plan";
 import { looksMerged } from "@/lib/structure";
 import { REST_BETWEEN_SETS, sessionUnits } from "@/lib/steps";
 import { progressLabel } from "@/lib/progress";
@@ -68,8 +69,12 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   }
   const unit = w.distance_unit ?? "mi";
   const pace = paceLabel(w.sport, w.actual_duration_min, w.actual_distance_km, unit, w.title);
-  const fuel = sessionFuel(w);
-  const totals = sessionTotals(w.actual_duration_min ?? w.planned_duration_min ?? 0, w.sport);
+  // With a fuel setup, on-bike (and run) carbs follow the season's progression instead of the fixed range.
+  const { data: fuelProf } = await supabase.from("profiles").select("plan_prefs").eq("id", userId).maybeSingle<{ plan_prefs: unknown }>();
+  const fuelSetup = sanitizeFuel((fuelProf?.plan_prefs as { fuel?: unknown } | null)?.fuel);
+  const gph = fuelSetup && (w.sport === "bike" || w.sport === "run") ? (w.sport === "bike" ? bikeCarbsPerHour(fuelSetup, w.workout_date) : runCarbsPerHour(fuelSetup, w.workout_date)) : undefined;
+  const fuel = sessionFuel(w, gph);
+  const totals = sessionTotals(w.actual_duration_min ?? w.planned_duration_min ?? 0, w.sport, gph);
   const check = fuelCheck(w);
   const hasGuide = !!(s?.exercises?.length || s?.blocks?.length);
   const units = sessionUnits(w);

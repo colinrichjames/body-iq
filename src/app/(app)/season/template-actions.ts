@@ -13,6 +13,7 @@ import { parsePinned } from "@/lib/pinned-plan";
 import { PIN_DISCIPLINES, type Pins } from "@/lib/template-fill";
 import { templateFromForm } from "@/lib/week-template";
 import { parseLibrary } from "@/lib/exercise-catalog";
+import { colinSetup } from "@/lib/season-setup";
 
 /** Reads the saved plan preferences, applies a change to one part, and saves the whole set back. */
 async function patchPrefs(supabase: SupabaseClient, userId: string, patch: (p: SeasonPrefs) => Partial<SeasonPrefs>, back: string) {
@@ -74,3 +75,10 @@ export async function saveLocation(lat: number, lon: number, label: string): Pro
   return { ok: true, message: `Weather checks will use ${next.weather.label}.` };
 }
 
+
+/** Saves Colin's season setup (phase blocks, the three weekly templates, work/pool/recovery rules, fuel) and previews the plan. Everything else in his preferences stays. */
+export async function loadSeasonSetup() {
+  const { supabase, userId } = await requireUser();
+  await patchPrefs(supabase, userId, () => colinSetup(), "/settings/plan");
+  redirect(await routeAfterChange(supabase, userId, await getToday(), "prefs", flash("/settings/plan", "Season setup saved.")));
+}

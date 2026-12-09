@@ -9,7 +9,7 @@ export type SlotKind = (typeof SLOT_KINDS)[number];
 export const SLOT_LABEL: Record<SlotKind, string> = { push: "Push", pull: "Pull", legs: "Legs", full: "Full body", swim: "Swim", bike: "Bike", run: "Run", brick: "Brick", hyrox: "HYROX stations", custom: "Custom" };
 
 /** `long` marks the day's bike, run or HYROX slot as the week's long session. */
-export type Slot = { kind: SlotKind; long?: boolean; label?: string };
+export type Slot = { kind: SlotKind; long?: boolean; label?: string; /** A bike, run or swim that is always easy, never the week's quality session. */ easy?: boolean };
 export type Half = "am" | "pm";
 export type DayTemplate = { am: Slot | null; pm: Slot | null };
 export type WeekTemplate = { days: DayTemplate[]; blackout: { am: boolean; pm: boolean }[] };
@@ -34,7 +34,8 @@ function slotOf(v: unknown): Slot | null {
   if (!isKind(o.kind)) return null;
   const long = o.long === true && ["bike", "run", "hyrox"].includes(o.kind);
   const label = typeof o.label === "string" && o.kind === "custom" ? o.label.trim().slice(0, 40) : "";
-  return { kind: o.kind, ...(long ? { long: true } : {}), ...(label ? { label } : {}) };
+  const easy = o.easy === true && ["bike", "run", "swim"].includes(o.kind) && !long;
+  return { kind: o.kind, ...(long ? { long: true } : {}), ...(easy ? { easy: true } : {}), ...(label ? { label } : {}) };
 }
 
 /** Reads a stored template. Returns null when there is none or it holds no sessions. */

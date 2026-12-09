@@ -1,3 +1,4 @@
+import { fuelTargets, sanitizeFuel } from "./fuel-plan";
 import type { Profile, Workout } from "./types";
 
 export type DayTargets = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
@@ -8,6 +9,12 @@ export function isTrainingDay(day: string, workouts: Workout[]): boolean {
 }
 
 export function targetsFor(day: string, workouts: Workout[], profile: Profile | null): DayTargets {
+  // A saved fuel setup drives targets by day type; without one the fixed training/rest targets apply.
+  const fuel = sanitizeFuel((profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
+  if (fuel) {
+    const t = fuelTargets(fuel, day, workouts.filter((w) => w.workout_date === day));
+    return { calories: t.calories, protein: t.protein, carbs: t.carbs, fat: t.fat };
+  }
   const train: DayTargets = {
     calories: profile?.calorie_target ?? null,
     protein: profile?.protein_target_g ?? null,

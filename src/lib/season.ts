@@ -2,6 +2,7 @@ import { addDays, diffDays, startOfWeek, weekdayIndex } from "./dates";
 import { familyOf, PEAKS, raceDay, sessionsFor, shakeout, strength, type Draft, type Phase, type PlannedWorkout } from "./plan";
 import type { RaceType } from "./types";
 import { sanitizeTemplate, type WeekTemplate } from "./week-template";
+import { sanitizeFuel, type FuelSetup } from "./fuel-plan";
 import { fillTemplateWeek, newFillState, PIN_DISCIPLINES, type FillNote, type Pins, type PinnedPlan } from "./template-fill";
 import type { Effort, LibCtx } from "./session-library";
 import type { HistSession } from "./progression";
@@ -60,7 +61,22 @@ export type SeasonPrefs = {
   subs: Record<string, string>;
   /** Where the athlete trains, for weather checks. Not part of the plan itself. */
   weather: { lat: number; lon: number; label: string } | null;
+  /** Dated phase blocks that replace the computed phases for the weeks they cover (the athlete's own season structure). */
+  blocks: SeasonBlock[] | null;
+  /** The weekly templates for Build/Peak and for the taper. The base `template` is used for every other phase. */
+  templateBuild: WeekTemplate | null;
+  templateTaper: WeekTemplate | null;
+  /** Weekdays with no cardio at all (a recovery day). Only strength can sit there. */
+  noCardio: number[];
+  /** Weekdays a swim may be scheduled. Null means any. */
+  swimDays: number[] | null;
+  /** Weekday work blocks the day, so both slots are after-work stacks: the swim goes before the gym, and the gym after it is short. */
+  afterWork: boolean;
+  /** Fuel targets setup. Not part of the plan's shape. */
+  fuel: FuelSetup | null;
 };
+
+export type SeasonBlock = { from: string; to: string; phase: SeasonPhase };
 
 export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
   days: [0, 1, 2, 3, 4, 5],
@@ -81,6 +97,13 @@ export const DEFAULT_SEASON_PREFS: SeasonPrefs = {
   library: {},
   subs: {},
   weather: null,
+  blocks: null,
+  templateBuild: null,
+  templateTaper: null,
+  noCardio: [],
+  swimDays: null,
+  afterWork: false,
+  fuel: null,
 };
 
 const dayList = (v: unknown, fallback: number[]): number[] => {
@@ -149,6 +172,14 @@ const mapOf = (v: unknown, valueOf: (x: unknown) => string[] | string | null, ma
   return out as Record<string, never>;
 };
 
+const PHASES: SeasonPhase[] = ["base", "build", "peak", "taper", "race", "recovery", "maintain"];
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+function blocksOf(v: unknown): SeasonBlock[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = v.filter((b): b is SeasonBlock => !!b && isDay(b.from) && isDay(b.to) && b.from <= b.to && PHASES.includes(b.phase)).slice(0, 40).map((b) => ({ from: b.from, to: b.to, phase: b.phase }));
+  return out.length ? out.sort((a, b) => (a.from < b.from ? -1 : 1)) : null;
+}
+
 function weatherOf(v: unknown): SeasonPrefs["weather"] {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
@@ -186,6 +217,13 @@ export function sanitizeSeasonPrefs(input: unknown, legacy?: { days?: number[]; 
     library: mapOf(o.library, (x) => (Array.isArray(x) ? x.map((y) => short(y, 60)).filter(Boolean).slice(0, 8) : null)),
     subs: mapOf(o.subs, (x) => short(x, 60) || null),
     weather: weatherOf(o.weather),
+    blocks: blocksOf(o.blocks),
+    templateBuild: sanitizeTemplate(o.templateBuild),
+    templateTaper: sanitizeTemplate(o.templateTaper),
+    noCardio: dayList(o.noCardio, []),
+    swimDays: Array.isArray(o.swimDays) ? dayList(o.swimDays, []) : null,
+    afterWork: o.afterWork === true,
+    fuel: sanitizeFuel(o.fuel),
   };
 }
 
@@ -275,6 +313,64 @@ export function rampFactors(count: number, deloadEvery: number, deload: boolean)
 const TAPER_STEPS: Record<number, number[]> = { 1: [0.5], 2: [0.65, 0.5], 3: [0.75, 0.6, 0.5] };
 const taperSteps = (n: number) => TAPER_STEPS[n] ?? [...Array(Math.max(0, n - 3)).fill(0.85), ...TAPER_STEPS[3]];
 
+/**
+ * The athlete's own season structure laid over the computed weeks. Each block names a phase for the Monday-start weeks
+ * it covers. Consecutive base/build/peak blocks share one ramp (at most 10% a week, deload on the chosen cadence),
+ * so volume climbs across Base into Build and Peak; taper weeks step down, the last taper week is the race week, and
+ * a recovery block runs at about half volume rising to 70%. Weeks outside every block keep the computed phase.
+ */
+function applyBlocks(drafts: (WeekDraft | null)[], first: string, blocks: SeasonBlock[], deloadEvery: number) {
+  const weekOf = (date: string) => Math.floor(diffDays(first, startOfWeek(date)) / 7);
+  const weekly: { i: number; phase: SeasonPhase }[] = [];
+  for (const b of blocks) for (let i = weekOf(b.from); i <= weekOf(b.to); i++) weekly.push({ i, phase: b.phase });
+  const phaseOfI = new Map(weekly.map((w) => [w.i, w.phase]));
+  const idx = [...phaseOfI.keys()].sort((a, b) => a - b);
+  let g = 0;
+  while (g < idx.length) {
+    const ph = phaseOfI.get(idx[g])!;
+    if (ph === "base" || ph === "build" || ph === "peak") {
+      // A run of consecutive training weeks.
+      let h = g;
+      while (h + 1 < idx.length && idx[h + 1] === idx[h] + 1 && ["base", "build", "peak"].includes(phaseOfI.get(idx[h + 1])!)) h++;
+      const count = h - g + 1;
+      const ramp = rampFactors(count, deloadEvery, true);
+      for (let k = 0; k < count; k++) {
+        const d = drafts[idx[g + k]];
+        if (d) {
+          d.phase = phaseOfI.get(idx[g + k])!;
+          // Peak weeks are the ones that matter: a deload that lands on one gives way to a small step up.
+          const lift = ramp[k].deload && d.phase === "peak";
+          d.factor = lift ? Math.min(1, Math.round((ramp.slice(0, k).reverse().find((r) => !r.deload)?.factor ?? 0.9) * 1.04 * 100) / 100) : ramp[k].factor;
+          d.note = ramp[k].deload && !lift ? "Deload week" : undefined;
+        }
+      }
+      g = h + 1;
+    } else if (ph === "taper" || ph === "race") {
+      let h = g;
+      while (h + 1 < idx.length && idx[h + 1] === idx[h] + 1 && ["taper", "race"].includes(phaseOfI.get(idx[h + 1])!)) h++;
+      const count = h - g + 1;
+      const steps = taperSteps(count);
+      for (let k = 0; k < count; k++) {
+        const d = drafts[idx[g + k]];
+        if (d) {
+          d.phase = k === count - 1 ? "race" : "taper";
+          d.factor = steps[k];
+          d.note = k === count - 1 ? d.note ?? "Race week" : "Taper";
+        }
+      }
+      g = h + 1;
+    } else {
+      const d = drafts[idx[g]];
+      if (d) {
+        d.phase = ph;
+        d.factor = ph === "recovery" ? (weekly.filter((w) => w.phase === "recovery" && w.i < idx[g]).length === 0 || phaseOfI.get(idx[g] - 1) !== "recovery" ? 0.35 : 0.45) : 0.8;
+        d.note = ph === "recovery" ? d.note ?? "Recovery week" : d.note;
+      }
+      g++;
+    }
+  }
+}
+
 /** Phase and volume for every calendar week (Monday start) from today's week to the furthest race's week. */
 export function seasonWeeks(races: SeasonRace[], today: string, prefs: SeasonPrefs): SeasonWeek[] {
   const chain = targetChain(races, today);
@@ -350,6 +446,8 @@ export function seasonWeeks(races: SeasonRace[], today: string, prefs: SeasonPre
       next.note = next.note ?? `Recovery after ${r.name} (B)`;
     }
   }
+
+  if (prefs.blocks) applyBlocks(drafts, first, prefs.blocks, prefs.deloadEvery);
 
   const segStarts = new Map<number, number>();
   const segEnds = new Map<number, number>();
@@ -567,7 +665,8 @@ export function generateSeason(opts: {
     const budget = prefs.maxHours * 60 - lockedMinutes(w);
     let f = w.factor;
     let laid: Draft[][] = [];
-    if (prefs.template) {
+    const weekTemplate = prefs.template ? (w.phase === "taper" || w.phase === "race" ? prefs.templateTaper ?? prefs.templateBuild ?? prefs.template : w.phase === "build" || w.phase === "peak" || w.phase === "recovery" || w.phase === "maintain" ? prefs.templateBuild ?? prefs.template : prefs.template) : null;
+    if (weekTemplate) {
       const deload = w.note === "Deload week";
       const lib: LibCtx = {
         phase: w.phase,
@@ -583,7 +682,7 @@ export function generateSeason(opts: {
         efforts: w.weekStart <= addDays(today, 14) ? (opts.efforts ?? {}) : {},
       };
       const pinScale = deload ? { scale: 0.65, reason: "deload week" } : w.phase === "taper" || w.phase === "race" ? { scale: Math.min(1, w.factor), reason: `${SEASON_PHASE_LABEL[w.phase].toLowerCase()} week` } : w.phase === "recovery" ? { scale: Math.min(1, w.factor), reason: "recovery week" } : w.note?.startsWith("Race this week") ? { scale: Math.min(1, w.factor), reason: "race week" } : undefined;
-      const fill = fillTemplateWeek({ template: prefs.template, c: lib, blocked: [...new Set([...blocked, ...prefs.restDays])], maxHours: prefs.maxHours, lockedMinutes: lockedMinutes(w), pins: prefs.pins, state: fillState, pinScale });
+      const fill = fillTemplateWeek({ template: weekTemplate, rules: { noCardio: prefs.noCardio, swimDays: prefs.swimDays, afterWork: prefs.afterWork }, c: lib, blocked: [...new Set([...blocked, ...prefs.restDays])], maxHours: prefs.maxHours, lockedMinutes: lockedMinutes(w), pins: prefs.pins, state: fillState, pinScale });
       laid = fill.days;
       fill.notes.forEach((n) => notes.push({ weekStart: w.weekStart, phase: w.phase, note: n }));
     }
@@ -639,6 +738,11 @@ export function generateSeason(opts: {
 
   sessions.sort((a, b) => (a.workout_date < b.workout_date ? -1 : a.workout_date > b.workout_date ? 1 : 0));
   return { start: today, end, weeks, sessions, roles, offSeason: false, notes };
+}
+
+/** The phase a date falls in under the athlete's own blocks, or null outside them. */
+export function blockPhaseOn(blocks: SeasonBlock[] | null, date: string): SeasonPhase | null {
+  return blocks?.find((b) => startOfWeek(b.from) <= date && date <= addDays(startOfWeek(b.to), 6))?.phase ?? null;
 }
 
 /** The season phase on a date, or null outside the plan. */
