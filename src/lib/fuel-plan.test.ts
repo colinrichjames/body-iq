@@ -85,6 +85,10 @@ describe("weekly check-in", () => {
     expect(weeklyCheckIn({ s: withCreatine, today: "2027-02-07", phase: "base", weights: w(178.5), flags: [] }).kind).toBe("hold");
     expect(weeklyCheckIn({ s: { ...S, creatineStart: "2026-10-01" }, today: "2027-02-07", phase: "base", weights: w(178.5), flags: [] }).kind).toBe("cut");
   });
+  it("Colin's setup has no creatine start date, so there is no scale slack", () => {
+    expect(S.creatineStart).toBeNull();
+    expect(weeklyCheckIn({ s: S, today: "2027-02-07", phase: "base", weights: w(178.5), flags: [] }).kind).toBe("cut");
+  });
   it("never cuts toward the floor", () => {
     const c = weeklyCheckIn({ s: { ...S, goalposts: [{ date: "2027-01-01", lb: 175 }] }, today: "2027-02-07", phase: "base", weights: w(170.5), flags: [] });
     expect(c.kind).not.toBe("cut");

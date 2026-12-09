@@ -18,7 +18,7 @@ function week(days: Partial<Record<number, [Slot | null, Slot | null]>>): WeekTe
 const LONG_BIKE = s("bike", { long: true });
 const LONG_RUN = s("run", { long: true });
 
-/** Heavy Base: Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull. Swims Tue and Thu evenings, long swim Sunday. */
+/** Heavy Base: Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull. Swims Tue and Thu evenings (gym first), long swim Sunday morning before the long run. */
 export const BASE_TEMPLATE = week({
   0: [s("push"), null],
   1: [s("swim"), s("pull")],
@@ -26,18 +26,18 @@ export const BASE_TEMPLATE = week({
   3: [s("swim"), s("push")],
   4: [s("pull"), s("run", { easy: true })],
   5: [LONG_BIKE, null],
-  6: [LONG_RUN, s("swim")],
+  6: [s("swim"), LONG_RUN],
 });
 
-/** Build and Peak: three maintenance gym days (Mon Push, Wed Legs, Fri Pull). */
+/** Build and Peak: three maintenance gym days (Mon Push, Wed Legs, Fri Pull). Wednesday's bike is Zone 2 only; quality bike work is inside the Saturday long ride. */
 export const BUILD_TEMPLATE = week({
   0: [s("push"), null],
   1: [s("swim"), s("run", { easy: true })],
-  2: [s("bike"), s("legs")],
+  2: [s("bike", { easy: true }), s("legs")],
   3: [s("swim"), s("bike", { easy: true })],
   4: [s("pull"), s("run", { easy: true })],
   5: [LONG_BIKE, null],
-  6: [LONG_RUN, s("swim")],
+  6: [s("swim"), LONG_RUN],
 });
 
 /** Taper: Monday Push and Friday Pull only, light. Race week drops them. */

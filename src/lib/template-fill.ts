@@ -30,7 +30,6 @@ export type FillNote =
 export type FillRules = { noCardio: number[]; swimDays: number[] | null; afterWork: boolean };
 
 const ENDURANCE_KINDS = ["bike", "run", "swim", "brick", "hyrox"];
-const EVENING_GYM_AFTER_SWIM = 30;
 
 /** Shortens a strength session to fit a time: accessory sets down to two, then the last accessory goes, until it fits. */
 export function trimStrength(d: Draft, maxMin: number): Draft {
@@ -237,18 +236,23 @@ export function fillTemplateWeek(opts: {
   }
   for (const d of days) d.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === "am" ? -1 : 1));
   if (opts.rules?.afterWork) {
-    // Weekday stacks are all after work: swim before gym, and a gym session after a swim has to finish by about 8:30 PM.
+    // Weekday stacks are all after work. The pool slot is the evening (swim ends 20:00), so no gym session is ever placed after a
+    // swim: on a swim day the gym goes first, in the after-work slot before it, at full length.
     for (let dow = 0; dow < 5; dow++) {
       const d = days[dow];
-      if (d.length < 2) continue;
-      d.sort((a, b) => Number(b.sport === "swim") - Number(a.sport === "swim"));
-      if (d[0].sport === "swim") {
-        d[0] = { ...d[0], description: `${d[0].description} Evans Pool lap swim 6:30-8:00 PM (Ballard is the backup).`.trim() };
-        for (let i = 1; i < d.length; i++) if (d[i].sport === "strength") d[i] = { ...trimStrength(d[i], EVENING_GYM_AFTER_SWIM), purpose: `${d[i].purpose} · after the swim, done by 8:30` };
+      if (d.length < 2) {
+        if (d[0]?.sport === "swim") d[0] = { ...d[0], description: `${d[0].description} Evans Pool lap swim 6:30-8:00 PM (Ballard is the backup).`.trim() };
+        continue;
+      }
+      d.sort((a, b) => Number(a.sport === "swim") - Number(b.sport === "swim"));
+      const last = d.length - 1;
+      if (d[last].sport === "swim") {
+        d[last] = { ...d[last], description: `${d[last].description} Evans Pool lap swim 6:30-8:00 PM (Ballard is the backup).`.trim() };
+        for (let i = 0; i < last; i++) if (d[i].sport === "strength") d[i] = { ...d[i], purpose: `${d[i].purpose} · before the swim` };
       }
       d.forEach((x, i) => (d[i] = { ...x, slot: i === 0 ? "am" : "pm" }));
     }
-    for (const dow of [5, 6]) for (let i = 0; i < days[dow].length; i++) if (days[dow][i].sport === "swim") days[dow][i] = { ...days[dow][i], description: `${days[dow][i].description} Evans Pool, weekend long-swim slot.`.trim() };
+    for (const dow of [5, 6]) for (let i = 0; i < days[dow].length; i++) if (days[dow][i].sport === "swim") days[dow][i] = { ...days[dow][i], description: `${days[dow][i].description} Evans Pool, weekend long-swim slot${dow === 6 ? ", before the long run" : ""}.`.trim() };
   }
 
   state.longBike = nextLongBike;

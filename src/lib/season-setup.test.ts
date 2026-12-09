@@ -53,14 +53,39 @@ describe("Colin's season setup", () => {
     }
     for (const start of ["2027-05-31", "2027-09-06"]) expect(week(start).filter((s) => s.sport === "strength")).toEqual([]);
   });
-  it("a gym session after a swim is short enough to finish by 8:30", () => {
-    for (const s of season.filter((x) => x.sport === "strength")) {
-      const sameDaySwim = season.some((x) => x.workout_date === s.workout_date && x.sport === "swim");
-      if (sameDaySwim && dow(s.workout_date) < 5) expect(s.planned_duration_min!).toBeLessThanOrEqual(30);
+  it("never places a gym session after an evening swim, and gym before the swim is full length", () => {
+    const days = [...new Set(season.map((x) => x.workout_date))].filter((d) => dow(d) < 5);
+    for (const d of days) {
+      const list = season.filter((x) => x.workout_date === d);
+      const swim = list.find((x) => x.sport === "swim");
+      if (!swim) continue;
+      const order = list.map((x) => x.slot);
+      const gyms = list.filter((x) => x.sport === "strength");
+      for (const g of gyms) {
+        expect(g.slot === "am" && swim.slot === "pm").toBe(true);
+        expect(g.purpose).toMatch(/before the swim/);
+      }
+      void order;
+    }
+    // Base Tuesday Pull and Thursday Push are full-length again.
+    const base = week("2027-01-04").filter((x) => x.sport === "strength");
+    expect(base.find((x) => dow(x.workout_date) === 1)!.planned_duration_min).toBeGreaterThanOrEqual(40);
+    expect(base.find((x) => dow(x.workout_date) === 3)!.planned_duration_min).toBeGreaterThanOrEqual(40);
+  });
+  it("the weekend swim comes before the Sunday long run", () => {
+    for (const start of ["2027-01-04", "2027-03-08", "2027-07-05"]) {
+      const sun = week(start).filter((x) => dow(x.workout_date) === 6);
+      expect(sun.map((x) => x.sport)).toEqual(["swim", "run"]);
+      expect(sun[0].slot).toBe("am");
     }
   });
-  it("on a stacked day the swim comes first", () => {
-    for (const s of season.filter((x) => x.sport === "swim" && dow(x.workout_date) < 5)) expect(s.slot).toBe("am");
+  it("Wednesday's bike is Zone 2 in Build and Peak, with quality bike work inside the Saturday long ride", () => {
+    for (const start of ["2027-03-08", "2027-04-26", "2027-07-05", "2027-08-16"]) {
+      const wed = week(start).find((x) => x.sport === "bike" && dow(x.workout_date) === 2)!;
+      expect(wed.title).toBe("Bike: Easy Zone 2");
+      const long = week(start).find((x) => x.title === "Bike: Long")!;
+      expect(JSON.stringify(long.structure)).toMatch(/Race-effort blocks/);
+    }
   });
   it("no legs within 48 hours before a key session in any template", () => {
     expect([...legsClashes(BASE_TEMPLATE, "Base: "), ...legsClashes(BUILD_TEMPLATE, "Build: ")]).toEqual([]);
