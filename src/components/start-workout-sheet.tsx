@@ -4,6 +4,7 @@ import { ChevronRight, History, LayoutList, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { startQuickWorkout } from "@/app/(app)/workouts/actions";
+import { SPLIT_PICKS } from "@/lib/quick-start";
 import { HourField } from "@/app/(app)/workouts/quick/hour-field";
 
 /** The full-width "Start Workout" button and its chooser: blank, from a template (the exercise picker), or repeat the last lifting session. */
@@ -24,7 +25,19 @@ export function StartWorkoutSheet() {
                 <X size={18} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-4 space-y-2">
+            <form action={startQuickWorkout} className="mt-4">
+              <input type="hidden" name="mode" value="split" />
+              <HourField />
+              <p className="mb-2 text-sm text-zinc-400">Build from your exercise library</p>
+              <div className="grid grid-cols-4 gap-2">
+                {SPLIT_PICKS.map((p) => (
+                  <button key={p.key} type="submit" name="pattern" value={p.key} className="rounded-xl bg-zinc-700 px-1 py-3.5 text-[15px] font-semibold active:opacity-80">
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </form>
+            <div className="mt-2 space-y-2">
               <form action={startQuickWorkout}>
                 <input type="hidden" name="mode" value="empty" />
                 <HourField />
