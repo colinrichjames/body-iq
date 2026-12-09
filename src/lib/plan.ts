@@ -37,7 +37,7 @@ export const PEAKS: Record<
   triathlon_sprint: { longRun: 50, longBike: 75, brickRun: 15, swim: 40, taperWeeks: 1 },
   triathlon_olympic: { longRun: 70, longBike: 105, brickRun: 20, swim: 50, taperWeeks: 1 },
   triathlon_70_3: { longRun: 90, longBike: 180, brickRun: 30, swim: 60, taperWeeks: 2 },
-  triathlon_140_6: { longRun: 120, longBike: 300, brickRun: 45, swim: 75, taperWeeks: 3 },
+  triathlon_140_6: { longRun: 150, longBike: 330, brickRun: 45, swim: 75, taperWeeks: 3 },
   hyrox_single: { longRun: 60, longBike: 60, brickRun: 0, swim: 0, taperWeeks: 2 },
   hyrox_doubles: { longRun: 60, longBike: 60, brickRun: 0, swim: 0, taperWeeks: 2 },
 };

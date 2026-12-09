@@ -95,6 +95,13 @@ describe("Colin's season setup", () => {
     t.days[4].am = { kind: "legs" };
     expect(legsClashes(t).length).toBeGreaterThan(0);
   });
+  it("the Aug 16 peak week is about 15h25 with a 5:30 long ride and a 2:30 long run", () => {
+    const w = week("2027-08-16");
+    const total = w.reduce((n, x) => n + (x.planned_duration_min ?? 0), 0);
+    expect(total).toBe(15 * 60 + 25);
+    expect(w.find((x) => x.title === "Bike: Long")!.planned_duration_min).toBe(330);
+    expect(w.find((x) => x.title === "Run: Long")!.planned_duration_min).toBe(150);
+  });
   it("gym time stays inside the weekly cap", () => {
     for (const w of plan.weeks.filter((x) => x.weekStart >= "2027-01-04")) {
       const mins = week(w.weekStart).reduce((n, s) => n + (s.planned_duration_min ?? 0), 0);
