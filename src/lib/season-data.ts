@@ -44,10 +44,11 @@ export type SeasonContext = {
  * unused template settings are left out so plans saved before they existed stay current.
  */
 export const signature = (races: SeasonRace[], prefs: SeasonPrefs, today: string) => {
-  const { subs, weather, template, pins, library, ...rest } = prefs;
+  const { subs, weather, fuel, template, pins, library, blocks, templateBuild, templateTaper, noCardio, swimDays, afterWork, ...rest } = prefs;
   void subs;
   void weather;
-  const shape = { ...rest, ...(template ? { template } : {}), ...(Object.keys(pins).length ? { pins } : {}), ...(Object.keys(library).length ? { library } : {}) };
+  void fuel;
+  const shape = { ...rest, ...(template ? { template } : {}), ...(Object.keys(pins).length ? { pins } : {}), ...(Object.keys(library).length ? { library } : {}), ...(blocks ? { blocks } : {}), ...(templateBuild ? { templateBuild } : {}), ...(templateTaper ? { templateTaper } : {}), ...(noCardio.length ? { noCardio } : {}), ...(swimDays ? { swimDays } : {}), ...(afterWork ? { afterWork } : {}) };
   return JSON.stringify([races.filter((r) => r.date >= today).map((r) => [r.id, r.date, r.priority, r.type]).sort(), shape]);
 };
 
