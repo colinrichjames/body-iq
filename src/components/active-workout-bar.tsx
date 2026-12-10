@@ -13,7 +13,7 @@ const clock = (ms: number) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 };
 
-/** A banner on every screen while a workout is minimized: the clock keeps running and one tap returns to it. */
+/** A banner at the top of every screen while a workout is minimized. It sits in the page flow, not over it, so it never covers the back button or header: the clock keeps running and one tap returns to it. */
 export function ActiveWorkoutBar() {
   const pathname = usePathname();
   const [w, setW] = useState<ActiveWorkout | null>(null);
@@ -41,7 +41,7 @@ export function ActiveWorkoutBar() {
   const resting = w.restEnd !== null && w.restEnd > now && !w.paused;
 
   return (
-    <div className="fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-full border border-emerald-500/40 bg-zinc-900/95 py-1.5 pl-4 pr-1.5 backdrop-blur md:max-w-2xl">
+    <div className="mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex max-w-md sm:mx-auto items-center gap-2 rounded-full border border-emerald-500/40 bg-zinc-900/95 py-1.5 pl-4 pr-1.5 backdrop-blur md:max-w-2xl">
       <Link href={`/workouts/${w.id}/start`} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Return to workout ${w.title}`}>
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${w.paused ? "bg-amber-400" : "animate-pulse bg-emerald-400"}`} />
         <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">
