@@ -23,6 +23,13 @@ afterEach(() => {
 const w = (over = {}) => ({ id: "w1", title: "Strength: Push", elapsedMs: 80_000, at: Date.now(), paused: false, restEnd: null, ...over });
 
 describe("ActiveWorkoutBar", () => {
+  it("sits in the page flow instead of floating over the header and back button", () => {
+    writeActiveWorkout(w());
+    const { container } = render(<ActiveWorkoutBar />);
+    const bar = container.firstElementChild as HTMLElement;
+    expect(bar.className).not.toMatch(/\bfixed\b|\babsolute\b|\bsticky\b/);
+  });
+
   it("shows nothing when no workout is minimized", () => {
     render(<ActiveWorkoutBar />);
     expect(screen.queryByText(/Resume/)).toBeNull();

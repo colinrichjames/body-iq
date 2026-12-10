@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto flex w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-full max-w-md md:max-w-2xl lg:max-w-4xl flex-col gap-2 px-4">
         {items.map((t) => (
           <div
             key={t.id}
