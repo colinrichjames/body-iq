@@ -315,6 +315,22 @@ describe("endurance finish", () => {
 describe("empty workout", () => {
   const empty = { id: "w9", sport: "strength", title: "Evening Workout", description: null, status: "planned", structure: null } as unknown as Workout;
 
+  it("browses Push / Pull / Legs / Core, then the muscle, then example lifts", async () => {
+    mount(empty, { recent: [] });
+    click(/add exercise/i);
+    for (const g of ["Push", "Pull", "Legs", "Core"]) expect(screen.getByRole("button", { name: new RegExp(`^${g}`) })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Pull/ }));
+    for (const m of ["Lats", "Mid back", "Biceps"]) expect(screen.getByRole("button", { name: new RegExp(`^${m}`) })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Lats/ }));
+    expect(screen.getByRole("button", { name: "Lat Pulldown" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pull-ups" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back Squat" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Lat Pulldown" }));
+    });
+    expect(addPlayerExercise).toHaveBeenCalledWith("w9", "Lat Pulldown", 3, 10);
+  });
+
   it("adds an exercise from search, logs sets with the suggested weight, and finishes with them", async () => {
     mount(empty, { recent: ["Back Squat"] });
     click(/add exercise/i);
@@ -337,9 +353,9 @@ describe("empty workout", () => {
     mount(empty);
     for (let i = 0; i < 2; i++) {
       click(/add exercise/i);
-      fireEvent.change(screen.getByLabelText(/search exercises/i), { target: { value: "Cable fly" } });
+      fireEvent.change(screen.getByLabelText(/search exercises/i), { target: { value: "Landmine press" } });
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /Add .Cable fly/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Add .Landmine press/ }));
       });
       if (i === 0) {
         click(/add exercise/i);

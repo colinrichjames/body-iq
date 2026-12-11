@@ -26,6 +26,7 @@ function FeelIcon({ name }: { name: keyof typeof FEEL_ICONS }) {
   return <I size={28} strokeWidth={1.75} aria-hidden="true" />;
 }
 import { STAPLES } from "@/lib/quick-start";
+import { allBrowseExercises, BROWSE } from "@/lib/exercise-browse";
 
 type Resume = { logs: SetLog[]; blocks: BlockLog[]; stepIndex: number; blockIndex: number; elapsedMs: number; order?: string[]; totals?: Record<string, number> };
 
@@ -984,16 +985,22 @@ function Header({ title, elapsed, onQuit, onPause }: { title: string; elapsed: n
   );
 }
 
-/** Pick an exercise by search (staples plus recent lifts) or type a new one, with sets and reps to start from. */
+/** Pick an exercise by search, or browse Push / Pull / Legs / Core, then the muscle, then example lifts. Recent lifts sit on top. */
 function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have: string[]; onAdd: (name: string, sets: number, reps: number) => Promise<string | null>; onCancel: () => void }) {
   const [q, setQ] = useState("");
   const [sets, setSets] = useState("3");
   const [reps, setReps] = useState("10");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const all = [...recent, ...STAPLES.filter((n) => !recent.some((r) => r.toLowerCase() === n.toLowerCase()))].filter((n) => !have.some((h) => h.toLowerCase() === n.toLowerCase()));
-  const shown = q.trim() ? all.filter((n) => q.toLowerCase().split(/\s+/).every((w) => n.toLowerCase().includes(w))) : all;
+  const [groupId, setGroupId] = useState<string | null>(null);
+  const [muscleId, setMuscleId] = useState<string | null>(null);
+  const missing = (n: string) => !have.some((h) => h.toLowerCase() === n.toLowerCase());
+  const all = [...recent, ...[...STAPLES, ...allBrowseExercises()].filter((n) => !recent.some((r) => r.toLowerCase() === n.toLowerCase()))].filter(missing).filter((n, i, a) => a.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);
+  const shown = q.trim() ? all.filter((n) => q.toLowerCase().split(/\s+/).every((w) => n.toLowerCase().includes(w))) : [];
   const exact = all.some((n) => n.toLowerCase() === q.trim().toLowerCase());
+  const group = BROWSE.find((g) => g.id === groupId) ?? null;
+  const muscle = group?.muscles.find((m) => m.id === muscleId) ?? null;
+  const recentShown = recent.filter(missing).slice(0, 8);
 
   async function pick(name: string) {
     setBusy(true);
@@ -1002,6 +1009,19 @@ function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have
     setBusy(false);
     if (err) setError(err);
   }
+
+  const chip = "rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 active:bg-zinc-800";
+  const lifts = (list: string[]) => (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {list.map((n) => (
+        <li key={n}>
+          <button disabled={busy} onClick={() => void pick(n)} className={chip}>
+            {n}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
@@ -1022,17 +1042,63 @@ function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have
           Add &ldquo;{q.trim()}&rdquo;
         </button>
       )}
-      {recent.length > 0 && !q.trim() && <p className="mt-4 text-xs text-zinc-500">Your recent lifts come first.</p>}
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {shown.map((n) => (
-          <li key={n}>
-            <button disabled={busy} onClick={() => void pick(n)} className="rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 active:bg-zinc-800">
-              {n}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {shown.length === 0 && !q.trim() && <p className="mt-3 text-sm text-zinc-500">Type a name to add an exercise.</p>}
+      {q.trim() ? (
+        <>
+          {lifts(shown)}
+          {shown.length === 0 && exact === false && <p className="mt-3 text-sm text-zinc-500">No match. Add it with the button above.</p>}
+        </>
+      ) : (
+        <>
+          {recentShown.length > 0 && (
+            <section className="mt-5">
+              <h2 className="text-xs font-medium uppercase tracking-widest text-zinc-500">Recent</h2>
+              {lifts(recentShown)}
+            </section>
+          )}
+          <section className="mt-5">
+            <nav aria-label="Browse exercises" className="flex items-center gap-1 text-xs font-medium uppercase tracking-widest text-zinc-500">
+              <button onClick={() => { setGroupId(null); setMuscleId(null); }} className={group ? "active:text-zinc-300" : "text-zinc-300"} disabled={!group}>
+                Browse
+              </button>
+              {group && (
+                <>
+                  <span aria-hidden>/</span>
+                  <button onClick={() => setMuscleId(null)} className={muscle ? "active:text-zinc-300" : "text-zinc-300"} disabled={!muscle}>
+                    {group.label}
+                  </button>
+                </>
+              )}
+              {muscle && (
+                <>
+                  <span aria-hidden>/</span>
+                  <span className="text-zinc-300">{muscle.label}</span>
+                </>
+              )}
+            </nav>
+            {!group && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {BROWSE.map((g) => (
+                  <button key={g.id} onClick={() => setGroupId(g.id)} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left active:bg-zinc-800">
+                    <span className="block font-medium text-zinc-100">{g.label}</span>
+                    <span className="mt-0.5 block text-xs text-zinc-500">{g.muscles.map((m) => m.label).join(", ")}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {group && !muscle && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {group.muscles.map((m) => (
+                  <button key={m.id} onClick={() => setMuscleId(m.id)} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left active:bg-zinc-800">
+                    <span className="block font-medium text-zinc-100">{m.label}</span>
+                    <span className="mt-0.5 block text-xs text-zinc-500">{m.exercises.filter(missing).slice(0, 3).join(", ")}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {muscle && (muscle.exercises.filter(missing).length ? lifts(muscle.exercises.filter(missing)) : <p className="mt-3 text-sm text-zinc-500">Everything here is already in this workout.</p>)}
+          </section>
+        </>
+      )}
     </main>
   );
 }
