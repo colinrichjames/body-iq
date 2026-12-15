@@ -6,6 +6,7 @@ import { isUnit, sessionPaceProblem, toKm, type DistUnit } from "@/lib/distance"
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { closeStaleWorkouts } from "@/lib/auto-finish";
 import { addDays, formatDay, isIsoDate } from "@/lib/dates";
 import { planMissed } from "@/lib/adherence";
 import { classify } from "@/lib/intensity";
@@ -157,6 +158,17 @@ function fuelFields(carbs: unknown, fluid: unknown, sodium: unknown) {
   const f = n(fluid, 10000);
   const so = n(sodium, 20000);
   return { fuel_carbs_g: c === null ? null : Math.round(c * 10) / 10, fluid_ml: f === null ? null : Math.round(f), sodium_mg: so === null ? null : Math.round(so) };
+}
+
+/** Called by the player when it has sat idle for three hours: saves whatever is stale (the server re-checks the clock). Returns true when this workout was closed. */
+export async function closeIfIdle(id: string): Promise<boolean> {
+  const { supabase, userId } = await requireUser();
+  const closed = await closeStaleWorkouts(supabase, userId);
+  if (closed.length) {
+    refresh();
+    revalidatePath("/", "layout");
+  }
+  return closed.includes(id);
 }
 
 export async function finishWorkout(input: {

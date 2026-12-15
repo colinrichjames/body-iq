@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
+import { closeStaleWorkouts } from "@/lib/auto-finish";
 import { InProgressBanner } from "@/components/in-progress-banner";
 import { StartWorkoutSheet } from "@/components/start-workout-sheet";
 import { isIsoDate } from "@/lib/dates";
@@ -17,7 +18,8 @@ const Skeleton = ({ h }: { h: string }) => <div className={`mt-8 animate-pulse r
  */
 export default async function WorkoutsPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const { d } = await searchParams;
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
+  await closeStaleWorkouts(supabase, userId);
   const today = await getToday();
   const anchor = d && isIsoDate(d) ? d : today;
 

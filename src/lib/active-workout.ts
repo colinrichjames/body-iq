@@ -2,6 +2,11 @@
 export const ACTIVE_WORKOUT_KEY = "bodyiq-active-workout";
 export const ACTIVE_WORKOUT_EVENT = "bodyiq-active-workout-change";
 
+/** True when the last activity was at least three hours ago (same window the server uses to auto-save). */
+export function isIdleLong(at: number, now: number): boolean {
+  return now - at >= 3 * 3600 * 1000;
+}
+
 export type ActiveWorkout = {
   id: string;
   title: string;
@@ -14,10 +19,15 @@ export type ActiveWorkout = {
   restEnd: number | null;
 };
 
-export function readActiveWorkout(): ActiveWorkout | null {
+export function readActiveWorkout(now = Date.now()): ActiveWorkout | null {
   try {
     const d = JSON.parse(localStorage.getItem(ACTIVE_WORKOUT_KEY) ?? "null");
     if (d && typeof d.id === "string" && typeof d.elapsedMs === "number" && typeof d.at === "number") {
+      // Minimized for 3 hours or more: the server has saved it, so the banner goes away.
+      if (isIdleLong(d.at, now)) {
+        localStorage.removeItem(ACTIVE_WORKOUT_KEY);
+        return null;
+      }
       return { id: d.id, title: typeof d.title === "string" ? d.title : "Workout", elapsedMs: d.elapsedMs, at: d.at, paused: Boolean(d.paused), restEnd: typeof d.restEnd === "number" ? d.restEnd : null };
     }
   } catch {

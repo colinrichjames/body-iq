@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { betaCoachOn } from "@/lib/beta";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { closeStaleWorkouts } from "@/lib/auto-finish";
 import { addDays } from "@/lib/dates";
 import { dateInTimeZone, getTimeZone, getToday } from "@/lib/today";
 import { dueReminders, hourIn } from "@/lib/reminders";
@@ -40,6 +41,8 @@ import type {
 
 export default async function DashboardPage() {
   const { supabase, userId, isGuest } = await requireUser();
+  // A workout left open for three hours is saved as it stands before anything reads it.
+  await closeStaleWorkouts(supabase, userId);
   const betaCoach = await betaCoachOn(supabase, userId);
   const today = await getToday();
 

@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { closeStaleWorkouts } from "@/lib/auto-finish";
 import { getToday } from "@/lib/today";
 import { addDays, formatDay } from "@/lib/dates";
 import type { Workout } from "@/lib/types";
@@ -42,6 +43,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const { error } = await searchParams;
   const { supabase, userId } = await requireUser();
+  await closeStaleWorkouts(supabase, userId);
   const betaCoach = await betaCoachOn(supabase, userId);
   const today = await getToday();
   const { data: w } = await supabase.from("workouts").select("*").eq("id", id).maybeSingle<Workout>();
