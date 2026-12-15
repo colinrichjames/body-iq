@@ -324,6 +324,8 @@ describe("empty workout", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Lats/ }));
     expect(screen.getByRole("button", { name: "Lat Pulldown" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pull-ups" })).toBeTruthy();
+    // Lifts are grouped by what you lift on.
+    for (const label of ["Free weight", "Machine", "Cable", "Bodyweight"]) expect(screen.getByRole("heading", { name: label })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Back Squat" })).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Lat Pulldown" }));
@@ -353,9 +355,9 @@ describe("empty workout", () => {
     mount(empty);
     for (let i = 0; i < 2; i++) {
       click(/add exercise/i);
-      fireEvent.change(screen.getByLabelText(/search exercises/i), { target: { value: "Landmine press" } });
+      fireEvent.change(screen.getByLabelText(/search exercises/i), { target: { value: "Zottman hold" } });
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /Add .Landmine press/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Add .Zottman hold/ }));
       });
       if (i === 0) {
         click(/add exercise/i);
