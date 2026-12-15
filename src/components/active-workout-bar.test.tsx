@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let path = "/nutrition";
-vi.mock("next/navigation", () => ({ usePathname: () => path }));
+vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { ActiveWorkoutBar } from "./active-workout-bar";
@@ -66,5 +66,11 @@ describe("ActiveWorkoutBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide workout banner" }));
     expect(screen.queryByText("Strength: Push")).toBeNull();
     expect(localStorage.getItem("bodyiq-active-workout")).toBeNull();
+  });
+
+  it("drops a banner left for 3 hours", () => {
+    writeActiveWorkout(w({ at: Date.now() - 3 * 3600 * 1000 }));
+    render(<ActiveWorkoutBar />);
+    expect(screen.queryByText("Strength: Push")).toBeNull();
   });
 });

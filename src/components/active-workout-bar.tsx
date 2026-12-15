@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ACTIVE_WORKOUT_EVENT, activeElapsedMs, readActiveWorkout, writeActiveWorkout, type ActiveWorkout } from "@/lib/active-workout";
 
@@ -16,6 +16,7 @@ const clock = (ms: number) => {
 /** A banner at the top of every screen while a workout is minimized. It sits in the page flow, not over it, so it never covers the back button or header: the clock keeps running and one tap returns to it. */
 export function ActiveWorkoutBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [w, setW] = useState<ActiveWorkout | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -32,9 +33,16 @@ export function ActiveWorkoutBar() {
 
   useEffect(() => {
     if (!w) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => {
+      setNow(Date.now());
+      // Three hours with no activity: the server saves it, so drop the banner and reload what is on screen.
+      if (!readActiveWorkout()) {
+        setW(null);
+        router.refresh();
+      }
+    }, 1000);
     return () => clearInterval(t);
-  }, [w]);
+  }, [w, router]);
 
   // The Train page pins its own banner for the same workout.
   if (!w || pathname === "/workouts" || pathname.startsWith(`/workouts/${w.id}/start`)) return null;

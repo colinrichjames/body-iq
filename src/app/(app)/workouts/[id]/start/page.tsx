@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { closeStaleWorkouts } from "@/lib/auto-finish";
 import type { Workout, WorkoutSet } from "@/lib/types";
 import { recentNames } from "@/lib/quick-start";
 import { AssistantLoader } from "./assistant-loader";
@@ -16,7 +17,9 @@ import { mergeCheckins } from "@/lib/readiness";
 
 export default async function StartWorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
+  // Left open for 3 hours with no activity: saved as it stands, so this opens the finished workout instead.
+  await closeStaleWorkouts(supabase, userId);
   const { data: w } = await supabase.from("workouts").select("*").eq("id", id).maybeSingle<Workout>();
   if (!w) notFound();
   if (w.status === "completed") redirect(`/workouts/${id}`);
