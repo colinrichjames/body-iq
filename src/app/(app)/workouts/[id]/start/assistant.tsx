@@ -26,7 +26,7 @@ function FeelIcon({ name }: { name: keyof typeof FEEL_ICONS }) {
   return <I size={28} strokeWidth={1.75} aria-hidden="true" />;
 }
 import { STAPLES } from "@/lib/quick-start";
-import { allBrowseExercises, BROWSE } from "@/lib/exercise-browse";
+import { allBrowseExercises, BROWSE, byGear, gearOf, GEAR_LABEL } from "@/lib/exercise-browse";
 
 type Resume = { logs: SetLog[]; blocks: BlockLog[]; stepIndex: number; blockIndex: number; elapsedMs: number; order?: string[]; totals?: Record<string, number> };
 
@@ -1011,12 +1011,17 @@ function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have
   }
 
   const chip = "rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 active:bg-zinc-800";
-  const lifts = (list: string[]) => (
+  const lifts = (list: string[], gearKnown = false) => (
     <ul className="mt-3 flex flex-wrap gap-2">
       {list.map((n) => (
         <li key={n}>
           <button disabled={busy} onClick={() => void pick(n)} className={chip}>
             {n}
+            {!gearKnown && gearOf(n) && (
+              <span aria-hidden className="ml-1.5 text-xs text-zinc-500">
+                {GEAR_LABEL[gearOf(n)!]}
+              </span>
+            )}
           </button>
         </li>
       ))}
@@ -1090,12 +1095,22 @@ function AddExercise({ recent, have, onAdd, onCancel }: { recent: string[]; have
                 {group.muscles.map((m) => (
                   <button key={m.id} onClick={() => setMuscleId(m.id)} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left active:bg-zinc-800">
                     <span className="block font-medium text-zinc-100">{m.label}</span>
-                    <span className="mt-0.5 block text-xs text-zinc-500">{m.exercises.filter(missing).slice(0, 3).join(", ")}</span>
+                    <span className="mt-0.5 block text-xs text-zinc-500">{m.exercises.filter((e) => missing(e.name)).slice(0, 3).map((e) => e.name).join(", ")}</span>
                   </button>
                 ))}
               </div>
             )}
-            {muscle && (muscle.exercises.filter(missing).length ? lifts(muscle.exercises.filter(missing)) : <p className="mt-3 text-sm text-zinc-500">Everything here is already in this workout.</p>)}
+            {muscle &&
+              (() => {
+                const open = byGear(muscle.exercises.filter((e) => missing(e.name)));
+                if (!open.length) return <p className="mt-3 text-sm text-zinc-500">Everything here is already in this workout.</p>;
+                return open.map((g) => (
+                  <div key={g.gear} className="mt-4">
+                    <h3 className="text-sm font-medium text-zinc-300">{g.label}</h3>
+                    {lifts(g.exercises, true)}
+                  </div>
+                ));
+              })()}
           </section>
         </>
       )}
