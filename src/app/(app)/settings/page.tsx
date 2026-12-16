@@ -4,12 +4,19 @@ import type { Profile } from "@/lib/types";
 import { btnPrimary, card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { saveUnits } from "./actions";
+import { PlannedCalories } from "@/components/planned-calories";
+import { dayPlan } from "@/lib/targets";
+import { getToday } from "@/lib/today";
+import type { Workout } from "@/lib/types";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { saved, error } = await searchParams;
   const { supabase, userId, email, isGuest } = await requireUser();
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle<Profile>();
   const unit = profile?.unit_system ?? "imperial";
+  const today = await getToday();
+  const { data: wk } = await supabase.from("workouts").select("*").eq("workout_date", today).returns<Workout[]>();
+  const plan = dayPlan(today, wk ?? [], profile ?? null);
 
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
@@ -19,6 +26,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">Settings</h1>
       {saved && <p className="mt-4 rounded-xl border border-emerald-900 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-300">Saved.</p>}
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
+
+      <section className={`${card} mt-5`}>
+        <h2 className="font-medium">Planned calories</h2>
+        <p className="mt-1 text-sm text-zinc-400">The same number as on the Fuel tab.</p>
+        <PlannedCalories plan={plan} proteinLocked={!!profile?.protein_locked} allowOver={!!profile?.allow_over_plan} returnTo="/settings" open />
+      </section>
 
       <form action={saveUnits} className={`${card} mt-5 space-y-3`}>
         <h2 className="font-medium">Units</h2>

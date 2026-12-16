@@ -161,6 +161,10 @@ export type Profile = {
   rest_protein_g: number | null;
   rest_carbs_g: number | null;
   rest_fat_g: number | null;
+  /** Keep protein fixed when planned calories change. */
+  protein_locked?: boolean;
+  /** Let today's calories go past planned + 15%. */
+  allow_over_plan?: boolean;
   onboarding_dismissed_at: string | null;
   goal_mode: "lose" | "maintain" | "gain" | null;
   goal_type: "lose_weight" | "lose_fat" | "build_muscle" | "maintain" | "performance" | "gain_weight" | null;
