@@ -8,7 +8,7 @@ export function isTrainingDay(day: string, workouts: Workout[]): boolean {
   return workouts.some((w) => w.workout_date === day && w.status !== "skipped" && w.sport !== "mobility");
 }
 
-export function targetsFor(day: string, workouts: Workout[], profile: Profile | null): DayTargets {
+function calculatedTargets(day: string, workouts: Workout[], profile: Profile | null): DayTargets {
   // A saved fuel setup drives targets by day type; without one the fixed training/rest targets apply.
   const fuel = sanitizeFuel((profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
   if (fuel) {
@@ -51,3 +51,72 @@ export const remainingText = (target: number, eaten: number, unit = "") => {
   const diff = Math.round(target - eaten);
   return diff >= 0 ? `${diff}${unit} left` : `${-diff}${unit} over`;
 };
+
+// --- Planned calories ---------------------------------------------------------------------------------------------------
+
+/** Today's calories never go past planned + 15% unless the user opts in. */
+export const OVER_PLAN_CAP = 0.15;
+
+export type Macros = { protein: number; carbs: number; fat: number };
+
+/**
+ * Rescale macros to a new calorie total. Locked: protein stays, carbs and fat share what is left in their old ratio.
+ * Unlocked: all three scale together.
+ */
+export function scaleMacros(m: Macros, calories: number, lockProtein: boolean): Macros {
+  if (lockProtein) {
+    const rest = 4 * m.carbs + 9 * m.fat;
+    const left = Math.max(0, calories - 4 * m.protein);
+    const f = rest > 0 ? left / rest : 0;
+    return { protein: m.protein, carbs: Math.round(m.carbs * f), fat: Math.round(m.fat * f) };
+  }
+  const now = 4 * m.protein + 4 * m.carbs + 9 * m.fat;
+  const f = now > 0 ? calories / now : 0;
+  return { protein: Math.round(m.protein * f), carbs: Math.round(m.carbs * f), fat: Math.round(m.fat * f) };
+}
+
+export type DayPlan = {
+  /** The goal you set. */
+  planned: number | null;
+  /** What the day-type model works out before the cap. */
+  calculated: DayTargets;
+  /** What the app uses today: the calculated day, held to planned + 15% (protein kept, carbs and fat scaled down). */
+  today: DayTargets;
+  /** today - planned (null when no planned calories). */
+  adjustment: number | null;
+  /** Calories the model wanted above the cap, 0 when not capped. */
+  heldBack: number;
+  /** One line: planned + adjustment = today. */
+  line: string;
+};
+
+const n = (v: number) => Math.round(v).toLocaleString("en-US");
+
+export function dayPlan(day: string, workouts: Workout[], profile: Profile | null): DayPlan {
+  const calculated = calculatedTargets(day, workouts, profile);
+  const planned = profile?.calorie_target ?? null;
+  let today = calculated;
+  let heldBack = 0;
+  if (planned && calculated.calories !== null && !profile?.allow_over_plan) {
+    const cap = Math.round(planned * (1 + OVER_PLAN_CAP));
+    if (calculated.calories > cap) {
+      heldBack = calculated.calories - cap;
+      const macros = calculated.protein !== null && calculated.carbs !== null && calculated.fat !== null ? scaleMacros({ protein: calculated.protein, carbs: calculated.carbs, fat: calculated.fat }, cap, true) : null;
+      today = { calories: cap, protein: macros?.protein ?? calculated.protein, carbs: macros?.carbs ?? calculated.carbs, fat: macros?.fat ?? calculated.fat };
+    }
+  }
+  const adjustment = planned && today.calories !== null ? today.calories - planned : null;
+  let line: string;
+  if (!planned) line = today.calories !== null ? `No planned calories set. Today is calculated from your day: ${n(today.calories)}.` : "No planned calories set.";
+  else if (!adjustment) line = `${n(planned)} planned, no adjustment today = ${n(planned)}`;
+  else {
+    const kind = adjustment > 0 ? "training" : "lighter day";
+    line = `${n(planned)} planned ${adjustment > 0 ? "+" : "-"} ${n(Math.abs(adjustment))} ${kind} = ${n(today.calories ?? planned)}`;
+  }
+  if (heldBack > 0) line += `. Training burn alone would add ${n(heldBack + (adjustment ?? 0))}; held to +${Math.round(OVER_PLAN_CAP * 100)}%`;
+  return { planned, calculated, today, adjustment, heldBack, line };
+}
+
+export function targetsFor(day: string, workouts: Workout[], profile: Profile | null): DayTargets {
+  return dayPlan(day, workouts, profile).today;
+}

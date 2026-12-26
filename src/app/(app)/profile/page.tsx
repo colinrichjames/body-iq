@@ -89,7 +89,7 @@ export default async function ProfilePage() {
         .filter(Boolean)
         .join(" · ")
     : "No scans yet";
-  const targets = profile?.calorie_target ? `${profile.calorie_target} kcal${profile.protein_target_g ? ` · ${profile.protein_target_g} g protein` : ""}` : "Not set";
+  const targets = profile?.calorie_target ? `Planned ${profile.calorie_target.toLocaleString("en-US")} kcal${profile.protein_target_g ? ` · ${profile.protein_target_g} g protein` : ""}` : "Not set";
 
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
@@ -121,7 +121,7 @@ export default async function ProfilePage() {
         <li><Row href="/guide" title="Exercise guide" detail="How to do each movement, with demos" /></li>
         <li><Row href="/races" title="Races" detail={raceDetail} /></li>
         <li><Row href="/scans" title="Body" detail={scanSummary} /></li>
-        <li><Row href="/settings" title="Settings" detail={`Targets: ${targets} · ${metric ? "Metric" : "Imperial"}`} /></li>
+        <li><Row href="/settings" title="Settings" detail={`${targets} · ${metric ? "Metric" : "Imperial"}`} /></li>
         <li><Row href="/connect" title="Garmin" detail={(garminConn.count ?? 0) > 0 ? "Connected" : "Not connected"} /></li>
       </ul>
 

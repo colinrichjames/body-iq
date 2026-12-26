@@ -19,6 +19,8 @@ export type FuelTodayProps = {
   meals: Record<string, DiaryItem[]>;
   /** Food names from the day before, by meal, for "log yesterday's again". */
   yesterday: Record<string, string[]>;
+  /** Planned vs today calories, with the editor (rendered under the calorie bar). */
+  plannedSlot?: React.ReactNode;
   /** True when no weight is logged for `day`. */
 };
 
@@ -41,7 +43,7 @@ function Bar({ value, target, color, label }: { value: number; target: number | 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The Fuel tab's top half: week strip, calories, macros and the four meals, in the style of a food diary. */
-export function FuelToday({ day, today, finished, streak, targets, totals, meals, yesterday }: FuelTodayProps) {
+export function FuelToday({ day, today, finished, streak, targets, totals, meals, yesterday, plannedSlot }: FuelTodayProps) {
   const week = sundayWeek(day);
   const done = new Set(finished);
   const left = targets.calories !== null ? Math.round(targets.calories - totals.calories) : null;
@@ -120,6 +122,7 @@ export function FuelToday({ day, today, finished, streak, targets, totals, meals
         <div className="mt-3">
           <Bar value={totals.calories} target={targets.calories} color="bg-emerald-400" label="Calories eaten" />
         </div>
+        {plannedSlot}
       </section>
 
       <section className="mt-6 border-y border-zinc-800 py-4" aria-label="Macros">

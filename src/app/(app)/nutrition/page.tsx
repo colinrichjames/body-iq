@@ -5,7 +5,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { addDays, isIsoDate } from "@/lib/dates";
 import { getToday } from "@/lib/today";
-import { macroMismatch, targetsFor } from "@/lib/targets";
+import { dayPlan, macroMismatch, targetsFor } from "@/lib/targets";
+import { PlannedCalories } from "@/components/planned-calories";
 import type { Profile, Workout } from "@/lib/types";
 import { btnGhost, card, field } from "@/components/ui";
 import { quickAdd, saveTargets } from "./actions";
@@ -76,6 +77,8 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     { label: "Fat", unit: " g", value: avg(week.map((d) => d.fat_g ?? 0)), target: avgTarget((t) => t.fat) },
   ];
 
+  const dayPlanToday = dayPlan(day, dayWorkouts ?? [], profile ?? null);
+
   return (
     <main className="mx-auto w-full max-w-md md:max-w-2xl lg:max-w-4xl px-5 py-8">
       <FuelToday
@@ -83,10 +86,11 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         today={today}
         finished={finished}
         streak={loggingStreak(finished, today).current}
-        targets={targetsFor(day, dayWorkouts ?? [], profile ?? null)}
+        targets={dayPlanToday.today}
         totals={{ calories: sum("calories"), protein: sum("protein_g"), carbs: sum("carbs_g"), fat: sum("fat_g") }}
         meals={meals}
         yesterday={yesterday}
+        plannedSlot={<PlannedCalories plan={dayPlanToday} proteinLocked={!!profile?.protein_locked} allowOver={!!profile?.allow_over_plan} returnTo="/nutrition" />}
       />
       {fuelSetup && fuelToday && (
         <FuelCheckInCard setup={fuelSetup} today={fuelToday} targets={{ goal: goalLbOn(fuelSetup, today) }} check={fuelCheck} />
@@ -130,11 +134,10 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
       <details className={`${card} mt-4`}>
         <summary className="cursor-pointer font-medium">Daily targets</summary>
       <form action={saveTargets} className="mt-3 space-y-4">
-        <p className="text-sm text-zinc-500">Training days use the first set. Rest days use the second; leave it blank to use the training-day numbers.</p>
+        <p className="text-sm text-zinc-500">Calories come from Planned calories above (one number, edited there). Training days use the first macro set. Rest days use the second; leave it blank to use the training-day numbers.</p>
         <fieldset className="space-y-2">
           <legend className="text-sm text-zinc-300">Training day</legend>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Calories"><input name="calorie_target" type="number" inputMode="numeric" defaultValue={profile?.calorie_target ?? ""} className={field} /></Field>
             <Field label="Protein (g)"><input name="protein_target_g" type="number" inputMode="numeric" defaultValue={profile?.protein_target_g ?? ""} className={field} /></Field>
             <Field label="Carbs (g)"><input name="carbs_target_g" type="number" inputMode="numeric" defaultValue={profile?.carbs_target_g ?? ""} className={field} /></Field>
             <Field label="Fat (g)"><input name="fat_target_g" type="number" inputMode="numeric" defaultValue={profile?.fat_target_g ?? ""} className={field} /></Field>
@@ -143,7 +146,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         <fieldset className="space-y-2">
           <legend className="text-sm text-zinc-300">Rest day</legend>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Calories"><input name="rest_calorie_target" type="number" inputMode="numeric" defaultValue={profile?.rest_calorie_target ?? ""} className={field} /></Field>
+            <Field label="Rest-day calories (optional)"><input name="rest_calorie_target" type="number" inputMode="numeric" defaultValue={profile?.rest_calorie_target ?? ""} className={field} /></Field>
             <Field label="Protein (g)"><input name="rest_protein_g" type="number" inputMode="numeric" defaultValue={profile?.rest_protein_g ?? ""} className={field} /></Field>
             <Field label="Carbs (g)"><input name="rest_carbs_g" type="number" inputMode="numeric" defaultValue={profile?.rest_carbs_g ?? ""} className={field} /></Field>
             <Field label="Fat (g)"><input name="rest_fat_g" type="number" inputMode="numeric" defaultValue={profile?.rest_fat_g ?? ""} className={field} /></Field>
