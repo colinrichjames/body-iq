@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { betaCoachOn } from "@/lib/beta";
 import Link from "next/link";
+import { weekdayIndex } from "@/lib/dates";
 import { requireUser } from "@/lib/auth";
 import { closeStaleWorkouts } from "@/lib/auto-finish";
 import { addDays } from "@/lib/dates";
@@ -187,6 +188,11 @@ export default async function DashboardPage() {
       <p className="mt-1 text-[17px] text-zinc-400">{greeting(today)}</p>
       {rightNow?.header && <p className="num mt-1 text-sm font-semibold text-zinc-300">{rightNow.header}</p>}
       {rightNow && <RightNowCard card={rightNow.card} />}
+      {weekdayIndex(today) <= 2 && (
+        <Link href="/review" className="mt-3 block text-sm text-emerald-400">
+          Last week&apos;s review
+        </Link>
+      )}
       <ScoreCard insights={insights} garmin={garmin} tz={tz} compact />
       <div className="mt-4 space-y-4">
         <TrainCard today={today} workouts={workouts} />
