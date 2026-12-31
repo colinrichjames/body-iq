@@ -18,6 +18,9 @@ import { FuelCheckInCard } from "./fuel-checkin";
 import { fuelTargets, goalLbOn, sanitizeFuel, weeklyCheckIn } from "@/lib/fuel-plan";
 import { blockPhaseOn, sanitizeSeasonPrefs } from "@/lib/season";
 import { loggingStreak } from "@/lib/food-stats";
+import { ChevronRight } from "lucide-react";
+import { isUseSoon, restockSuggestions } from "@/lib/pantry";
+import { loadGrocery, loadPantry } from "@/lib/pantry-data";
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
@@ -77,6 +80,10 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     { label: "Fat", unit: " g", value: avg(week.map((d) => d.fat_g ?? 0)), target: avgTarget((t) => t.fat) },
   ];
 
+  const [pantryItems, groceryItems] = await Promise.all([loadPantry(supabase), loadGrocery(supabase)]);
+  const soonCount = pantryItems.filter((p) => isUseSoon(p, today)).length;
+  const restockCount = restockSuggestions(pantryItems).length;
+  const listCount = groceryItems.filter((g) => !g.checked).length;
   const dayPlanToday = dayPlan(day, dayWorkouts ?? [], profile ?? null);
 
   return (
@@ -95,6 +102,17 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
       {fuelSetup && fuelToday && (
         <FuelCheckInCard setup={fuelSetup} today={fuelToday} targets={{ goal: goalLbOn(fuelSetup, today) }} check={fuelCheck} />
       )}
+      <Link href="/nutrition/pantry" className={`${card} mt-4 flex items-center justify-between gap-3 active:opacity-80`}>
+        <div className="min-w-0">
+          <p className="text-[17px] font-semibold text-fuel">Pantry</p>
+          <p className="text-sm text-zinc-400">
+            {pantryItems.length === 0
+              ? "Track what you have, see what you can make, build a grocery list."
+              : `${pantryItems.length} item${pantryItems.length === 1 ? "" : "s"}${soonCount ? ` · ${soonCount} use soon` : ""}${restockCount ? ` · ${restockCount} to restock` : ""}${listCount ? ` · ${listCount} on your list` : ""}`}
+          </p>
+        </div>
+        <ChevronRight size={20} strokeWidth={1.75} className="shrink-0 text-zinc-500" aria-hidden="true" />
+      </Link>
       {error && <p className="mt-4 rounded-xl border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
 
       {betaCoach && (
