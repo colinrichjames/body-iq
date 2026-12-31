@@ -168,6 +168,7 @@ export type Profile = {
   /** Default work week, Monday = 0. */
   work_pattern?: unknown;
   dismissed_moves?: string[] | null;
+  ai_enabled?: boolean | null;
   /** Let today's calories go past planned + 15%. */
   allow_over_plan?: boolean;
   onboarding_dismissed_at: string | null;
