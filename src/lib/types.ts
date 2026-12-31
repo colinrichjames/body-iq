@@ -108,6 +108,8 @@ export type Workout = {
   effort: "easy" | "right" | "hard" | null;
   /** Half of the day when the athlete uses a weekly template. */
   slot: "am" | "pm" | null;
+  /** Planned start, "HH:MM:SS". */
+  start_time?: string | null;
   /** One line on why the generator put this session here. */
   purpose: string | null;
   notes: string | null;
@@ -163,6 +165,9 @@ export type Profile = {
   rest_fat_g: number | null;
   /** Keep protein fixed when planned calories change. */
   protein_locked?: boolean;
+  /** Default work week, Monday = 0. */
+  work_pattern?: unknown;
+  dismissed_moves?: string[] | null;
   /** Let today's calories go past planned + 15%. */
   allow_over_plan?: boolean;
   onboarding_dismissed_at: string | null;
