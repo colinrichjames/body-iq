@@ -21,6 +21,8 @@ import { GarminOverview } from "@/components/garmin-overview";
 import { AppHeader } from "@/components/app-header";
 import { TodayOverview } from "@/components/today-overview";
 import { greeting } from "@/lib/swole-voice";
+import { RightNowCard } from "@/components/right-now-card";
+import { loadRightNow } from "@/lib/right-now-data";
 import { FuelCard, Highlights, TrainCard } from "@/components/summary-cards";
 import { ScoreCard } from "@/components/profile-insights";
 import { computeInsights } from "@/lib/insights";
@@ -101,7 +103,7 @@ export default async function DashboardPage() {
   const health = mergeCheckins(healthRes.data ?? [], checkinRes.data ?? []);
   const readiness = computeReadiness(health);
   // Everything below is independent of each other, so it runs together instead of one round trip after another.
-  const [deloadCheck, finishedRes, garmin, tz, actRes, proactive, seasonPhase] =
+  const [deloadCheck, finishedRes, garmin, tz, actRes, proactive, seasonPhase, rightNow] =
     await Promise.all([
       loadDeload(supabase, today, health),
       supabase
@@ -119,6 +121,7 @@ export default async function DashboardPage() {
         .returns<Act[]>(),
       getProactive(),
       nextRace ? loadSeasonPhase(supabase, today) : Promise.resolve(null),
+      getTimeZone().then((z) => loadRightNow(supabase, userId, today, z)).catch(() => null),
     ]);
   const insights = computeInsights({
     today,
@@ -182,6 +185,8 @@ export default async function DashboardPage() {
 
       <h1 className="mt-6 text-[34px] font-bold leading-tight">Summary</h1>
       <p className="mt-1 text-[17px] text-zinc-400">{greeting(today)}</p>
+      {rightNow?.header && <p className="num mt-1 text-sm font-semibold text-zinc-300">{rightNow.header}</p>}
+      {rightNow && <RightNowCard card={rightNow.card} />}
       <ScoreCard insights={insights} garmin={garmin} tz={tz} compact />
       <div className="mt-4 space-y-4">
         <TrainCard today={today} workouts={workouts} />
