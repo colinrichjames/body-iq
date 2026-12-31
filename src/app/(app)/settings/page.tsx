@@ -50,6 +50,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </form>
 
       <section className={`${card} mt-5`}>
+        <h2 className="font-medium">AI status</h2>
+        <p className="mt-1 text-sm text-zinc-400">Whether Gemini is connected, the on/off switch, and what each feature costs.</p>
+        <Link href="/settings/ai" className="mt-2 inline-block text-sm text-emerald-400 underline">
+          Open AI status
+        </Link>
+      </section>
+
+      <section className={`${card} mt-5`}>
         <h2 className="font-medium">Plan preferences</h2>
         <p className="mt-1 text-sm text-zinc-400">Training days, pool days, hours, strength vs endurance, deloads. Swole builds one season plan from these.</p>
         <Link href="/settings/plan" className="mt-2 inline-block text-sm text-emerald-400 underline">
