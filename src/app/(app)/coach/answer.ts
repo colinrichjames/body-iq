@@ -23,6 +23,7 @@ import { parseAction, parseDay, type CtxWorkout } from "@/lib/coach-actions";
 import { buildMeal, buildWorkout, resolvePart, searchTerm, type FoodSources, type LiftHistory, type Proposal } from "@/lib/coach-build";
 import { parseMealRequest, parseWorkoutRequest } from "@/lib/coach-nl";
 import { afterSessionReply, fuelLeftReply, injuryReply, longRunReply, planReply, raceReadyReply, stalledReply, weekAheadReply, type Sess } from "@/lib/coach-reads";
+import { beforeSessionReply } from "./fuel-before";
 import { downgradeCard, findDowngrade, loadReview, offerText } from "./offers";
 import { loadCoach } from "@/lib/coach-data";
 import { itemToFood, type Food } from "@/lib/food";
@@ -428,6 +429,8 @@ export async function answerCoach(supabase: Db, userId: string, text: string, ct
           focus: { day: today, topic: "fuel" },
         };
       }
+      case "fuel_before":
+        return beforeSessionReply(supabase, userId, today);
       case "fuel_after": {
         const d = await dayTotals(supabase, userId, today);
         const { data: yest } = await supabase.from("workouts").select(SESS_COLS).eq("workout_date", addDays(today, -1)).eq("status", "completed").returns<Sess[]>();

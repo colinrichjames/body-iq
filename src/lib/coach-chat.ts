@@ -19,6 +19,7 @@ export type Intent =
   | { kind: "fuel" }
   | { kind: "fuel_left"; macro: Macro }
   | { kind: "fuel_after" }
+  | { kind: "fuel_before" }
   | { kind: "stalled"; query: string | null }
   | { kind: "race_ready" }
   | { kind: "long_run" }
@@ -68,6 +69,8 @@ export type Reply = {
   suggestions?: string[];
   actions?: ActionCard[];
   focus?: Focus;
+  /** Written by the language model from the app's data. Shown with a note. */
+  ai?: boolean;
 };
 
 export const STARTERS = [
@@ -105,6 +108,7 @@ export function parseIntent(raw: string): Intent {
   if (/\b(am i|are we|will i be|do i look) (ready|prepared|on track)\b|\bready for (the |my )?[a-z]/.test(t) && !/\bready to train\b|\bready (to )?(go|train|work)/.test(t)) return { kind: "race_ready" };
   if (/\blong (run|ride|session)\b.*\b(long enough|enough|too (short|long)|right|ok|okay|good)\b|\bis my long (run|ride) (long )?enough\b/.test(t)) return { kind: "long_run" };
   if (/\b(after|post)\b.*\b(run|ride|swim|workout|session|lift|gym|training)\b.*\b(eat|fuel|food|meal|snack|refuel)\b|\b(what|how)\b.*\b(eat|refuel|fuel)\b.*\bafter\b/.test(t)) return { kind: "fuel_after" };
+  if (/\b(before|pre)\b.*\b(run|ride|swim|workout|session|lift|gym|training|bike|race)\b.*\b(eat|fuel|food|meal|snack)\b|\b(what|how)\b.*\b(eat|fuel|have)\b.*\bbefore\b/.test(t)) return { kind: "fuel_before" };
   if (/\b(next 7 days|next seven days|week ahead|this week|next week|rest of (the|my) week|coming week)\b/.test(t) && !/\b(review|how was)\b/.test(t)) return { kind: "week_ahead" };
   if (/\b(training plan|season|my plan|plan look|plan looks|periodi[sz]ation|phase|build ?up|buildup)\b/.test(t) && !/\btoday'?s?\b/.test(t)) return { kind: "plan" };
   if (/\b(weekly review|week in review|how was my week|review (of )?my week|my week in review)\b/.test(t)) return { kind: "review" };
