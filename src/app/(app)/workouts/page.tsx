@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { closeStaleWorkouts } from "@/lib/auto-finish";
@@ -43,6 +44,10 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <TodaySessions todays={todayRes.data ?? []} />
         </div>
         <StartWorkoutSheet />
+        <div className="mt-3 flex gap-5 text-sm">
+          <Link href="/day" className="text-link">Plan the day</Link>
+          <Link href="/day?view=week" className="text-link">Plan the week</Link>
+        </div>
       </section>
 
       <Suspense fallback={null}>
