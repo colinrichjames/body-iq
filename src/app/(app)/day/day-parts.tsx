@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SubmitButton } from "@/components/submit-button";
-import { btnGhost, btnPrimary, field } from "@/components/ui";
+import { btnGhost, btnPrimary, card, field } from "@/components/ui";
 import { addDays, formatDay } from "@/lib/dates";
 import { MODE_LABEL, MODE_SHORT, WORK_MODES, timeLabel, toMin, type Suggestion, type WorkDay } from "@/lib/day-plan";
+import { createShare } from "./share/actions";
+import { ShareOptionFields } from "./share/options";
 import { applySuggestion, dismissSuggestion, setWorkDay } from "./actions";
 
 export const small = "rounded-lg bg-zinc-700 px-3 py-1.5 text-sm font-semibold text-zinc-100 active:opacity-80";
@@ -132,3 +134,21 @@ export function Suggestions({ items, back }: { items: Suggestion[]; back: string
 }
 
 export { addDays };
+
+/** Make a link for this day or week. Every privacy switch starts off. */
+export function SharePanel({ kind, anchor }: { kind: "day" | "week"; anchor: string }) {
+  return (
+    <section className="mt-8" aria-label="Share">
+      <details className={card}>
+        <summary className="cursor-pointer font-semibold">Share this {kind}</summary>
+        <form action={createShare} className="mt-3 space-y-3">
+          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="day" value={anchor} />
+          <ShareOptionFields />
+          <SubmitButton pendingText="Making link..." className={`${btnPrimary} w-full`}>Make a link</SubmitButton>
+        </form>
+      </details>
+      <Link href="/day/share" className="mt-3 inline-block text-sm text-link">Shared links</Link>
+    </section>
+  );
+}

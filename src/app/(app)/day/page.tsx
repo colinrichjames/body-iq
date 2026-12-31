@@ -16,7 +16,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { btnGhost, card, field } from "@/components/ui";
 import { buildTimeline, dayFlags, dowName, freeDayTips, hoursText, rangeLabel, suggestMoves, suggestStart, timeLabel, toMin, weekTotals, type Block, type TLWorkout, type WorkDay } from "@/lib/day-plan";
 import type { Workout } from "@/lib/types";
-import { DayWorkEditor, ModeBadge, Suggestions, ViewHeader, dayHref, small, workSummary } from "./day-parts";
+import { DayWorkEditor, ModeBadge, SharePanel, Suggestions, ViewHeader, dayHref, small, workSummary } from "./day-parts";
 import { FuelSlotCard } from "./fuel-slot";
 import { moveToDay, setWorkoutTime, skipWorkout, swapWorkoutTimes } from "./actions";
 
@@ -229,6 +229,7 @@ async function TodayView({ supabase, userId, today, date }: Ctx) {
           )}
         </section>
       )}
+      <SharePanel kind="day" anchor={date} />
     </main>
   );
 }
@@ -373,6 +374,7 @@ async function WeekView({ supabase, userId, today, date }: Ctx) {
           );
         })}
       </ol>
+      <SharePanel kind="week" anchor={monday} />
     </main>
   );
 }
