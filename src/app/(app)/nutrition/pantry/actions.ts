@@ -185,6 +185,22 @@ export async function addNamesToGrocery(names: string[], opts?: { staple?: boole
   return { error: null, added };
 }
 
+/** Foods with quantities (a week's shortfall) onto the list: a food already there gets a higher quantity. */
+export async function addItemsToGrocery(items: { name: string; qty: number }[]): Promise<{ error: string | null; added: number }> {
+  const { supabase, userId } = await requireUser();
+  if (!Array.isArray(items) || !items.length || items.length > 80) return { error: "Nothing to add.", added: 0 };
+  const list = await loadGrocery(supabase);
+  let added = 0;
+  for (const i of items) {
+    if (!i || typeof i.name !== "string") continue;
+    const err = await putOnList(supabase, userId, list, { name: i.name, qty: i.qty });
+    if (err) return { error: err, added };
+    added++;
+  }
+  refresh();
+  return { error: null, added };
+}
+
 /** From a pantry row: restock it (keeps its macros and staple flag). */
 export async function restockToGrocery(formData: FormData) {
   const { supabase, userId } = await requireUser();
