@@ -216,6 +216,7 @@ export function CoachChat({
             {m.from === "coach" && <CoachAvatar name={persona.name} avatar={persona.avatar} size={30} />}
             <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm ${m.from === "you" ? "bg-emerald-500/20 text-emerald-100" : "border border-zinc-800 text-zinc-200"}`}>
               <p>{m.text}</p>
+              {m.reply?.ai && <p className="mt-2 text-xs text-zinc-500">Written by AI from your logs. Check numbers on the screens.</p>}
               {m.reply?.actions?.map((c) => (
                 <ActionCardView
                   key={c.id}

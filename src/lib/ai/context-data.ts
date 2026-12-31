@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, diffDays, startOfWeek } from "../dates";
 import { loadDayData } from "../day-data";
 import { MODE_SHORT, weekTotals } from "../day-plan";
-import { dayType } from "../fuel-plan";
+import { dayType, sanitizeFuel } from "../fuel-plan";
+import { sessionFuel } from "../session-fuel";
+import { toMin } from "../day-plan";
 import { loadPantry } from "../pantry-data";
 import { isUseSoon } from "../pantry";
 import { loadSeasonContext } from "../season-data";
@@ -57,6 +59,16 @@ export async function loadPacket(supabase: SupabaseClient, userId: string, today
   if (needs("pantry")) {
     const p = await loadPantry(supabase);
     input.pantry = p.map((x) => ({ name: x.name, qty: x.qty, status: x.status, useSoon: isUseSoon(x, today) }));
+  }
+  if (data && needs("fuel")) {
+    const pantry = await loadPantry(supabase);
+    const setup = sanitizeFuel((data.profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
+    const ws = data.workouts.filter((w) => w.workout_date === today && w.status !== "skipped" && w.sport !== "mobility");
+    const f = sessionFuel({ sessions: ws.map((w) => ({ id: w.id, title: w.title, sport: w.sport, minutes: w.planned_duration_min ?? w.actual_duration_min ?? 0, start: w.start_time ? toMin(w.start_time) : null })), pantry, setup, date: today, today, weightLb: setup?.weightLb ?? 170 });
+    input.fuel = f.slots.map((sl) => {
+      const o = sl.options[0];
+      return { session: sl.title, when: sl.when, time: sl.timeText, foods: o?.picks.length ? o.picks.map((p) => `${p.label} ${p.name}`).join(" + ") : `nothing in the pantry fits (goal ${sl.goal.carbs} g carbs${sl.goal.protein ? `, ${sl.goal.protein} g protein` : ""})`, macros: o?.picks.length ? `${o.totals.calories} cal, ${o.totals.carbs_g} g carbs, ${o.totals.protein_g} g protein` : "" };
+    });
   }
   if (data && needs("macros")) {
     const ws = data.workouts.filter((w) => w.workout_date === today);
