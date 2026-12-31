@@ -7,6 +7,9 @@ import { loadSeasonContext } from "@/lib/season-data";
 import { SEASON_PHASE_LABEL } from "@/lib/season";
 import { DAY_LABEL, dayType } from "@/lib/fuel-plan";
 import { dayPlan } from "@/lib/targets";
+import { sanitizeFuel } from "@/lib/fuel-plan";
+import { loadPantry } from "@/lib/pantry-data";
+import { deficitAllowed, sessionFuel, withoutDeficit } from "@/lib/session-fuel";
 import { SPORT_NAME } from "@/lib/sport";
 import { StatusBadge } from "@/components/status-badge";
 import { SubmitButton } from "@/components/submit-button";
@@ -14,6 +17,7 @@ import { btnGhost, card, field } from "@/components/ui";
 import { buildTimeline, dayFlags, dowName, freeDayTips, hoursText, rangeLabel, suggestMoves, suggestStart, timeLabel, toMin, weekTotals, type Block, type TLWorkout, type WorkDay } from "@/lib/day-plan";
 import type { Workout } from "@/lib/types";
 import { DayWorkEditor, ModeBadge, Suggestions, ViewHeader, dayHref, small, workSummary } from "./day-parts";
+import { FuelSlotCard } from "./fuel-slot";
 import { moveToDay, setWorkoutTime, skipWorkout, swapWorkoutTimes } from "./actions";
 
 const toTL = (w: Workout): TLWorkout => ({ id: w.id, title: w.title, sport: w.sport, status: w.status, minutes: w.planned_duration_min ?? w.actual_duration_min, start_time: w.start_time ?? null, slot: w.slot });
@@ -36,7 +40,7 @@ type Ctx = { supabase: Awaited<ReturnType<typeof requireUser>>["supabase"]; user
 async function TodayView({ supabase, userId, today, date }: Ctx) {
   const monday = startOfWeek(date);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const data = await loadDayData(supabase, userId, days);
+  const [data, pantry, ctx] = await Promise.all([loadDayData(supabase, userId, days), loadPantry(supabase), loadSeasonContext(supabase, userId, today)]);
   const { data: foods } = await supabase.from("food_entries").select("meal,calories").eq("day", date);
   const meals = Object.entries((foods ?? []).reduce<Record<string, number>>((m, f) => ({ ...m, [f.meal as string]: (m[f.meal as string] ?? 0) + Number(f.calories) }), {})).filter(([k]) => k !== "other").map(([meal, calories]) => ({ meal, calories }));
 
@@ -46,9 +50,20 @@ async function TodayView({ supabase, userId, today, date }: Ctx) {
   const tl = buildTimeline({ work: own, workouts: live.map(toTL), meals });
   const flags = dayFlags(date, own, live.map(toTL), data.rules);
   const suggestions = suggestMoves({ days, today, workouts: data.workouts.map(toSug), work: data.work, rules: data.rules, dismissed: data.dismissed }).filter((s) => dayWorkouts.some((w) => w.id === s.workoutId));
-  const plan = dayPlan(date, dayWorkouts, data.profile);
+  const phase = ctx.active?.weeks.find((w) => date >= w.weekStart && date <= w.weekEnd)?.phase ?? null;
+  const noDeficit = !deficitAllowed(phase);
+  const plan = dayPlan(date, dayWorkouts, noDeficit ? withoutDeficit(data.profile) : data.profile);
   const type = dayType(live);
   const back = dayHref("today", date);
+  const setup = sanitizeFuel((data.profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
+  const fuel = sessionFuel({
+    sessions: live.map((w) => ({ id: w.id, title: w.title, sport: w.sport, minutes: w.planned_duration_min ?? w.actual_duration_min ?? 0, start: w.start_time ? toMin(w.start_time) : null })),
+    pantry,
+    setup,
+    date,
+    today,
+    weightLb: setup?.weightLb ?? 170,
+  });
   const timed = live.filter((w) => w.start_time).sort((a, b) => (a.start_time! < b.start_time! ? -1 : 1));
   const source = data.own[date] ? "day" : own ? "default" : "none";
   const title = date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : date === addDays(today, -1) ? "Yesterday" : dowName(date);
@@ -188,6 +203,32 @@ async function TodayView({ supabase, userId, today, date }: Ctx) {
           })}
         </ul>
       </section>
+
+      {live.length > 0 && (
+        <section className="mt-6" aria-label="Fuel around sessions">
+          <h2 className="text-[22px] font-bold">Fuel around sessions</h2>
+          <p className="mt-1 text-sm text-zinc-400">
+            From your pantry. {noDeficit ? "No deficit in this phase: fuel fully." : DAY_LABEL[type] === "Rest" || DAY_LABEL[type] === "Light" ? "Any small deficit comes off carbs on lighter days only." : "Hard days are fully fuelled."}
+          </p>
+          {fuel.slots.length === 0 ? (
+            <p className="mt-2 text-zinc-400">{fuel.notes[0] ?? "Nothing needed."}</p>
+          ) : (
+            <>
+              <ul className="mt-2 divide-y divide-zinc-800 border-y border-zinc-800">
+                {fuel.slots.map((sl) => (
+                  <FuelSlotCard key={sl.id} slot={sl} day={date} />
+                ))}
+              </ul>
+              <p className="num mt-3 text-sm text-zinc-400">
+                Around sessions: {fuel.around.calories.toLocaleString("en-US")} cal, {fuel.around.carbs_g} g carbs, {fuel.around.protein_g} g protein.
+                {plan.today.calories !== null && (
+                  <> Day target {Math.round(plan.today.calories).toLocaleString("en-US")} cal, {Math.max(0, Math.round(plan.today.calories - fuel.around.calories)).toLocaleString("en-US")} left for other meals if you eat all of this.</>
+                )}
+              </p>
+            </>
+          )}
+        </section>
+      )}
     </main>
   );
 }
