@@ -315,6 +315,10 @@ async function WeekView({ supabase, userId, today, date }: Ctx) {
         {l.sessions > 0 && <p className="mt-3 text-xs text-zinc-500">Last week: {hoursText(l.plannedMin)}, {l.sessions} sessions, longest ride {l.longestRideMin ? hoursText(l.longestRideMin) : "--"}, longest run {l.longestRunMin ? hoursText(l.longestRunMin) : "--"}.</p>}
       </section>
 
+      <div className="mt-4 flex gap-5 text-sm">
+        <Link href={`/day/meals?d=${days[0]}`} className="text-link">Meals, prep and groceries</Link>
+        <Link href="/day/plan" className="text-link">Plan next week</Link>
+      </div>
       <Suggestions items={suggestions} back={back} />
       {tips.length > 0 && (
         <ul className="mt-4 space-y-1 text-sm text-zinc-400">
