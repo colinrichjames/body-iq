@@ -9,7 +9,8 @@ import { DAY_LABEL, dayType } from "@/lib/fuel-plan";
 import { dayPlan } from "@/lib/targets";
 import { sanitizeFuel } from "@/lib/fuel-plan";
 import { loadPantry } from "@/lib/pantry-data";
-import { deficitAllowed, sessionFuel, withoutDeficit } from "@/lib/session-fuel";
+import { loadGuard } from "@/lib/recovery-data";
+import { sessionFuel, withoutDeficit } from "@/lib/session-fuel";
 import { SPORT_NAME } from "@/lib/sport";
 import { StatusBadge } from "@/components/status-badge";
 import { SubmitButton } from "@/components/submit-button";
@@ -51,9 +52,11 @@ async function TodayView({ supabase, userId, today, date }: Ctx) {
   const flags = dayFlags(date, own, live.map(toTL), data.rules);
   const suggestions = suggestMoves({ days, today, workouts: data.workouts.map(toSug), work: data.work, rules: data.rules, dismissed: data.dismissed }).filter((s) => dayWorkouts.some((w) => w.id === s.workoutId));
   const phase = ctx.active?.weeks.find((w) => date >= w.weekStart && date <= w.weekEnd)?.phase ?? null;
-  const noDeficit = !deficitAllowed(phase);
-  const plan = dayPlan(date, dayWorkouts, noDeficit ? withoutDeficit(data.profile) : data.profile);
   const type = dayType(live);
+  const cut = (data.profile?.plan_prefs as { fuel?: { cutKcal?: number } } | null | undefined)?.fuel?.cutKcal ?? 0;
+  const guard = await loadGuard(supabase, userId, today, phase, type, cut > 0);
+  const noDeficit = !guard.deficitOk;
+  const plan = dayPlan(date, dayWorkouts, noDeficit ? withoutDeficit(data.profile) : data.profile);
   const back = dayHref("today", date);
   const setup = sanitizeFuel((data.profile?.plan_prefs as { fuel?: unknown } | null | undefined)?.fuel);
   const fuel = sessionFuel({
@@ -208,7 +211,7 @@ async function TodayView({ supabase, userId, today, date }: Ctx) {
         <section className="mt-6" aria-label="Fuel around sessions">
           <h2 className="text-[22px] font-bold">Fuel around sessions</h2>
           <p className="mt-1 text-sm text-zinc-400">
-            From your pantry. {noDeficit ? "No deficit in this phase: fuel fully." : DAY_LABEL[type] === "Rest" || DAY_LABEL[type] === "Light" ? "Any small deficit comes off carbs on lighter days only." : "Hard days are fully fuelled."}
+            From your pantry. {noDeficit ? (guard.eatMore[0] ?? guard.reasons[0] ?? "No deficit today: fuel fully.") : DAY_LABEL[type] === "Rest" || DAY_LABEL[type] === "Light" ? "Any small deficit comes off carbs on lighter days only." : "Hard days are fully fuelled."}
           </p>
           {fuel.slots.length === 0 ? (
             <p className="mt-2 text-zinc-400">{fuel.notes[0] ?? "Nothing needed."}</p>

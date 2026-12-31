@@ -4,6 +4,10 @@ export type Readiness = {
   status: "green" | "amber" | "red";
   headline: string;
   reasons: string[];
+  /** Why, in one sentence. */
+  sentence: string;
+  /** 0 none, 1 mild symptoms, 2 fever or flu-like. */
+  illness: number;
   day: string;
   metrics: { sleepH: number | null; hrv: number | null; hrvBaseline: number | null; rhr: number | null; battery: number | null; stress: number | null };
 };
@@ -72,6 +76,27 @@ export function computeReadiness(rows: HealthDay[]): Readiness | null {
     reasons.push(`Energy ${latest.energy} out of 5.`);
   }
 
+  if (latest.fatigue !== null && latest.fatigue !== undefined && latest.fatigue >= 4) {
+    points += 1;
+    reasons.push(`Fatigue ${latest.fatigue} out of 5.`);
+  }
+  if (latest.stress_felt !== null && latest.stress_felt !== undefined && latest.stress_felt >= 4) {
+    points += 1;
+    reasons.push(`Stress ${latest.stress_felt} out of 5.`);
+  }
+  if (latest.mood !== null && latest.mood !== undefined && latest.mood <= 2) {
+    points += 1;
+    reasons.push(`Mood ${latest.mood} out of 5.`);
+  }
+  const illness = latest.illness ?? 0;
+  if (illness === 1) {
+    points += 2;
+    reasons.push("You reported mild symptoms.");
+  } else if (illness >= 2) {
+    points += 4;
+    reasons.push("You reported a fever or flu-like symptoms.");
+  }
+
   const status = points >= 4 ? "red" : points >= 2 ? "amber" : "green";
   const headline =
     status === "green" ? "Recovered. Train as planned." : status === "amber" ? "Mixed signals. Consider an easier session." : "Under-recovered. Take it easy or rest.";
@@ -79,6 +104,8 @@ export function computeReadiness(rows: HealthDay[]): Readiness | null {
     status,
     headline,
     reasons: reasons.length ? reasons : ["No recovery flags."],
+    sentence: readinessSentence(status, reasons),
+    illness,
     day: latest.day,
     metrics: { sleepH, hrv: latest.hrv_ms, hrvBaseline, rhr: latest.resting_hr, battery, stress: latest.stress_avg },
   };
@@ -94,8 +121,15 @@ export function mergeCheckins(rows: DailyHealth[], checkins: RecoveryCheckin[]):
   for (const c of checkins) {
     const base: HealthDay = byDay.get(c.day) ?? { user_id: "", day: c.day, sleep_seconds: null, sleep_score: null, hrv_ms: null, resting_hr: null, body_battery_max: null, body_battery_min: null, stress_avg: null, steps: null, manual: true };
     if (base.sleep_seconds === null && c.sleep_hours !== null && c.sleep_hours !== undefined) base.sleep_seconds = Math.round(Number(c.sleep_hours) * 3600);
+    if (base.hrv_ms === null && c.hrv_ms !== null && c.hrv_ms !== undefined) base.hrv_ms = c.hrv_ms;
+    if (base.resting_hr === null && c.rhr !== null && c.rhr !== undefined) base.resting_hr = c.rhr;
     base.soreness = c.soreness;
     base.energy = c.energy;
+    base.soreness_areas = c.soreness_areas ?? [];
+    base.fatigue = c.fatigue ?? null;
+    base.mood = c.mood ?? null;
+    base.stress_felt = c.stress ?? null;
+    base.illness = c.illness ?? 0;
     byDay.set(c.day, base);
   }
   return [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
@@ -109,4 +143,13 @@ export function lowReadinessDays(rows: HealthDay[]): number {
     if (r && r.status !== "green") n++;
   }
   return n;
+}
+
+const STATUS_WORD = { green: "Green", amber: "Amber", red: "Red" } as const;
+
+/** One plain sentence: the colour and the top two reasons. */
+export function readinessSentence(status: "green" | "amber" | "red", reasons: string[]): string {
+  if (reasons.length === 0) return "Green: nothing is flagging, so train as planned.";
+  const top = reasons.slice(0, 2).map((r) => r.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()));
+  return `${STATUS_WORD[status]}: ${top.join(" and ")}.`;
 }
