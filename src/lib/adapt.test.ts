@@ -3,7 +3,7 @@ import { adaptSession, adaptWeight, adaptedTotals } from "./adapt";
 import type { Readiness } from "./readiness";
 
 const lift = { sport: "strength" as const, title: "Upper body" };
-const r = (status: Readiness["status"]): Readiness => ({ status, headline: "", reasons: [], day: "2026-11-25", metrics: { sleepH: null, hrv: null, hrvBaseline: null, rhr: null, battery: null, stress: null } });
+const r = (status: Readiness["status"]): Readiness => ({ status, headline: "", reasons: [], sentence: "", illness: 0, day: "2026-11-25", metrics: { sleepH: null, hrv: null, hrvBaseline: null, rhr: null, battery: null, stress: null } });
 const load = (status: "steady" | "fatigued" | "building" | "fresh", tsb = 0) => ({ status, tsb });
 
 describe("adaptSession", () => {

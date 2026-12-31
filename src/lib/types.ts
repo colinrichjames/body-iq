@@ -202,10 +202,26 @@ export type DailyHealth = {
 };
 
 /** A day's self-reported recovery, for people without a watch (or to add to one). Soreness and energy are 1-5. */
-export type RecoveryCheckin = { user_id?: string; day: string; sleep_hours: number | null; soreness: number | null; energy: number | null };
+export type RecoveryCheckin = {
+  user_id?: string;
+  day: string;
+  sleep_hours: number | null;
+  soreness: number | null;
+  energy: number | null;
+  /** Manual resting heart rate and HRV, for days the watch has none. */
+  rhr?: number | null;
+  hrv_ms?: number | null;
+  soreness_areas?: string[] | null;
+  fatigue?: number | null;
+  mood?: number | null;
+  /** Felt stress, 1 (calm) to 5 (very stressed). */
+  stress?: number | null;
+  /** 0 none, 1 mild symptoms, 2 fever or flu-like. */
+  illness?: number | null;
+};
 
 /** A day of recovery data: Garmin numbers, a manual check-in, or both. */
-export type HealthDay = DailyHealth & { soreness?: number | null; energy?: number | null; manual?: boolean };
+export type HealthDay = DailyHealth & { soreness?: number | null; energy?: number | null; manual?: boolean; soreness_areas?: string[]; fatigue?: number | null; mood?: number | null; stress_felt?: number | null; illness?: number };
 
 export type SyncRun = {
   id: string;
