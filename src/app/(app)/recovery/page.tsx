@@ -46,9 +46,14 @@ export default async function RecoveryPage() {
       <h1 className="text-2xl font-semibold">Recovery</h1>
       <p className="mt-1 text-sm text-zinc-300">Recovery is how you get swole.</p>
       <p className="mt-1 text-sm text-zinc-400">Your Garmin numbers and daily check-ins, scored against your own 7-day baseline.</p>
-      <Link href="/review" className="mt-2 inline-block text-sm text-emerald-400">
-        Last week&apos;s review
-      </Link>
+      <div className="mt-2 flex gap-4 text-sm">
+        <Link href="/review" className="text-emerald-400">
+          Last week&apos;s review
+        </Link>
+        <Link href="/fitness" className="text-emerald-400">
+          Fitness and form
+        </Link>
+      </div>
       <div className="mt-4">
         <CheckinCard today={today} existing={todaysCheckin} from="/recovery" />
       </div>
